@@ -1,0 +1,6 @@
+# Required: SiteGround sends .mjs and .wasm files with no type, and
+# browsers refuse to run them without one. The Python runtime (MicroPython
+# via PyScript) depends on both lines. Flush SiteGround's cache after any
+# change here (Site Tools > Speed > Caching).
+AddType application/javascript .mjs
+AddType application/wasm .wasm

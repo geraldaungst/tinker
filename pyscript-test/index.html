@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PyScript test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/tinker.css">
+
+  <!-- PyScript and MicroPython are served from this site, not a CDN. -->
+  <link rel="stylesheet" href="/vendor/pyscript/core.css">
+  <script type="module" src="/vendor/pyscript/core.js"></script>
+</head>
+<body>
+  <main>
+    <h1>PyScript test</h1>
+    <p>If Python is running in your browser, the box below fills in.</p>
+
+    <!-- aria-live makes screen readers announce the result when it appears. -->
+    <div class="panel" aria-live="polite">
+      <pre id="output">Waiting for Python to start...</pre>
+    </div>
+  </main>
+
+  <!-- type="mpy" selects MicroPython. The "interpreter" setting points
+       PyScript at our copy of it instead of its default CDN address. -->
+  <script type="mpy" config='{"interpreter": "/vendor/micropython/micropython.mjs"}'>
+import sys
+from pyscript import document
+
+# 6 * 7 is just something that proves Python, not the page, did the work.
+lines = [
+    "Python is running in this browser.",
+    "Interpreter: " + sys.implementation.name,
+    "6 x 7 = " + str(6 * 7),
+]
+
+document.getElementById("output").innerText = "\n".join(lines)
+  </script>
+</body>
+</html>

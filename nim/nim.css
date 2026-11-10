@@ -1,0 +1,28 @@
+/* Styles for the Nim game only. Colors, fonts, and buttons come from the
+   shared /css/tinker.css; this file adds just the counters. */
+
+#counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+/* 3.5rem is about 56 pixels, comfortably larger than the 44-pixel minimum
+   recommended for touch targets. */
+.counter {
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  background: var(--surface);
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Selected: gold fill AND a thicker ring, so the difference does not
+   depend on telling colors apart. */
+.counter[aria-pressed="true"] {
+  background: var(--gold);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px var(--navy);
+}

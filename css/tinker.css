@@ -1,0 +1,171 @@
+/* Shared stylesheet for every page on tinker.quisitivity.com.
+
+   Colors and fonts come from geraldaungst.com (navy, sage green, gold,
+   Fraunces headings, Instrument Sans body). The feel is friendlier than
+   the main site: smaller headings, rounder corners, bigger tap targets. */
+
+/* ---------- Fonts ----------
+   Hosted on this site (see /fonts/), so visitors never contact Google.
+   font-display: swap shows text in a system font right away, then
+   switches when the file arrives. */
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/instrument-sans-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/instrument-sans-latin-700-normal.woff2") format("woff2");
+}
+
+/* ---------- Colors ----------
+   Change a color here and every page follows.
+   The site's own green (#619866) is too light for text or for white text
+   on top of it (3.4:1), so it is used only for decoration. Anything
+   people have to read uses --green-dark. */
+:root {
+  --navy: #002147;          /* text; 15:1 on the background */
+  --background: #f8fafc;
+  --surface: #ffffff;       /* cards and panels */
+  --gold: #ffb700;          /* primary buttons; navy text on it is 9:1 */
+  --gold-dark: #e6a500;     /* primary button on hover */
+  --green: #619866;         /* decoration only */
+  --green-dark: #2f6b3a;    /* links and secondary buttons; 6:1 */
+  --green-pale: #e8f1e9;    /* soft highlights; navy text on it is 14:1 */
+  --border: #cfd8e3;
+
+  --radius: 1rem;
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--background);
+  color: var(--navy);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+/* ---------- Headings ---------- */
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* clamp(smallest, preferred, largest) lets the size scale with the
+   screen width but never get tiny on a phone or huge on a desktop. */
+h1 { font-size: clamp(2rem, 6vw, 2.75rem); }
+h2 { font-size: clamp(1.5rem, 4.5vw, 2rem); }
+
+/* ---------- Links ---------- */
+a {
+  color: var(--green-dark);
+  font-weight: 700;
+}
+
+/* ---------- Keyboard focus ----------
+   A dark ring on a light page, visible on every interactive element. */
+:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+
+/* ---------- Buttons ----------
+   Use class="button" on a <button> or <a>. Pill shape and gold fill match
+   the Contact button on the main site. min-height keeps tap targets
+   comfortably large for small fingers. */
+.button {
+  display: inline-block;
+  min-height: 3rem;
+  padding: 0.7rem 1.6rem;
+  background: var(--gold);
+  color: var(--navy);
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--gold-dark);
+  border-color: var(--gold-dark);
+}
+
+/* Secondary: outlined, for less important actions such as "Start over". */
+.button-secondary {
+  background: transparent;
+  color: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.button-secondary:hover {
+  background: var(--green-pale);
+  border-color: var(--green-dark);
+}
+
+/* A disabled button must look unavailable, not just stop responding. */
+.button:disabled {
+  background: var(--border);
+  border-color: var(--border);
+  color: #4a5a6e;
+  cursor: not-allowed;
+}
+
+/* ---------- Panels ----------
+   A white card with a green top edge, for results and status messages. */
+.panel {
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 6px solid var(--green);
+  border-radius: var(--radius);
+}
+
+.panel pre {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.0625rem;
+  white-space: pre-wrap;
+}
+
+/* Respect people who ask their device to reduce motion; later games
+   should check this before adding animation. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
