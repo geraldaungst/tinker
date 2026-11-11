@@ -27,6 +27,12 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
     if new_state not in LEGAL_STATES:
         raise ValueError(f"Invalid state: {new_state}")
 
+    if which_pile < 0:
+        raise ValueError("Pile index cannot be negative")
+    if which_counter < 0:
+        raise ValueError("Counter index cannot be negative")
+
+
     this_counter = board[which_pile][which_counter]
     if this_counter == TAKEN:
         raise ValueError("This counter has already been taken from the board")

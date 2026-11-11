@@ -16,7 +16,7 @@ def check_counts(board_to_check: list[list[str]]) -> list[int]:
     return board_size
 
 
-def test_constructor(start_position: list[int], expected_outcome: int) -> None:
+def check_constructor(start_position: list[int], expected_outcome: int) -> None:
     gameboard = None    # Clears previous data from gameboard
     print(f"Constructing board from {start_position}")
     if expected_outcome == VALID:
@@ -31,43 +31,56 @@ def test_constructor(start_position: list[int], expected_outcome: int) -> None:
     print(f"  Result -> {gameboard}\n")
 
 
-def test_state_change(board_to_check: list[list[str]], which_pile: int, which_counter: int, new_state: str, expected_outcome: int) -> None:
+def check_state_change(board_to_check: list[list[str]], which_pile: int, which_counter: int, new_state: str, expected: type | list[list[str]]) -> None:
     gameboard = None
-    print(f"Testing state change to *{new_state}* for counter {which_counter} in pile {which_pile}")
-    if expected_outcome == VALID:
-        gameboard = board.change_state(board_to_check, which_pile, which_counter, new_state)
-        assert check_counts(gameboard) == check_counts(board_to_check)
-        for pile in range(len(gameboard)):
-            for counter in range(len(gameboard[pile])):
-                if pile == which_pile and counter == which_counter:
-                    assert gameboard[pile][counter] != board_to_check[pile][counter]
-                else:
-                    assert gameboard[pile][counter] == board_to_check[pile][counter]
-    else:
+    print(f"Board: {board_to_check}")
+    print(f"Testing state change to **{new_state}** for counter {which_counter} in pile {which_pile}")
+    board_copy = [pile.copy() for pile in board_to_check]
+    if isinstance(expected, type):
         try:
             gameboard = board.change_state(board_to_check, which_pile, which_counter, new_state)
-            raise AssertionError("expected ValueError or IndexError for invalid new_state")
-        except ValueError as e:
+            print(f"  Result -> {gameboard}\n")
+        except expected as e:
             print(f"  ** State change error: {e}\n")
-        except IndexError as e:
-            print(f"  ** State change error: {e}\n")
+            assert board_copy == board_to_check, "Board was modified even though change_state raised an error"
+            return
+        raise AssertionError(f"Expected {expected}, but no error was raised")
+    else:
+        gameboard = board.change_state(board_to_check, which_pile, which_counter, new_state)
+        assert gameboard == expected, "Game board dies not match expected outcome"
+        assert board_copy == board_to_check, "Board was modified"
+
     print(f"  Result -> {gameboard}\n")
 
 
 def main():
     start_positions = [([3, 2], VALID), ([4], VALID), ([3, 0, 5], INVALID), ([], INVALID), ([-2], INVALID)]
-    for start_position, expected_outcome in start_positions:
-        test_constructor(start_position, expected_outcome)
+    for start_position, expected in start_positions:
+        check_constructor(start_position, expected)
 
-    state_changes = [([3, 2], (0, 0, TAKEN), VALID),
-                     ([5], (0, 3, SELECTED), VALID),
-                     ([5], (1, 2, TAKEN), INVALID),
-                     ([4, 6], (1, 3, ON_BOARD), INVALID)
-                     ]
-    for start_position, state_change, expected_outcome in state_changes:
-        board_to_change = board.construct_board(start_position)
+    cases = [([[ON_BOARD]], (0, 0, SELECTED), [[SELECTED]]),
+             ([[ON_BOARD]], (0, 0, TAKEN), [[TAKEN]]),
+             ([[ON_BOARD]], (0, 0, ON_BOARD), ValueError),
+             ([[SELECTED]], (0, 0, SELECTED), ValueError),
+             ([[SELECTED]], (0, 0, TAKEN), [[TAKEN]]),
+             ([[SELECTED]], (0, 0, ON_BOARD), [[ON_BOARD]]),
+             ([[TAKEN]], (0, 0, SELECTED), ValueError),
+             ([[TAKEN]], (0, 0, TAKEN), ValueError),
+             ([[TAKEN]], (0, 0, ON_BOARD), ValueError),
+             ([[ON_BOARD], [ON_BOARD]], (0, 0, SELECTED), [[SELECTED], [ON_BOARD]]),
+             ([[ON_BOARD, ON_BOARD]], (0, 1, TAKEN), [[ON_BOARD, TAKEN]]),
+             ([[ON_BOARD]], (1, 0, SELECTED), IndexError),
+             ([[ON_BOARD]], (0, 0, "selcted"), ValueError),
+             ([[ON_BOARD, SELECTED]], (0, -1, TAKEN), ValueError),
+             ([[ON_BOARD, SELECTED], [SELECTED, TAKEN]], (-1, 0, TAKEN), ValueError),
+             ([[SELECTED, TAKEN], [ON_BOARD, SELECTED]], (1, 2, SELECTED), IndexError)
+             ]
+
+    for starting_board, state_change, expected in cases:
         which_pile, which_counter, new_state = state_change
-        test_state_change(board_to_change, which_pile, which_counter, new_state, expected_outcome)
+        check_state_change(starting_board, which_pile, which_counter, new_state, expected)
+
+    print("\n-----\nAll tests passed!\n-----")
 
 if __name__ == '__main__':
     main()
