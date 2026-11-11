@@ -9,6 +9,7 @@ Description: Board-related functions
 ON_BOARD: str = "on_board"
 SELECTED: str = "selected"
 TAKEN: str = "taken"
+LEGAL_STATES: set[str] = {ON_BOARD, SELECTED, TAKEN}
 
 def construct_board(start_piles: list[int]) -> list[list[str]]:
     board = []  # Board begins as an empty list
@@ -21,3 +22,17 @@ def construct_board(start_piles: list[int]) -> list[list[str]]:
         board.append(this_pile)
 
     return board
+
+def change_state(board: list[list[str]], which_pile: int, which_counter: int, new_state: str) -> list[list[str]]:
+    if new_state not in LEGAL_STATES:
+        raise ValueError(f"Invalid state: {new_state}")
+
+    this_counter = board[which_pile][which_counter]
+    if this_counter == TAKEN:
+        raise ValueError("This counter has already been taken from the board")
+    if this_counter == new_state:
+        raise ValueError("Counter new_state must be different from its current state")
+
+    new_board = [pile.copy() for pile in board]
+    new_board[which_pile][which_counter] = new_state
+    return new_board
