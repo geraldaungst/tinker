@@ -62,12 +62,30 @@ def check_is_legal_selection(board_to_check: list[list[str]], which_pile: int, w
             print(f"  Result -> {legal}\n")
         except expected as e:
             print(f"  ** Legal selection error: {e}\n")
-            assert board_copy == board_to_check, "Board was modified even though is_legal_selection raised an error"
+            assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
         assert board.is_legal_selection(board_to_check, which_pile, which_counter, allowed_takes) == expected, "is_legal_selection did not return expected result"
-        assert board_copy == board_to_check, "Board was modified"
+        assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
+        print(f"  Result -> {expected}\n")
+
+
+def check_is_legal_submission(board_to_check: list[list[str]], allowed_takes: set[int] | None, expected: type | bool) -> None:
+    print(f"Board: {board_to_check}")
+    board_copy = [pile.copy() for pile in board_to_check]
+    if isinstance(expected, type):
+        try:
+            legal = board.is_legal_submission(board_to_check, allowed_takes)
+            print(f"  Result -> {legal}\n")
+        except expected as e:
+            print(f"  ** Legal submission error: {e}\n")
+            assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
+            return
+        raise AssertionError(f"Expected {expected}, but no error was raised")
+    else:
+        assert board.is_legal_submission(board_to_check, allowed_takes) == expected, "is_legal_submission did not return expected result"
+        assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"  Result -> {expected}\n")
 
 
@@ -99,7 +117,7 @@ def main():
              ([[ON_BOARD, SELECTED]], (0, -1, TAKEN), ValueError),
              ([[ON_BOARD, SELECTED], [SELECTED, TAKEN]], (-1, 0, TAKEN), ValueError),
              ([[SELECTED, TAKEN], [ON_BOARD, SELECTED]], (1, 2, SELECTED), IndexError)
-             ]
+    ]
 
     for starting_board, state_change, expected in cases:
         which_pile, which_counter, new_state = state_change
@@ -156,7 +174,17 @@ def main():
     # -----------------------
     # TODO Test is_legal_submission
     # -----------------------
+    cases = [
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], None, False),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], {1, 2}, False),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], set(), ValueError),
+        ([[SELECTED, ON_BOARD, ON_BOARD]], {1, 2}, True),
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, False),
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], None, True)
+    ]
 
+    for starting_board, allowed_takes, expected in cases:
+        check_is_legal_submission(starting_board, allowed_takes, expected)
 
     print("\n-----\nAll tests passed!\n-----")
 

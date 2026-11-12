@@ -53,12 +53,13 @@ def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: i
     for pile in board:
         selections.append(pile.count(SELECTED)) # generates a list of how many counters are selected in each pile
 
-    # This implementation of Nim does not allow selection from multiple piles
-    # Moore's k-Nim, Exact k-Nim, and Wythoff's Game cannot be played in this engine
-    # Therefore, any state with selections in multiple piles raises an exception
     selection_count = max(selections)   # The number of tokens selected in a single pile
     if max_takes is not None and selection_count > max_takes:
         raise ValueError(f"Existing selection count {selection_count} exceeds max takes {max_takes}. This should not be possible.")
+
+    # This implementation of Nim does not allow selection from multiple piles
+    # Moore's k-Nim, Exact k-Nim, and Wythoff's Game cannot be played in this engine
+    # Therefore, any state with selections in multiple piles raises an exception
     if selection_count != sum(selections):
         raise ValueError("Board has existing selections in more than one pile. This should not be possible.")
 
@@ -71,4 +72,15 @@ def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: i
 
 
 def is_legal_submission(board: list[list[str]], allowed_takes: set[int] | None) -> bool:
-    pass
+    if allowed_takes == set():
+        raise ValueError("The take rule cannot be empty")
+    selections: list[int] = []
+    for pile in board:
+        selections.append(pile.count(SELECTED))     # generates a list of how many counters are selected in each pile
+
+    # We assume there are selections in only one pile, since the is_legal_selection() function prevents selecting in
+    # multiple piles. Thus, the highest value in the list is the number of selected counters
+    selection_count = max(selections)
+    if selection_count == 0: return False   # Cannot skip a turn
+    if allowed_takes is not None and selection_count not in allowed_takes: return False # Selection is not legal size
+    return True
