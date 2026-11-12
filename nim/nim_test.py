@@ -53,6 +53,24 @@ def check_state_change(board_to_check: list[list[str]], which_pile: int, which_c
     print(f"  Result -> {gameboard}\n")
 
 
+def check_is_legal_selection(board_to_check: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None, expected: type | bool) -> None:
+    print(f"Board: {board_to_check}, Selecting pile {which_pile}, counter {which_counter}")
+    board_copy = [pile.copy() for pile in board_to_check]
+    if isinstance(expected, type):
+        try:
+            legal = board.is_legal_selection(board_to_check, which_pile, which_counter, allowed_takes)
+            print(f"  Result -> {legal}\n")
+        except expected as e:
+            print(f"  ** Legal selection error: {e}\n")
+            assert board_copy == board_to_check, "Board was modified even though is_legal_selection raised an error"
+            return
+        raise AssertionError(f"Expected {expected}, but no error was raised")
+    else:
+        assert board.is_legal_selection(board_to_check, which_pile, which_counter, allowed_takes) == expected, "is_legal_selection did not return expected result"
+        assert board_copy == board_to_check, "Board was modified"
+        print(f"  Result -> {expected}\n")
+
+
 def main():
 
     # -----------------------
@@ -90,7 +108,49 @@ def main():
     # -----------------------
     # Test is_valid_selection
     # -----------------------
-    cases =
+    cases = [
+        # Basic legality
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], (0, 0), {1, 2}, True),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 0), {1, 2}, True),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], (0, 0), {1, 2}, True),
+        ([[ON_BOARD], [ON_BOARD], [ON_BOARD]], (2, 0), {1}, True),
+
+        # Take limit
+        ([[SELECTED, ON_BOARD, ON_BOARD]], (0, 1), {1, 2}, True),
+        ([[SELECTED, SELECTED, ON_BOARD]], (0, 2), {1, 2}, False),
+        ([[ON_BOARD, ON_BOARD]], (0, 0), {1}, True),
+        ([[SELECTED, ON_BOARD]], (0, 1), {1}, False),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], (0, 0), {2, 3}, True),
+        ([[SELECTED, SELECTED, ON_BOARD, ON_BOARD]], (0, 2), None, True),
+
+        # Single-pile rule
+        ([[SELECTED, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 0), {1, 2}, False),
+        ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (0, 0), {1, 2}, False),
+        ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (1, 1), {1, 2}, True),
+
+        # Counter state
+        ([[SELECTED, ON_BOARD]], (0, 0), {1, 2}, False),
+        ([[TAKEN, ON_BOARD]], (0, 0), {1, 2}, False),
+        ([[TAKEN, ON_BOARD, SELECTED]], (0, 1), {1, 2}, True),
+
+        # Corrupt board (selections in two piles)
+        ([[SELECTED, ON_BOARD], [SELECTED, ON_BOARD]], (0, 1), {5}, ValueError),
+        ([[SELECTED, ON_BOARD], [SELECTED, ON_BOARD]], (0, 0), {5}, ValueError),
+        ([[SELECTED, TAKEN], [SELECTED, ON_BOARD]], (0, 1), {5}, ValueError),
+        ([[SELECTED, ON_BOARD], [TAKEN, SELECTED]], (0, 2), {1}, ValueError),
+
+        # Bad arguments
+        ([[ON_BOARD]], (-1, 0), {1}, ValueError),
+        ([[ON_BOARD]], (0, -1), {1}, ValueError),
+        ([[ON_BOARD]], (1, 0), {1}, IndexError),
+        ([[ON_BOARD]], (0, 1), {1}, IndexError),
+        ([[ON_BOARD]], (0, 0), set(), ValueError),
+    ]
+
+    for starting_board, selection, allowed_takes, expected in cases:
+        which_pile, which_counter = selection
+        check_is_legal_selection(starting_board, which_pile, which_counter, allowed_takes, expected)
+
 
     # -----------------------
     # TODO Test is_valid_submission

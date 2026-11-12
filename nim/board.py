@@ -4,8 +4,6 @@ board.py
 
 Description: Board-related functions
 """
-from _typeshed import SupportsDunderGT, SupportsDunderLT
-from typing import Any
 
 # Global constants used for counters
 ON_BOARD: str = "on_board"
@@ -50,8 +48,6 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
 
 def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None) -> bool:
     max_takes = max(allowed_takes) if allowed_takes is not None else None
-    this_counter = get_this_counter(board, which_pile, which_counter)
-    if this_counter in (TAKEN, SELECTED): return False  # Cannot select a token that is not on the board or that is already selected
 
     selections: list[int] = []
     for pile in board:
@@ -59,11 +55,15 @@ def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: i
 
     # This implementation of Nim does not allow selection from multiple piles
     # Moore's k-Nim, Exact k-Nim, and Wythoff's Game cannot be played in this engine
-    # Therefore, any state with selections in multiple piles is automatically invalid
-    selection_count = max(selections) if selections else 0  # The number of tokens selected in a single pile
-    if selection_count != sum(selections): return False # There cannot be more than one pile with selected values
+    # Therefore, any state with selections in multiple piles raises an exception
+    selection_count = max(selections)   # The number of tokens selected in a single pile
+    if selection_count != sum(selections):
+        raise ValueError("Board has existing selections in more than one pile. This should not be possible.")
+
+    this_counter = get_this_counter(board, which_pile, which_counter)
+    if this_counter in (TAKEN, SELECTED): return False  # Cannot select a token that is not on the board or that is already selected
     if max_takes is not None and selection_count + 1 > max_takes: return False    # Cannot select any more counters
-    if selections.index(selection_count) != which_pile: return False    # Cannot select in multiple piles
+    if selection_count > 0 and selections.index(selection_count) != which_pile: return False    # Cannot select in multiple piles
 
     return True     # Otherwise, this is a legal selection
 
