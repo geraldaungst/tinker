@@ -57,6 +57,8 @@ def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: i
     # Moore's k-Nim, Exact k-Nim, and Wythoff's Game cannot be played in this engine
     # Therefore, any state with selections in multiple piles raises an exception
     selection_count = max(selections)   # The number of tokens selected in a single pile
+    if max_takes is not None and selection_count > max_takes:
+        raise ValueError(f"Existing selection count {selection_count} exceeds max takes {max_takes}. This should not be possible.")
     if selection_count != sum(selections):
         raise ValueError("Board has existing selections in more than one pile. This should not be possible.")
 

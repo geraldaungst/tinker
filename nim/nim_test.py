@@ -106,7 +106,7 @@ def main():
         check_state_change(starting_board, which_pile, which_counter, new_state, expected)
 
     # -----------------------
-    # Test is_valid_selection
+    # Test is_legal_selection
     # -----------------------
     cases = [
         # Basic legality
@@ -133,11 +133,12 @@ def main():
         ([[TAKEN, ON_BOARD]], (0, 0), {1, 2}, False),
         ([[TAKEN, ON_BOARD, SELECTED]], (0, 1), {1, 2}, True),
 
-        # Corrupt board (selections in two piles)
+        # Corrupt board (selections in two piles, or too many selections total)
         ([[SELECTED, ON_BOARD], [SELECTED, ON_BOARD]], (0, 1), {5}, ValueError),
         ([[SELECTED, ON_BOARD], [SELECTED, ON_BOARD]], (0, 0), {5}, ValueError),
         ([[SELECTED, TAKEN], [SELECTED, ON_BOARD]], (0, 1), {5}, ValueError),
         ([[SELECTED, ON_BOARD], [TAKEN, SELECTED]], (0, 2), {1}, ValueError),
+        ([[SELECTED, SELECTED], [ON_BOARD, ON_BOARD]], (1, 0), {1}, ValueError),
 
         # Bad arguments
         ([[ON_BOARD]], (-1, 0), {1}, ValueError),
@@ -153,7 +154,7 @@ def main():
 
 
     # -----------------------
-    # TODO Test is_valid_submission
+    # TODO Test is_legal_submission
     # -----------------------
 
 
