@@ -54,10 +54,17 @@ def check_state_change(board_to_check: list[list[str]], which_pile: int, which_c
 
 
 def main():
+
+    # -----------------------
+    # Test board constructor
+    # -----------------------
     start_positions = [([3, 2], VALID), ([4], VALID), ([3, 0, 5], INVALID), ([], INVALID), ([-2], INVALID)]
     for start_position, expected in start_positions:
         check_constructor(start_position, expected)
 
+    # -------------------------
+    # Test counter state change
+    # -------------------------
     cases = [([[ON_BOARD]], (0, 0, SELECTED), [[SELECTED]]),
              ([[ON_BOARD]], (0, 0, TAKEN), [[TAKEN]]),
              ([[ON_BOARD]], (0, 0, ON_BOARD), ValueError),
@@ -79,6 +86,16 @@ def main():
     for starting_board, state_change, expected in cases:
         which_pile, which_counter, new_state = state_change
         check_state_change(starting_board, which_pile, which_counter, new_state, expected)
+
+    # -----------------------
+    # Test is_valid_selection
+    # -----------------------
+    cases =
+
+    # -----------------------
+    # TODO Test is_valid_submission
+    # -----------------------
+
 
     print("\n-----\nAll tests passed!\n-----")
 

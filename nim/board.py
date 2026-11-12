@@ -4,12 +4,22 @@ board.py
 
 Description: Board-related functions
 """
+from _typeshed import SupportsDunderGT, SupportsDunderLT
+from typing import Any
 
 # Global constants used for counters
 ON_BOARD: str = "on_board"
 SELECTED: str = "selected"
 TAKEN: str = "taken"
 LEGAL_STATES: set[str] = {ON_BOARD, SELECTED, TAKEN}
+
+def get_this_counter(board: list[list[str]], which_pile: int, which_counter: int) -> str:
+    if which_pile < 0:
+        raise ValueError("Pile index cannot be negative")
+    if which_counter < 0:
+        raise ValueError("Counter index cannot be negative")
+    return board[which_pile][which_counter]
+
 
 def construct_board(start_piles: list[int]) -> list[list[str]]:
     board = []  # Board begins as an empty list
@@ -20,20 +30,14 @@ def construct_board(start_piles: list[int]) -> list[list[str]]:
             raise ValueError("Pile must have more than 0 counters")
         this_pile = [ON_BOARD for _ in range(pile)]  # pile is a list; all counters begin on the board
         board.append(this_pile)
-
     return board
+
 
 def change_state(board: list[list[str]], which_pile: int, which_counter: int, new_state: str) -> list[list[str]]:
     if new_state not in LEGAL_STATES:
         raise ValueError(f"Invalid state: {new_state}")
 
-    if which_pile < 0:
-        raise ValueError("Pile index cannot be negative")
-    if which_counter < 0:
-        raise ValueError("Counter index cannot be negative")
-
-
-    this_counter = board[which_pile][which_counter]
+    this_counter = get_this_counter(board, which_pile, which_counter)
     if this_counter == TAKEN:
         raise ValueError("This counter has already been taken from the board")
     if this_counter == new_state:
@@ -42,3 +46,27 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
     new_board = [pile.copy() for pile in board]
     new_board[which_pile][which_counter] = new_state
     return new_board
+
+
+def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None) -> bool:
+    max_takes = max(allowed_takes) if allowed_takes is not None else None
+    this_counter = get_this_counter(board, which_pile, which_counter)
+    if this_counter in (TAKEN, SELECTED): return False  # Cannot select a token that is not on the board or that is already selected
+
+    selections: list[int] = []
+    for pile in board:
+        selections.append(pile.count(SELECTED)) # generates a list of how many counters are selected in each pile
+
+    # This implementation of Nim does not allow selection from multiple piles
+    # Moore's k-Nim, Exact k-Nim, and Wythoff's Game cannot be played in this engine
+    # Therefore, any state with selections in multiple piles is automatically invalid
+    selection_count = max(selections) if selections else 0  # The number of tokens selected in a single pile
+    if selection_count != sum(selections): return False # There cannot be more than one pile with selected values
+    if max_takes is not None and selection_count + 1 > max_takes: return False    # Cannot select any more counters
+    if selections.index(selection_count) != which_pile: return False    # Cannot select in multiple piles
+
+    return True     # Otherwise, this is a legal selection
+
+
+def is_legal_submission(board: list[list[str]], allowed_takes: set[int] | None) -> bool:
+    pass
