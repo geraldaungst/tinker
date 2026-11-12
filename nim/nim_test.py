@@ -89,6 +89,24 @@ def check_is_legal_submission(board_to_check: list[list[str]], allowed_takes: se
         print(f"  Result -> {expected}\n")
 
 
+def check_winner(board_to_check: list[list[str]], last_mover: int, misere: bool, expected: type | int) -> None:
+    print(f"Board: {board_to_check}")
+    board_copy = [pile.copy() for pile in board_to_check]
+    if isinstance(expected, type):
+        try:
+            winner = board.winner(board_to_check, last_mover, misere)
+            print(f"  Result -> {winner}\n")
+        except expected as e:
+            print(f"  ** Winner error: {e}\n")
+            assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
+            return
+        raise AssertionError(f"Expected {expected}, but no error was raised")
+    else:
+        assert board.winner(board_to_check, last_mover, misere) == expected, "winner did not return expected result"
+        assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
+        print(f"  Result -> {expected}\n")
+
+
 def main():
 
     # -----------------------
@@ -172,7 +190,7 @@ def main():
 
 
     # -----------------------
-    # TODO Test is_legal_submission
+    # Test is_legal_submission
     # -----------------------
     cases = [
         ([[ON_BOARD, ON_BOARD, ON_BOARD]], None, False),
@@ -180,13 +198,46 @@ def main():
         ([[ON_BOARD, ON_BOARD, ON_BOARD]], set(), ValueError),
         ([[SELECTED, ON_BOARD, ON_BOARD]], {1, 2}, True),
         ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, False),
-        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], None, True)
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], None, True),
+        ([[SELECTED, SELECTED, ON_BOARD, ON_BOARD]], {1, 3, 4}, False),
+        ([[SELECTED, SELECTED, TAKEN, ON_BOARD]], {1, 2}, True),
+        ([[ON_BOARD, SELECTED, TAKEN, ON_BOARD]], {2, 3}, False),
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, False),
+        ([[TAKEN, ON_BOARD], [SELECTED, SELECTED, TAKEN]], {1, 2}, True),
+        ([[TAKEN, ON_BOARD], [SELECTED, ON_BOARD, TAKEN]], {2, 3}, False),
     ]
 
     for starting_board, allowed_takes, expected in cases:
         check_is_legal_submission(starting_board, allowed_takes, expected)
 
-    print("\n-----\nAll tests passed!\n-----")
+    # -----------------------
+    # Test winner
+    # -----------------------
+    cases = [
+        ([[TAKEN, TAKEN, TAKEN]], 0, False, 0),
+        ([[TAKEN, TAKEN, TAKEN]], 1, False, 1),
+        ([[TAKEN, TAKEN, TAKEN]], 0, True, 1),
+        ([[TAKEN, TAKEN, TAKEN]], 1, True, 0),
+        ([[TAKEN, TAKEN, TAKEN]], 2, False, ValueError),
+        ([[TAKEN, TAKEN, TAKEN]], 100, False, ValueError),
+        ([[TAKEN, TAKEN, TAKEN]], -1, False, ValueError),
+        ([[SELECTED, TAKEN, TAKEN]], 0, False, ValueError),
+        ([[TAKEN, TAKEN, TAKEN], [SELECTED, TAKEN, TAKEN]], 1, False, ValueError),
+        ([[TAKEN, TAKEN, TAKEN], [SELECTED, TAKEN, TAKEN], [TAKEN, TAKEN, TAKEN]], 1, False, ValueError),
+        ([[TAKEN, TAKEN, ON_BOARD]], 1, False, None),
+        ([[TAKEN, TAKEN, ON_BOARD]], 0, True, None),
+        ([[TAKEN, TAKEN], [TAKEN, TAKEN]], 0, False, 0),
+        ([[TAKEN, TAKEN], [TAKEN, TAKEN]], 1, False, 1),
+        ([[TAKEN, TAKEN], [TAKEN, TAKEN]], 0, True, 1),
+        ([[TAKEN, TAKEN], [TAKEN, TAKEN]], 1, True, 0),
+        ([[TAKEN, TAKEN], [ON_BOARD, TAKEN]], 0, False, None),
+        ([[TAKEN, ON_BOARD], [TAKEN, TAKEN]], 0, False, None),
+    ]
+
+    for starting_board, last_mover, misere, expected in cases:
+        check_winner(starting_board, last_mover, misere, expected)
+
+    print("\n***************\nAll tests passed!\n***************")
 
 if __name__ == '__main__':
     main()
