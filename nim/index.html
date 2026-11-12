@@ -20,33 +20,19 @@
     <h1>Nim</h1>
     <p>Take turns picking up counters. Whoever takes the last one wins.</p>
 
-    <!-- Each counter is a real <button>, so it works with a finger, a mouse,
-         and the keyboard. aria-pressed says whether it is selected; the CSS
-         and the Python both read it. Ten counters is only a starting point. -->
-    <div id="counters" role="group" aria-label="Counters">
-      <button class="counter" aria-pressed="false" aria-label="Counter 1"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 2"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 3"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 4"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 5"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 6"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 7"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 8"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 9"></button>
-      <button class="counter" aria-pressed="false" aria-label="Counter 10"></button>
-    </div>
+    <div id="board"></div>
 
-    <p><button id="take" class="button">Take counters</button></p>
+    <p><button id="take" class="button" disabled>Take counters</button></p>
 
-    <!-- aria-live: screen readers announce each new message. -->
-    <div class="panel" aria-live="polite">
-      <pre id="status">Waiting for Python to start...</pre>
+    <div class="panel">
+      <p id="status" role="status">Waiting for game program to start...</p>
     </div>
   </main>
 
   <!-- The game's Python lives in nim.py. The config line points PyScript at
        our own copy of MicroPython instead of its default CDN. -->
   <script type="mpy" src="nim.py"
-          config='{"interpreter": "/vendor/micropython/micropython.mjs"}'></script>
+          config='{"interpreter": "/vendor/micropython/micropython.mjs",
+          "files": {"./board.py": "./board.py"}}'></script>
 </body>
 </html>
