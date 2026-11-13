@@ -20,9 +20,25 @@
   cursor: pointer;
 }
 
-/* Selected: gold fill AND a thicker ring, so the difference does not
+/* Selected: green fill AND a thicker ring, so the difference does not
    depend on telling colors apart. */
 .counter[aria-pressed="true"] {
-  background: var(--gold);
+  background: var(--green);
   box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px var(--navy);
+}
+
+/* TEMPORARY, for debugging. Delete this whole block before release. */
+
+/* Taken counters keep their space instead of collapsing the row.
+   The browser's built-in rule for [hidden] is display: none, so this
+   rule has to set display itself. inline-block is a button's default. */
+.counter[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+/* Show each button's pile and counter numbers (both zero-based) inside it. */
+.counter::after {
+  content: attr(data-pile) "," attr(data-counter);
+  font-size: 0.75rem;
 }

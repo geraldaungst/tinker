@@ -34,16 +34,16 @@
 
 /* ---------- Colors ----------
    Change a color here and every page follows.
-   The site's own green (#619866) is too light for text or for white text
+   The site's own green (#629967) is too light for text or for white text
    on top of it (3.4:1), so it is used only for decoration. Anything
    people have to read uses --green-dark. */
 :root {
   --navy: #002147;          /* text; 15:1 on the background */
   --background: #f8fafc;
   --surface: #ffffff;       /* cards and panels */
-  --gold: #ffb700;          /* primary buttons; navy text on it is 9:1 */
+  --gold: #ffb800;          /* primary buttons; navy text on it is 9:1 */
   --gold-dark: #e6a500;     /* primary button on hover */
-  --green: #619866;         /* decoration only */
+  --green: #629967;         /* default green, used for selected buttons and decorations */
   --green-dark: #2f6b3a;    /* links and secondary buttons; 6:1 */
   --green-pale: #e8f1e9;    /* soft highlights; navy text on it is 14:1 */
   --border: #cfd8e3;
