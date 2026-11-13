@@ -64,7 +64,7 @@ body {
   color: var(--navy);
   font-family: var(--font-body);
   font-weight: 500;
-  font-size: 1.125rem;
+  font-size: 1.5rem;
   line-height: 1.55;
 }
 
@@ -83,8 +83,8 @@ h1, h2, h3 {
 
 /* clamp(smallest, preferred, largest) lets the size scale with the
    screen width but never get tiny on a phone or huge on a desktop. */
-h1 { font-size: clamp(2rem, 6vw, 2.75rem); }
-h2 { font-size: clamp(1.5rem, 4.5vw, 2rem); }
+h1 { font-size: clamp(2.5rem, 6vw, 3.25rem); }
+h2 { font-size: clamp(1.75rem, 4.5vw, 2.25rem); }
 
 /* ---------- Links ---------- */
 a {
