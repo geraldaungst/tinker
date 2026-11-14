@@ -89,7 +89,13 @@ def read_click_position(element) -> tuple[int, int] | None:
 
 
 def display_rules(rules_intro_text: str, rules_list_text: list[str]) -> None:
-    pass
+    say(rules_intro_text, rules_intro)
+    rules_list.textContent = ""  # Clear any existing list
+    # Build the new list
+    for rule in rules_list_text:
+        this_li = document.createElement("li")
+        this_li.textContent = rule
+        rules_list.appendChild(this_li)
 
 
 @when("click", "#board")

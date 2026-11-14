@@ -15,7 +15,7 @@ from board import (
 # GLOBAL CONSTANTS
 # Game Rules
 # These will eventually be replaced by onscreen controls, but are hardcoded for now
-START_PILES: list[int] = [10]
+START_PILES: list[int] = [15]
 ALLOWED_TAKES: set[int] | None = {1, 2}
 MISERE: bool = False  # True indicates that taking the last counter loses the game instead of winning
 
