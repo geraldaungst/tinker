@@ -11,34 +11,20 @@ import board
 from board import (
     LEGAL_STATES,
     ON_BOARD,
-    REFUSAL_CODES,
-    REFUSAL_DISALLOWED,
-    REFUSAL_TOO_MANY,
-    REFUSAL_WRONG_PILE,
-    REFUSAL_ZERO,
     SELECTED,
     TAKEN,
 )
+from rules import (ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, START_PILES, RULES_INTRO_TEXT)
+import rules
 
-# GLOBAL CONSTANTS
-START_PILES: list[int] = [10]
-ALLOWED_TAKES: set[int] = {1, 2}
-MISERE: bool = False  # Defines whether taking the last counter wins or loses the game
-
-# REFUSAL MESSAGES
-REFUSAL_MESSAGE: dict[str, str] = {
-    REFUSAL_TOO_MANY: "Too many counters selected.",
-    REFUSAL_WRONG_PILE: "All counters must be selected from the same pile.",
-    REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
-    REFUSAL_DISALLOWED: "Wrong number of counters. Check the list of allowed counters you may take."
-}
-
-# Find the status box, board display area, and take button once,
+# Find the status box, rules section, board display area, and take button once,
 # up front, and keep it for later.
 status = document.getElementById("status")
 turns = document.getElementById("turns")
 board_display = document.getElementById("board")
 take_button = document.getElementById("take")
+rules_intro = document.getElementById("rules-intro")
+rules_list = document.getElementById("rules-list")
 
 
 def say(message: str, box) -> None:
@@ -102,6 +88,10 @@ def read_click_position(element) -> tuple[int, int] | None:
     return int(pile), int(counter)
 
 
+def display_rules(rules_intro_text: str, rules_list_text: list[str]) -> None:
+    pass
+
+
 @when("click", "#board")
 def counter_button_clicked(event):
     click_position = read_click_position(event.target)
@@ -145,14 +135,14 @@ def take_button_clicked():
         say(REFUSAL_MESSAGE[refusal], status)
 
 
-# TODO Verify all refusal codes have message strings
-# for code in REFUSAL_CODES:
-
 # Build the board
 gameboard: list[list[str]] = board.construct_board(START_PILES)
 board_buttons = display_board(gameboard)
 take_button.disabled = False
 say("", status)
+
+# Display the rules
+display_rules(RULES_INTRO_TEXT, rules.generate_rules_list(START_PILES, ALLOWED_TAKES, MISERE))
 
 # Initiate player tracking
 players = ["Player 1", "Player 2"]  # Default text

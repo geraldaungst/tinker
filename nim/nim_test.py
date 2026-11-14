@@ -4,8 +4,17 @@ This file is for testing game logic in the console without the web interface.
 """
 
 from board import ON_BOARD, SELECTED, TAKEN
-from board import REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED
+from board import REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED, REFUSAL_CODES
 import board
+from rules import (ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, START_PILES, RULES_INTRO_TEXT)
+import rules
+
+# Define ANSI color codes
+RED = "\033[91m"
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+BLUE = "\033[94m"
+RESET = "\033[0m"  # Resets the terminal back to default style
 
 VALID = 1
 INVALID = 0
@@ -19,7 +28,7 @@ def check_counts(board_to_check: list[list[str]]) -> list[int]:
 
 def check_constructor(start_position: list[int], expected_outcome: int) -> None:
     gameboard = None    # Clears previous data from gameboard
-    print(f"Constructing board from {start_position}")
+    print(f"Constructing board from {start_position} | ", end="")
     if expected_outcome == VALID:
         gameboard = board.construct_board(start_position)
         assert check_counts(gameboard) == start_position
@@ -28,21 +37,21 @@ def check_constructor(start_position: list[int], expected_outcome: int) -> None:
             gameboard = board.construct_board(start_position)
             raise AssertionError("expected ValueError for invalid start_position")
         except ValueError as e:
-            print(f"  ** Board construction error: {e}\n")
-    print(f"  Result -> {gameboard}\n")
+            print(f"{RED}  ** Board construction error: {e}{RESET} | ", end="")
+    print(f"{BLUE}  Result -> {gameboard}{RESET}")
 
 
 def check_state_change(board_to_check: list[list[str]], which_pile: int, which_counter: int, new_state: str, expected: type | list[list[str]]) -> None:
     gameboard = None
-    print(f"Board: {board_to_check}")
-    print(f"Testing state change to **{new_state}** for counter {which_counter} in pile {which_pile}")
+    print(f"Board: {board_to_check} | ", end="")
+    print(f"Testing state change to **{new_state}** for counter {which_counter} in pile {which_pile} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
             gameboard = board.change_state(board_to_check, which_pile, which_counter, new_state)
-            print(f"  Result -> {gameboard}\n")
+            print(f"{YELLOW}  Result -> {gameboard}{RESET}\n")
         except expected as e:
-            print(f"  ** State change error: {e}\n")
+            print(f"{RED}  ** State change error: {e}{RESET}")
             assert board_copy == board_to_check, "Board was modified even though change_state raised an error"
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
@@ -51,61 +60,61 @@ def check_state_change(board_to_check: list[list[str]], which_pile: int, which_c
         assert gameboard == expected, "Game board dies not match expected outcome"
         assert board_copy == board_to_check, "Board was modified"
 
-    print(f"  Result -> {gameboard}\n")
+    print(f"{BLUE}  Result -> {gameboard}{RESET}")
 
 
 def check_selection(board_to_check: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None, expected: type | str | None) -> None:
-    print(f"Board: {board_to_check}, Selecting pile {which_pile}, counter {which_counter}")
+    print(f"Board: {board_to_check}, Selecting pile {which_pile}, counter {which_counter} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
             legal = board.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes)
-            print(f"  Result -> {legal}\n")
+            print(f"{BLUE}  Result -> {legal}{RESET}")
         except expected as e:
-            print(f"  ** Legal selection error: {e}\n")
+            print(f"{RED}  ** Legal selection error: {e}{RESET}")
             assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
         assert board.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes) == expected, "check_legal_selection did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
-        print(f"  Result -> {expected}\n")
+        print(f"{BLUE}  Result -> {expected}{RESET}")
 
 
 def check_submission(board_to_check: list[list[str]], allowed_takes: set[int] | None, expected: type | str | None) -> None:
-    print(f"Board: {board_to_check}")
+    print(f"Board: {board_to_check} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
             legal = board.check_legal_submission(board_to_check, allowed_takes)
-            print(f"  Result -> {legal}\n")
+            print(f"  Result -> {legal}")
         except expected as e:
-            print(f"  ** Legal submission error: {e}\n")
+            print(f"{RED}  ** Legal submission error: {e}{RESET}")
             assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
         assert board.check_legal_submission(board_to_check, allowed_takes) == expected, "check_legal_submission did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
-        print(f"  Result -> {expected}\n")
+        print(f"{BLUE}  Result -> {expected}{RESET}")
 
 
 def check_winner(board_to_check: list[list[str]], last_mover: int, misere: bool, expected: type | int) -> None:
-    print(f"Board: {board_to_check}")
+    print(f"Board: {board_to_check} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
             winner = board.winner(board_to_check, last_mover, misere)
-            print(f"  Result -> {winner}\n")
+            print(f"{BLUE}  Result -> {winner}{RESET}")
         except expected as e:
-            print(f"  ** Winner error: {e}\n")
+            print(f"{RED}  ** Winner error: {e}{RESET}")
             assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
         assert board.winner(board_to_check, last_mover, misere) == expected, "winner did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
-        print(f"  Result -> {expected}\n")
+        print(f"{BLUE}  Result -> {expected}{RESET}")
 
 
 def main():
@@ -240,6 +249,14 @@ def main():
 
     for starting_board, last_mover, misere, expected in cases:
         check_winner(starting_board, last_mover, misere, expected)
+
+    # -----------------------
+    # Check that all refusal codes have a message
+    # -----------------------
+    for refusal_code in REFUSAL_CODES:
+        if refusal_code not in REFUSAL_MESSAGE:
+            raise KeyError(refusal_code)
+    print("All refusal codes have a corresponding message.")
 
     print("\n***************\nAll tests passed!\n***************")
 
