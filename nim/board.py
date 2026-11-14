@@ -4,13 +4,19 @@ board.py
 
 Description: Board-related functions
 """
-from itertools import count
-
 # Global constants used for counters
 ON_BOARD: str = "on_board"
 SELECTED: str = "selected"
 TAKEN: str = "taken"
 LEGAL_STATES: set[str] = {ON_BOARD, SELECTED, TAKEN}
+
+# Global refusal reason codes
+REFUSAL_CODES: set[str] = {}
+REFUSAL_TOO_MANY: str = "too_many"
+REFUSAL_WRONG_PILE: str = "wrong_pile"
+REFUSAL_ZERO: str = "zero_counters"
+REFUSAL_DISALLOWED: str = "disallowed_move"
+REFUSAL_CODES: set[str] = {REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED}
 
 def get_this_counter(board: list[list[str]], which_pile: int, which_counter: int) -> str:
     if which_pile < 0:
@@ -47,14 +53,14 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
     return new_board
 
 
-def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None) -> bool:
+def check_legal_selection(board: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None) -> str | None:
     max_takes = max(allowed_takes) if allowed_takes is not None else None
 
     selections: list[int] = []
     for pile in board:
         selections.append(pile.count(SELECTED)) # generates a list of how many counters are selected in each pile
 
-    selection_count = max(selections)   # The number of tokens selected in a single pile
+    selection_count = max(selections)   # The number of counters selected in a single pile
     if max_takes is not None and selection_count > max_takes:
         raise ValueError(f"Existing selection count {selection_count} exceeds max takes {max_takes}. This should not be possible.")
 
@@ -65,26 +71,29 @@ def is_legal_selection(board: list[list[str]], which_pile: int, which_counter: i
         raise ValueError("Board has existing selections in more than one pile. This should not be possible.")
 
     this_counter = get_this_counter(board, which_pile, which_counter)
-    if this_counter in (TAKEN, SELECTED): return False  # Cannot select a token that is not on the board or that is already selected
-    if max_takes is not None and selection_count + 1 > max_takes: return False    # Cannot select any more counters
-    if selection_count > 0 and selections.index(selection_count) != which_pile: return False    # Cannot select in multiple piles
+    if this_counter == TAKEN:
+        raise ValueError("Cannot select a counter not on the board")
+    if this_counter == SELECTED:
+        raise ValueError("Cannot select a counter that is already selected")
+    if selection_count > 0 and selections.index(selection_count) != which_pile: return REFUSAL_WRONG_PILE    # Cannot select in multiple piles
+    if max_takes is not None and selection_count + 1 > max_takes: return REFUSAL_TOO_MANY    # Cannot select any more counters
 
-    return True     # Otherwise, this is a legal selection
+    return None     # Otherwise, this is a legal selection
 
 
-def is_legal_submission(board: list[list[str]], allowed_takes: set[int] | None) -> bool:
+def check_legal_submission(board: list[list[str]], allowed_takes: set[int] | None) -> str | None:
     if allowed_takes == set():
         raise ValueError("The take rule cannot be empty")
     selections: list[int] = []
     for pile in board:
         selections.append(pile.count(SELECTED))     # generates a list of how many counters are selected in each pile
 
-    # We assume there are selections in only one pile, since the is_legal_selection() function prevents selecting in
+    # We assume there are selections in only one pile, since the check_legal_selection() function prevents selecting in
     # multiple piles. Thus, the highest value in the list is the number of selected counters
     selection_count = max(selections)
-    if selection_count == 0: return False   # Cannot skip a turn
-    if allowed_takes is not None and selection_count not in allowed_takes: return False # Selection is not legal size
-    return True
+    if selection_count == 0: return REFUSAL_ZERO   # Cannot skip a turn
+    if allowed_takes is not None and selection_count not in allowed_takes: return REFUSAL_DISALLOWED # Selection is not legal size
+    return None
 
 
 def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:

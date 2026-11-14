@@ -4,6 +4,7 @@ This file is for testing game logic in the console without the web interface.
 """
 
 from board import ON_BOARD, SELECTED, TAKEN
+from board import REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED
 import board
 
 VALID = 1
@@ -53,12 +54,12 @@ def check_state_change(board_to_check: list[list[str]], which_pile: int, which_c
     print(f"  Result -> {gameboard}\n")
 
 
-def check_is_legal_selection(board_to_check: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None, expected: type | bool) -> None:
+def check_selection(board_to_check: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None, expected: type | str | None) -> None:
     print(f"Board: {board_to_check}, Selecting pile {which_pile}, counter {which_counter}")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
-            legal = board.is_legal_selection(board_to_check, which_pile, which_counter, allowed_takes)
+            legal = board.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes)
             print(f"  Result -> {legal}\n")
         except expected as e:
             print(f"  ** Legal selection error: {e}\n")
@@ -66,17 +67,17 @@ def check_is_legal_selection(board_to_check: list[list[str]], which_pile: int, w
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
-        assert board.is_legal_selection(board_to_check, which_pile, which_counter, allowed_takes) == expected, "is_legal_selection did not return expected result"
+        assert board.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes) == expected, "check_legal_selection did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"  Result -> {expected}\n")
 
 
-def check_is_legal_submission(board_to_check: list[list[str]], allowed_takes: set[int] | None, expected: type | bool) -> None:
+def check_submission(board_to_check: list[list[str]], allowed_takes: set[int] | None, expected: type | str | None) -> None:
     print(f"Board: {board_to_check}")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
-            legal = board.is_legal_submission(board_to_check, allowed_takes)
+            legal = board.check_legal_submission(board_to_check, allowed_takes)
             print(f"  Result -> {legal}\n")
         except expected as e:
             print(f"  ** Legal submission error: {e}\n")
@@ -84,7 +85,7 @@ def check_is_legal_submission(board_to_check: list[list[str]], allowed_takes: se
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
-        assert board.is_legal_submission(board_to_check, allowed_takes) == expected, "is_legal_submission did not return expected result"
+        assert board.check_legal_submission(board_to_check, allowed_takes) == expected, "check_legal_submission did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"  Result -> {expected}\n")
 
@@ -142,32 +143,32 @@ def main():
         check_state_change(starting_board, which_pile, which_counter, new_state, expected)
 
     # -----------------------
-    # Test is_legal_selection
+    # Test check_legal_selection
     # -----------------------
     cases = [
         # Basic legality
-        ([[ON_BOARD, ON_BOARD, ON_BOARD]], (0, 0), {1, 2}, True),
-        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 0), {1, 2}, True),
-        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], (0, 0), {1, 2}, True),
-        ([[ON_BOARD], [ON_BOARD], [ON_BOARD]], (2, 0), {1}, True),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], (0, 0), {1, 2}, None),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 0), {1, 2}, None),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], (0, 0), {1, 2}, None),
+        ([[ON_BOARD], [ON_BOARD], [ON_BOARD]], (2, 0), {1}, None),
 
         # Take limit
-        ([[SELECTED, ON_BOARD, ON_BOARD]], (0, 1), {1, 2}, True),
-        ([[SELECTED, SELECTED, ON_BOARD]], (0, 2), {1, 2}, False),
-        ([[ON_BOARD, ON_BOARD]], (0, 0), {1}, True),
-        ([[SELECTED, ON_BOARD]], (0, 1), {1}, False),
-        ([[ON_BOARD, ON_BOARD, ON_BOARD]], (0, 0), {2, 3}, True),
-        ([[SELECTED, SELECTED, ON_BOARD, ON_BOARD]], (0, 2), None, True),
+        ([[SELECTED, ON_BOARD, ON_BOARD]], (0, 1), {1, 2}, None),
+        ([[SELECTED, SELECTED, ON_BOARD]], (0, 2), {1, 2}, REFUSAL_TOO_MANY),
+        ([[ON_BOARD, ON_BOARD]], (0, 0), {1}, None),
+        ([[SELECTED, ON_BOARD]], (0, 1), {1}, REFUSAL_TOO_MANY),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], (0, 0), {2, 3}, None),
+        ([[SELECTED, SELECTED, ON_BOARD, ON_BOARD]], (0, 2), None, None),
 
         # Single-pile rule
-        ([[SELECTED, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 0), {1, 2}, False),
-        ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (0, 0), {1, 2}, False),
-        ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (1, 1), {1, 2}, True),
+        ([[SELECTED, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 0), {1, 2}, REFUSAL_WRONG_PILE),
+        ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (0, 0), {1, 2}, REFUSAL_WRONG_PILE),
+        ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (1, 1), {1, 2}, None),
 
         # Counter state
-        ([[SELECTED, ON_BOARD]], (0, 0), {1, 2}, False),
-        ([[TAKEN, ON_BOARD]], (0, 0), {1, 2}, False),
-        ([[TAKEN, ON_BOARD, SELECTED]], (0, 1), {1, 2}, True),
+        ([[SELECTED, ON_BOARD]], (0, 0), {1, 2}, ValueError),
+        ([[TAKEN, ON_BOARD]], (0, 0), {1, 2}, ValueError),
+        ([[TAKEN, ON_BOARD, SELECTED]], (0, 1), {1, 2}, None),
 
         # Corrupt board (selections in two piles, or too many selections total)
         ([[SELECTED, ON_BOARD], [SELECTED, ON_BOARD]], (0, 1), {5}, ValueError),
@@ -186,29 +187,29 @@ def main():
 
     for starting_board, selection, allowed_takes, expected in cases:
         which_pile, which_counter = selection
-        check_is_legal_selection(starting_board, which_pile, which_counter, allowed_takes, expected)
+        check_selection(starting_board, which_pile, which_counter, allowed_takes, expected)
 
 
     # -----------------------
-    # Test is_legal_submission
+    # Test check_legal_submission
     # -----------------------
     cases = [
-        ([[ON_BOARD, ON_BOARD, ON_BOARD]], None, False),
-        ([[ON_BOARD, ON_BOARD, ON_BOARD]], {1, 2}, False),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], None, REFUSAL_ZERO),
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], {1, 2}, REFUSAL_ZERO),
         ([[ON_BOARD, ON_BOARD, ON_BOARD]], set(), ValueError),
-        ([[SELECTED, ON_BOARD, ON_BOARD]], {1, 2}, True),
-        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, False),
-        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], None, True),
-        ([[SELECTED, SELECTED, ON_BOARD, ON_BOARD]], {1, 3, 4}, False),
-        ([[SELECTED, SELECTED, TAKEN, ON_BOARD]], {1, 2}, True),
-        ([[ON_BOARD, SELECTED, TAKEN, ON_BOARD]], {2, 3}, False),
-        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, False),
-        ([[TAKEN, ON_BOARD], [SELECTED, SELECTED, TAKEN]], {1, 2}, True),
-        ([[TAKEN, ON_BOARD], [SELECTED, ON_BOARD, TAKEN]], {2, 3}, False),
+        ([[SELECTED, ON_BOARD, ON_BOARD]], {1, 2}, None),
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, REFUSAL_DISALLOWED),
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], None, None),
+        ([[SELECTED, SELECTED, ON_BOARD, ON_BOARD]], {1, 3, 4}, REFUSAL_DISALLOWED),
+        ([[SELECTED, SELECTED, TAKEN, ON_BOARD]], {1, 2}, None),
+        ([[ON_BOARD, SELECTED, TAKEN, ON_BOARD]], {2, 3}, REFUSAL_DISALLOWED),
+        ([[SELECTED, SELECTED, SELECTED, ON_BOARD]], {1, 2}, REFUSAL_DISALLOWED),
+        ([[TAKEN, ON_BOARD], [SELECTED, SELECTED, TAKEN]], {1, 2}, None),
+        ([[TAKEN, ON_BOARD], [SELECTED, ON_BOARD, TAKEN]], {2, 3}, REFUSAL_DISALLOWED),
     ]
 
     for starting_board, allowed_takes, expected in cases:
-        check_is_legal_submission(starting_board, allowed_takes, expected)
+        check_submission(starting_board, allowed_takes, expected)
 
     # -----------------------
     # Test winner

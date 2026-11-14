@@ -7,13 +7,22 @@ Game engine for playing Nim in a browser
 # to something happening on the page, like a tap.
 from pyscript import document, when
 from board import ON_BOARD, SELECTED, TAKEN, LEGAL_STATES
+from board import REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED
 import board
 
 
 # GLOBAL CONSTANTS
-START_PILES = [10]
-ALLOWED_TAKES = {1, 2}
-MISERE = False  # Defines whether taking the last counter wins or loses the game
+START_PILES: list[int] = [10]
+ALLOWED_TAKES: set[int] = {1, 2}
+MISERE: bool = False  # Defines whether taking the last counter wins or loses the game
+
+# REFUSAL MESSAGES
+REFUSAL_MESSAGE: dict[str, str] = {
+    REFUSAL_TOO_MANY: "Too many counters selected.",
+    REFUSAL_WRONG_PILE: "All counters must be selected from the same pile.",
+    REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
+    REFUSAL_DISALLOWED: "Wrong number of counters. Check the list of allowed counters you may take."
+}
 
 
 
@@ -87,8 +96,7 @@ def read_click_position(element) -> tuple[int, int] | None:
 
 
 @when("click", "#board")
-def button_clicked(event):
-    say("You clicked on the board displayed.", status)
+def counter_button_clicked(event):
     click_position = read_click_position(event.target)
     if click_position is None:
         # The click was not on a counter
@@ -98,19 +106,22 @@ def button_clicked(event):
     pile_index, counter_index = click_position
     if gameboard[pile_index][counter_index] == SELECTED:
         gameboard = board.change_state(gameboard, pile_index, counter_index, ON_BOARD)
+        say("", status)
     else:
-        if board.is_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES):
+        refusal = board.check_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES)
+        if refusal is None:
             gameboard = board.change_state(gameboard, pile_index, counter_index, SELECTED)
-            say(f"Button click on ({pile_index}, {counter_index}) registered and state changed.", status)
+            say("", status)
         else:
-            say("Illegal selection. (This message will change before going live.)", status)
+            say(REFUSAL_MESSAGE[refusal], status)
     sync_buttons(gameboard, board_buttons)
 
 
 @when("click", "#take")
 def take_button_clicked():
     global gameboard, current_player
-    if board.is_legal_submission(gameboard, ALLOWED_TAKES):
+    refusal = board.check_legal_submission(gameboard, ALLOWED_TAKES)
+    if refusal is None:
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
         winning_player = board.winner(updated_board, current_player, MISERE)
         if winning_player is not None:
@@ -120,17 +131,18 @@ def take_button_clicked():
         else:
             current_player = 1 - current_player
             say(f"Current player: {players[current_player]}.", turns)
+            say("", status)
         gameboard = updated_board
         sync_buttons(gameboard, board_buttons)
     else:
-        say("Incorrect number of counters selected. Continue your turn.", status)
+        say(REFUSAL_MESSAGE[refusal], status)
 
 
 # Build the board
 gameboard: list[list[str]] = board.construct_board(START_PILES)
 board_buttons = display_board(gameboard)
 take_button.disabled = False
-say(f"{len(START_PILES)}-pile board displayed.", status)
+say("", status)
 
 # Initiate player tracking
 players = ["Player 1", "Player 2"]  # Default text
