@@ -8,12 +8,18 @@
   margin: 1.5rem 0;
 }
 
+/* Styles for each <div> container for a single pile */
+.pile {
+  padding: 1.75rem;
+}
+
 /* 3.5rem is about 56 pixels, comfortably larger than the 44-pixel minimum
    recommended for touch targets. */
 .counter {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 4rem;
+  height: 4rem;
   padding: 0;
+  margin: 7px;
   background: var(--surface);
   border: 3px solid var(--navy);
   border-radius: 50%;

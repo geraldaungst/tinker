@@ -6,8 +6,14 @@ Game engine for playing Nim in a browser
 # two names. `document` is the web page itself; `when` connects a Python function
 # to something happening on the page, like a tap.
 from pyscript import document, when
-from board import SELECTED, TAKEN, LEGAL_STATES
+from board import ON_BOARD, SELECTED, TAKEN, LEGAL_STATES
 import board
+
+
+# GLOBAL CONSTANTS
+START_PILES = [5, 7, 9]
+ALLOWED_TAKES = {1, 2}
+
 
 
 # Find the status box, board display area, and take button once,
@@ -54,7 +60,7 @@ def sync_buttons(board_state: list[list[str]], button_list: list[list]) -> None:
         raise ValueError("Board state and button lists are different sizes.")
 
     # Confirm that all states in the board are legal before updating buttons
-    counter_states = set().union(*board_state)
+    counter_states = {counter for pile in board_state for counter in pile}
     unknown_states = counter_states - LEGAL_STATES
     if unknown_states:
         raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
@@ -70,8 +76,36 @@ def sync_buttons(board_state: list[list[str]], button_list: list[list]) -> None:
     return None
 
 
+def read_click_position(element) -> tuple[int, int] | None:
+    pile = element.getAttribute("data-pile")
+    counter = element.getAttribute("data-counter")
+    if pile is None or counter is None:
+        return None
+    return int(pile), int(counter)
+
+
+@when("click", "#board")
+def button_clicked(event):
+    say("You clicked on the board displayed.")
+    click_position = read_click_position(event.target)
+    if click_position is None:
+        # The click was not on a counter
+        return
+    # Otherwise, change the counter state
+    global gameboard
+    pile_index, counter_index = click_position
+    if gameboard[pile_index][counter_index] == SELECTED:
+        gameboard = board.change_state(gameboard, pile_index, counter_index, ON_BOARD)
+    else:
+        if board.is_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES):
+            gameboard = board.change_state(gameboard, pile_index, counter_index, SELECTED)
+            say(f"Button click on ({pile_index}, {counter_index}) registered and state changed.")
+        else:
+            say("Illegal selection. (This message will change before going live.)")
+    sync_buttons(gameboard, board_buttons)
+
+
 # Build the board
-start_piles = [5, 7, 9]
-gameboard = board.construct_board(start_piles)
+gameboard: list[list[str]] = board.construct_board(START_PILES)
 board_buttons = display_board(gameboard)
-say(f"{len(start_piles)}-pile board displayed.")
+say(f"{len(START_PILES)}-pile board displayed.")
