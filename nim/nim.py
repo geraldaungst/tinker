@@ -11,21 +11,23 @@ import board
 
 
 # GLOBAL CONSTANTS
-START_PILES = [5, 7, 9]
+START_PILES = [10]
 ALLOWED_TAKES = {1, 2}
+MISERE = False  # Defines whether taking the last counter wins or loses the game
 
 
 
 # Find the status box, board display area, and take button once,
 # up front, and keep it for later.
 status = document.getElementById("status")
+turns = document.getElementById("turns")
 board_display = document.getElementById("board")
 take_button = document.getElementById("take")
 
 
-def say(message: str) -> None:
+def say(message: str, box) -> None:
     """Show a message in the status box."""
-    status.textContent = message
+    box.textContent = message
 
 
 def display_board(board_to_display: list[list[str]]) -> list[list]:
@@ -86,7 +88,7 @@ def read_click_position(element) -> tuple[int, int] | None:
 
 @when("click", "#board")
 def button_clicked(event):
-    say("You clicked on the board displayed.")
+    say("You clicked on the board displayed.", status)
     click_position = read_click_position(event.target)
     if click_position is None:
         # The click was not on a counter
@@ -99,13 +101,38 @@ def button_clicked(event):
     else:
         if board.is_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES):
             gameboard = board.change_state(gameboard, pile_index, counter_index, SELECTED)
-            say(f"Button click on ({pile_index}, {counter_index}) registered and state changed.")
+            say(f"Button click on ({pile_index}, {counter_index}) registered and state changed.", status)
         else:
-            say("Illegal selection. (This message will change before going live.)")
+            say("Illegal selection. (This message will change before going live.)", status)
     sync_buttons(gameboard, board_buttons)
+
+
+@when("click", "#take")
+def take_button_clicked():
+    global gameboard, current_player
+    if board.is_legal_submission(gameboard, ALLOWED_TAKES):
+        updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
+        winning_player = board.winner(updated_board, current_player, MISERE)
+        if winning_player is not None:
+            take_button.hidden = True
+            say(f"{players[winning_player]} won the game!", turns)
+            say("Game Over!", status)
+        else:
+            current_player = 1 - current_player
+            say(f"Current player: {players[current_player]}.", turns)
+        gameboard = updated_board
+        sync_buttons(gameboard, board_buttons)
+    else:
+        say("Incorrect number of counters selected. Continue your turn.", status)
 
 
 # Build the board
 gameboard: list[list[str]] = board.construct_board(START_PILES)
 board_buttons = display_board(gameboard)
-say(f"{len(START_PILES)}-pile board displayed.")
+take_button.disabled = False
+say(f"{len(START_PILES)}-pile board displayed.", status)
+
+# Initiate player tracking
+players = ["Player 1", "Player 2"]  # Default text
+current_player = 0
+say(f"Current player: {players[current_player]}.", turns)

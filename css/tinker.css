@@ -144,6 +144,10 @@ a {
   cursor: not-allowed;
 }
 
+.button[hidden] {
+    display: none;
+}
+
 /* ---------- Panels ----------
    A white card with a green top edge, for results and status messages. */
 .panel {

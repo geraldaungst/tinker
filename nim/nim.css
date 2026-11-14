@@ -13,7 +13,7 @@
   padding: 1.75rem;
 }
 
-/* 3.5rem is about 56 pixels, comfortably larger than the 44-pixel minimum
+/* 4rem is about 64 pixels, comfortably larger than the 44-pixel minimum
    recommended for touch targets. */
 .counter {
   width: 4rem;
