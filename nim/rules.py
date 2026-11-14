@@ -49,7 +49,7 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None, 
             ", ".join(map(str, sorted_takes[:-1])) +
             f" or {sorted_takes[-1]}"
             if len(sorted_takes) > 1
-            else str(sorted_takes)[0]
+            else str(sorted_takes[0])
         )
         rules_list.append(f"You must take {takes_numbers} "
                           f"{'counter' if allowed_takes == {1} else 'counters'} "

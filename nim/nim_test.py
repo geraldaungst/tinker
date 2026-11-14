@@ -87,7 +87,7 @@ def check_submission(board_to_check: list[list[str]], allowed_takes: set[int] | 
     if isinstance(expected, type):
         try:
             legal = board.check_legal_submission(board_to_check, allowed_takes)
-            print(f"  Result -> {legal}")
+            print(f"{BLUE}  Result -> {legal}{RESET}")
         except expected as e:
             print(f"{RED}  ** Legal submission error: {e}{RESET}")
             assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
@@ -115,6 +115,18 @@ def check_winner(board_to_check: list[list[str]], last_mover: int, misere: bool,
         assert board.winner(board_to_check, last_mover, misere) == expected, "winner did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"{BLUE}  Result -> {expected}{RESET}")
+
+
+def check_rules_text(start_piles: list[int], allowed_takes: set[int] | None, misere: bool,
+                     present: list[str], absent: list[str]) -> None:
+    """Check generated rules text for key phrases, not whole sentences, so rewording does not break the test."""
+    lines = rules.generate_rules_list(start_piles, allowed_takes, misere)
+    situation = f"piles={start_piles}, takes={allowed_takes}, misere={misere}"
+    for fragment in present:
+        assert any(fragment in line for line in lines), f"'{fragment}' is missing from the rules for {situation}: {lines}"
+    for fragment in absent:
+        assert not any(fragment in line for line in lines), f"'{fragment}' should not appear in the rules for {situation}: {lines}"
+    print(f"Rules text OK for {situation}")
 
 
 def main():
@@ -254,9 +266,43 @@ def main():
     # Check that all refusal codes have a message
     # -----------------------
     for refusal_code in REFUSAL_CODES:
-        if refusal_code not in REFUSAL_MESSAGE:
-            raise KeyError(refusal_code)
+        assert refusal_code in REFUSAL_MESSAGE, f"{refusal_code} not in REFUSAL MESSAGE"
     print("All refusal codes have a corresponding message.")
+
+    # -----------------------
+    # Check rules generation is accurate
+    # -----------------------
+    # Cases are (start_piles, allowed_takes, misere, phrases that must appear, phrases that must not appear).
+    # Each case targets one branch of generate_rules_list.
+    cases = [
+        # Pile count: singular and plural, and the same-pile line only when there are several piles
+        ([10], {1, 2}, False, ["has 1 pile."], ["piles", "one pile"]),
+        ([3, 4, 5], {1, 2}, False, ["has 3 piles.", "one pile"], []),
+        ([3, 4, 5], None, False, ["one pile"], []),
+
+        # Take list: wording, plural only for {1}, sorted order, and the separator for 2 and 3+ numbers
+        ([10], {1, 2}, False, ["1 or 2 counters"], []),
+        ([10], {1}, False, ["1 counter"], ["1 counters"]),
+        ([10], {2}, False, ["2 counters"], ["2 counter "]),
+        ([10], {1, 3, 4}, False, ["1, 3 or 4 counters"], []),
+        ([10], {9, 2, 5, 7}, False, ["2, 5, 7 or 9 counters"], []),
+        ([10], None, False, ["1 or more counters"], ["or 2"]),
+
+        # Normal play versus misère
+        ([10], {1, 2}, False, ["wins"], ["loses"]),
+        ([10], {1, 2}, True, ["loses"], ["wins"]),
+    ]
+
+    for start_piles, allowed_takes, misere, present, absent in cases:
+        check_rules_text(start_piles, allowed_takes, misere, present, absent)
+
+    # An empty take set is a programming error and must raise, not produce text
+    try:
+        rules.generate_rules_list([10], set(), False)
+    except ValueError as e:
+        print(f"{RED}  ** Rules generation error: {e}{RESET}")
+    else:
+        raise AssertionError("expected ValueError for an empty take set")
 
     print("\n***************\nAll tests passed!\n***************")
 
