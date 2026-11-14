@@ -165,6 +165,9 @@ def main():
         ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (0, 0), {1, 2}, REFUSAL_WRONG_PILE),
         ([[ON_BOARD, ON_BOARD], [SELECTED, ON_BOARD]], (1, 1), {1, 2}, None),
 
+        # Single-pile precedence over take limit
+        ([[SELECTED, ON_BOARD], [ON_BOARD, ON_BOARD]], (1, 1), {1}, REFUSAL_WRONG_PILE),
+
         # Counter state
         ([[SELECTED, ON_BOARD]], (0, 0), {1, 2}, ValueError),
         ([[TAKEN, ON_BOARD]], (0, 0), {1, 2}, ValueError),

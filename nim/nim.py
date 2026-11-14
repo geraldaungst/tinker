@@ -6,10 +6,19 @@ Game engine for playing Nim in a browser
 # two names. `document` is the web page itself; `when` connects a Python function
 # to something happening on the page, like a tap.
 from pyscript import document, when
-from board import ON_BOARD, SELECTED, TAKEN, LEGAL_STATES
-from board import REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED
-import board
 
+import board
+from board import (
+    LEGAL_STATES,
+    ON_BOARD,
+    REFUSAL_CODES,
+    REFUSAL_DISALLOWED,
+    REFUSAL_TOO_MANY,
+    REFUSAL_WRONG_PILE,
+    REFUSAL_ZERO,
+    SELECTED,
+    TAKEN,
+)
 
 # GLOBAL CONSTANTS
 START_PILES: list[int] = [10]
@@ -23,8 +32,6 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
     REFUSAL_DISALLOWED: "Wrong number of counters. Check the list of allowed counters you may take."
 }
-
-
 
 # Find the status box, board display area, and take button once,
 # up front, and keep it for later.
@@ -137,6 +144,9 @@ def take_button_clicked():
     else:
         say(REFUSAL_MESSAGE[refusal], status)
 
+
+# TODO Verify all refusal codes have message strings
+# for code in REFUSAL_CODES:
 
 # Build the board
 gameboard: list[list[str]] = board.construct_board(START_PILES)

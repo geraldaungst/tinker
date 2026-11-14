@@ -11,7 +11,6 @@ TAKEN: str = "taken"
 LEGAL_STATES: set[str] = {ON_BOARD, SELECTED, TAKEN}
 
 # Global refusal reason codes
-REFUSAL_CODES: set[str] = {}
 REFUSAL_TOO_MANY: str = "too_many"
 REFUSAL_WRONG_PILE: str = "wrong_pile"
 REFUSAL_ZERO: str = "zero_counters"
