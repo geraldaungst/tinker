@@ -8,14 +8,9 @@ Game engine for playing Nim in a browser
 from pyscript import document, when
 
 import board
-from board import (
-    LEGAL_STATES,
-    ON_BOARD,
-    SELECTED,
-    TAKEN,
-)
-from rules import (ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, START_PILES, RULES_INTRO_TEXT)
 import rules
+from board import LEGAL_STATES, ON_BOARD, SELECTED, TAKEN
+from rules import ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, RULES_INTRO_TEXT, START_PILES
 
 # Gather the relevant HTML elements once, up front, and keep them for later.
 status = document.getElementById("status")
@@ -111,7 +106,7 @@ def counter_button_clicked(event):
         gameboard = board.change_state(gameboard, pile_index, counter_index, ON_BOARD)
         say("", status)
     else:
-        refusal = board.check_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES)
+        refusal = rules.check_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES)
         if refusal is None:
             gameboard = board.change_state(gameboard, pile_index, counter_index, SELECTED)
             say("", status)
@@ -123,7 +118,7 @@ def counter_button_clicked(event):
 @when("click", "#take")
 def take_button_clicked():
     global gameboard, current_player
-    refusal = board.check_legal_submission(gameboard, ALLOWED_TAKES)
+    refusal = rules.check_legal_submission(gameboard, ALLOWED_TAKES)
     if refusal is None:
         counters_taken = max([pile.count(SELECTED) for pile in gameboard])
         announce_msg = f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}."

@@ -3,11 +3,10 @@
 This file is for testing game logic in the console without the web interface.
 """
 
-from board import ON_BOARD, SELECTED, TAKEN
-from board import REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED, REFUSAL_CODES
 import board
-from rules import (ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, START_PILES, RULES_INTRO_TEXT)
 import rules
+from board import ON_BOARD, SELECTED, TAKEN
+from rules import REFUSAL_CODES, REFUSAL_DISALLOWED, REFUSAL_MESSAGE, REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO
 
 # Define ANSI color codes
 RED = "\033[91m"
@@ -19,6 +18,7 @@ RESET = "\033[0m"  # Resets the terminal back to default style
 VALID = 1
 INVALID = 0
 
+
 def check_counts(board_to_check: list[list[str]]) -> list[int]:
     board_size = []
     for pile in board_to_check:
@@ -27,7 +27,7 @@ def check_counts(board_to_check: list[list[str]]) -> list[int]:
 
 
 def check_constructor(start_position: list[int], expected_outcome: int) -> None:
-    gameboard = None    # Clears previous data from gameboard
+    gameboard = None  # Clears previous data from gameboard
     print(f"Constructing board from {start_position} | ", end="")
     if expected_outcome == VALID:
         gameboard = board.construct_board(start_position)
@@ -41,8 +41,8 @@ def check_constructor(start_position: list[int], expected_outcome: int) -> None:
     print(f"{BLUE}  Result -> {gameboard}{RESET}")
 
 
-def check_state_change(board_to_check: list[list[str]], which_pile: int, which_counter: int, new_state: str, expected: type | list[list[str]]) -> None:
-    gameboard = None
+def check_state_change(board_to_check: list[list[str]], which_pile: int, which_counter: int, new_state: str,
+                       expected: type | list[list[str]]) -> None:
     print(f"Board: {board_to_check} | ", end="")
     print(f"Testing state change to **{new_state}** for counter {which_counter} in pile {which_pile} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
@@ -63,12 +63,13 @@ def check_state_change(board_to_check: list[list[str]], which_pile: int, which_c
     print(f"{BLUE}  Result -> {gameboard}{RESET}")
 
 
-def check_selection(board_to_check: list[list[str]], which_pile: int, which_counter: int, allowed_takes: set[int] | None, expected: type | str | None) -> None:
+def check_selection(board_to_check: list[list[str]], which_pile: int, which_counter: int,
+                    allowed_takes: set[int] | None, expected: type | str | None) -> None:
     print(f"Board: {board_to_check}, Selecting pile {which_pile}, counter {which_counter} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
-            legal = board.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes)
+            legal = rules.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes)
             print(f"{BLUE}  Result -> {legal}{RESET}")
         except expected as e:
             print(f"{RED}  ** Legal selection error: {e}{RESET}")
@@ -76,17 +77,20 @@ def check_selection(board_to_check: list[list[str]], which_pile: int, which_coun
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
-        assert board.check_legal_selection(board_to_check, which_pile, which_counter, allowed_takes) == expected, "check_legal_selection did not return expected result"
+        assert rules.check_legal_selection(board_to_check, which_pile, which_counter,
+                                           allowed_takes) == expected, ("check_legal_selection did not return expected "
+                                                                        "result")
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"{BLUE}  Result -> {expected}{RESET}")
 
 
-def check_submission(board_to_check: list[list[str]], allowed_takes: set[int] | None, expected: type | str | None) -> None:
+def check_submission(board_to_check: list[list[str]], allowed_takes: set[int] | None,
+                     expected: type | str | None) -> None:
     print(f"Board: {board_to_check} | ", end="")
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
-            legal = board.check_legal_submission(board_to_check, allowed_takes)
+            legal = rules.check_legal_submission(board_to_check, allowed_takes)
             print(f"{BLUE}  Result -> {legal}{RESET}")
         except expected as e:
             print(f"{RED}  ** Legal submission error: {e}{RESET}")
@@ -94,7 +98,9 @@ def check_submission(board_to_check: list[list[str]], allowed_takes: set[int] | 
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
-        assert board.check_legal_submission(board_to_check, allowed_takes) == expected, "check_legal_submission did not return expected result"
+        assert rules.check_legal_submission(board_to_check,
+                                            allowed_takes) == expected, ("check_legal_submission did not return "
+                                                                         "expected result")
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"{BLUE}  Result -> {expected}{RESET}")
 
@@ -123,14 +129,15 @@ def check_rules_text(start_piles: list[int], allowed_takes: set[int] | None, mis
     lines = rules.generate_rules_list(start_piles, allowed_takes, misere)
     situation = f"piles={start_piles}, takes={allowed_takes}, misere={misere}"
     for fragment in present:
-        assert any(fragment in line for line in lines), f"'{fragment}' is missing from the rules for {situation}: {lines}"
+        assert any(
+            fragment in line for line in lines), f"'{fragment}' is missing from the rules for {situation}: {lines}"
     for fragment in absent:
-        assert not any(fragment in line for line in lines), f"'{fragment}' should not appear in the rules for {situation}: {lines}"
+        assert not any(
+            fragment in line for line in lines), f"'{fragment}' should not appear in the rules for {situation}: {lines}"
     print(f"Rules text OK for {situation}")
 
 
 def main():
-
     # -----------------------
     # Test board constructor
     # -----------------------
@@ -157,7 +164,7 @@ def main():
              ([[ON_BOARD, SELECTED]], (0, -1, TAKEN), ValueError),
              ([[ON_BOARD, SELECTED], [SELECTED, TAKEN]], (-1, 0, TAKEN), ValueError),
              ([[SELECTED, TAKEN], [ON_BOARD, SELECTED]], (1, 2, SELECTED), IndexError)
-    ]
+             ]
 
     for starting_board, state_change, expected in cases:
         which_pile, which_counter, new_state = state_change
@@ -212,7 +219,6 @@ def main():
     for starting_board, selection, allowed_takes, expected in cases:
         which_pile, which_counter = selection
         check_selection(starting_board, which_pile, which_counter, allowed_takes, expected)
-
 
     # -----------------------
     # Test check_legal_submission
@@ -305,6 +311,7 @@ def main():
         raise AssertionError("expected ValueError for an empty take set")
 
     print("\n***************\nAll tests passed!\n***************")
+
 
 if __name__ == '__main__':
     main()

@@ -5,14 +5,7 @@ rules.py
 Description: Rules-related functions for the Nim game
 """
 
-from board import (
-    REFUSAL_DISALLOWED,
-    REFUSAL_TOO_MANY,
-    REFUSAL_WRONG_PILE,
-    REFUSAL_ZERO,
-    SELECTED,
-    TAKEN,
-)
+from board import SELECTED, TAKEN, get_this_counter
 
 # GLOBAL CONSTANTS
 # Game Rules
@@ -20,6 +13,13 @@ from board import (
 START_PILES: list[int] = [3]
 ALLOWED_TAKES: set[int] | None = {1, 2}
 MISERE: bool = False  # True indicates that taking the last counter loses the game instead of winning
+
+# Global refusal reason codes
+REFUSAL_TOO_MANY: str = "too_many"
+REFUSAL_WRONG_PILE: str = "wrong_pile"
+REFUSAL_ZERO: str = "zero_counters"
+REFUSAL_DISALLOWED: str = "disallowed_move"
+REFUSAL_CODES: set[str] = {REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO, REFUSAL_DISALLOWED}
 
 # REFUSAL MESSAGES
 REFUSAL_MESSAGE: dict[str, str] = {
@@ -60,10 +60,55 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None, 
     return rules_list
 
 
+def check_legal_selection(board: list[list[str]], which_pile: int, which_counter: int,
+                          allowed_takes: set[int] | None) -> str | None:
+    max_takes = max(allowed_takes) if allowed_takes is not None else None
+
+    selections: list[int] = []
+    for pile in board:
+        selections.append(pile.count(SELECTED))  # generates a list of how many counters are selected in each pile
+
+    selection_count = max(selections)  # The number of counters selected in a single pile
+    if max_takes is not None and selection_count > max_takes:
+        raise ValueError(
+            f"Existing selection count {selection_count} exceeds max takes {max_takes}. This should not be possible.")
+
+    # This implementation of Nim does not allow selection from multiple piles
+    # Moore's k-Nim, Exact k-Nim, and Wythoff's Game cannot be played in this engine
+    # Therefore, any state with selections in multiple piles raises an exception
+    if selection_count != sum(selections):
+        raise ValueError("Board has existing selections in more than one pile. This should not be possible.")
+
+    this_counter = get_this_counter(board, which_pile, which_counter)
+    if this_counter == TAKEN:
+        raise ValueError("Cannot select a counter not on the board")
+    if this_counter == SELECTED:
+        raise ValueError("Cannot select a counter that is already selected")
+    if selection_count > 0 and selections.index(
+        selection_count) != which_pile: return REFUSAL_WRONG_PILE  # Cannot select in multiple piles
+    if max_takes is not None and selection_count + 1 > max_takes: return REFUSAL_TOO_MANY  # Cannot select any more
+    # counters
+
+    return None  # Otherwise, this is a legal selection
+
+
+def check_legal_submission(board: list[list[str]], allowed_takes: set[int] | None) -> str | None:
+    if allowed_takes == set():
+        raise ValueError("The take rule cannot be empty")
+
+    # We assume there are selections in only one pile, since the check_legal_selection() function prevents selecting in
+    # multiple piles. Thus, the highest value in the list is the number of selected counters
+    selection_count = max([pile.count(SELECTED) for pile in board])
+    if selection_count == 0: return REFUSAL_ZERO  # Cannot skip a turn
+    if allowed_takes is not None and selection_count not in allowed_takes: return REFUSAL_DISALLOWED  # Selection is
+    # not legal size
+    return None
+
+
 def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
     if last_mover not in (0, 1):
         raise ValueError("Invalid value for last_mover. Must be 0 or 1.")
-    if any(SELECTED in pile for pile in board):    # No board should be sent with pending selections
+    if any(SELECTED in pile for pile in board):  # No board should be sent with pending selections
         raise ValueError("Cannot check for winner with moves still pending. Must resolve selections first.")
     all_counters = sum(len(pile) for pile in board)
     taken_counters = sum(pile.count(TAKEN) for pile in board)
@@ -71,4 +116,4 @@ def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
         # Return the winner's index depending on the last variant
         # Only 2-player versions of Nim are supported in this implementation
         return 1 - last_mover if misere else last_mover
-    return None # Game is not yet over, there is no winner
+    return None  # Game is not yet over, there is no winner
