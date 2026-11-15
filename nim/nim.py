@@ -128,7 +128,7 @@ def take_button_clicked():
         counters_taken = max([pile.count(SELECTED) for pile in gameboard])
         announce_msg = f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}."
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
-        winning_player = board.winner(updated_board, current_player, MISERE)
+        winning_player = rules.winner(updated_board, current_player, MISERE)
         if winning_player is not None:
             take_button.disabled = True
             say(f"{players[winning_player]} won the game!", turns)

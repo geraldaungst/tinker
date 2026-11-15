@@ -90,17 +90,3 @@ def check_legal_submission(board: list[list[str]], allowed_takes: set[int] | Non
     if selection_count == 0: return REFUSAL_ZERO   # Cannot skip a turn
     if allowed_takes is not None and selection_count not in allowed_takes: return REFUSAL_DISALLOWED # Selection is not legal size
     return None
-
-
-def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
-    if last_mover not in (0, 1):
-        raise ValueError("Invalid value for last_mover. Must be 0 or 1.")
-    if any(SELECTED in pile for pile in board):    # No board should be sent with pending selections
-        raise ValueError("Cannot check for winner with moves still pending. Must resolve selections first.")
-    all_counters = sum(len(pile) for pile in board)
-    taken_counters = sum(pile.count(TAKEN) for pile in board)
-    if all_counters == taken_counters:  # Game is over
-        # Return the winner's index depending on the last variant
-        # Only 2-player versions of Nim are supported in this implementation
-        return 1 - last_mover if misere else last_mover
-    return None # Game is not yet over, there is no winner

@@ -10,6 +10,8 @@ from board import (
     REFUSAL_TOO_MANY,
     REFUSAL_WRONG_PILE,
     REFUSAL_ZERO,
+    SELECTED,
+    TAKEN,
 )
 
 # GLOBAL CONSTANTS
@@ -56,3 +58,17 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None, 
                           f"on your turn.")
     rules_list.append(f"Whoever takes the last counter off the board {'loses' if misere else 'wins'}.")
     return rules_list
+
+
+def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
+    if last_mover not in (0, 1):
+        raise ValueError("Invalid value for last_mover. Must be 0 or 1.")
+    if any(SELECTED in pile for pile in board):    # No board should be sent with pending selections
+        raise ValueError("Cannot check for winner with moves still pending. Must resolve selections first.")
+    all_counters = sum(len(pile) for pile in board)
+    taken_counters = sum(pile.count(TAKEN) for pile in board)
+    if all_counters == taken_counters:  # Game is over
+        # Return the winner's index depending on the last variant
+        # Only 2-player versions of Nim are supported in this implementation
+        return 1 - last_mover if misere else last_mover
+    return None # Game is not yet over, there is no winner

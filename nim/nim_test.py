@@ -104,7 +104,7 @@ def check_winner(board_to_check: list[list[str]], last_mover: int, misere: bool,
     board_copy = [pile.copy() for pile in board_to_check]
     if isinstance(expected, type):
         try:
-            winner = board.winner(board_to_check, last_mover, misere)
+            winner = rules.winner(board_to_check, last_mover, misere)
             print(f"{BLUE}  Result -> {winner}{RESET}")
         except expected as e:
             print(f"{RED}  ** Winner error: {e}{RESET}")
@@ -112,7 +112,7 @@ def check_winner(board_to_check: list[list[str]], last_mover: int, misere: bool,
             return
         raise AssertionError(f"Expected {expected}, but no error was raised")
     else:
-        assert board.winner(board_to_check, last_mover, misere) == expected, "winner did not return expected result"
+        assert rules.winner(board_to_check, last_mover, misere) == expected, "winner did not return expected result"
         assert board_copy == board_to_check, "Board was modified in a function that should not modify it"
         print(f"{BLUE}  Result -> {expected}{RESET}")
 
