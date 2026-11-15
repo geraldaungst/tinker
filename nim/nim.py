@@ -27,14 +27,19 @@ def say(message: str, box) -> None:
     box.textContent = message
 
 
-def display_board(board_to_display: list[list[str]]) -> list[list]:
-    """Display the game board on screen. The inner list of the return contains the button elements."""
+def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
+    """Display the game board on screen. The return contains a list of the pile elements and a list of button
+    elements grouped by pile.
+    """
+    piles_to_return = []
     buttons_to_return = []
     for pile_index, pile in enumerate(board_to_display):
         this_pile = document.createElement("div")
         this_pile.classList.add("pile")
         this_pile.setAttribute("role", "group")
-        this_pile.setAttribute("aria-label", f"Pile {pile_index + 1}")
+        this_pile.setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} counter"
+                                             f"{'' if len(pile) == 1 else 's'}.")
+        piles_to_return.append(this_pile)
         buttons_in_pile = []
         for counter_index in range(len(pile)):
             this_counter = document.createElement("button")
@@ -47,16 +52,16 @@ def display_board(board_to_display: list[list[str]]) -> list[list]:
             this_pile.appendChild(this_counter)
         buttons_to_return.append(buttons_in_pile)
         board_display.appendChild(this_pile)
-    return buttons_to_return
+    return piles_to_return, buttons_to_return
 
 
-def sync_buttons(board_state: list[list[str]], button_list: list[list]) -> None:
+def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: list[list]) -> None:
     # Confirm that the board and button list shapes match
-    same_shape = len(board_state) == len(button_list) and all(
+    same_shape = len(board_state) == len(button_list) == len(pile_list) and all(
         len(state) == len(buttons) for state, buttons in zip(board_state, button_list)
     )
     if not same_shape:
-        raise ValueError("Board state and button lists are different sizes.")
+        raise ValueError("Board state, pile list, and button lists are different sizes.")
 
     # Confirm that all states in the board are legal before updating buttons
     counter_states = {counter for pile in board_state for counter in pile}
@@ -65,6 +70,10 @@ def sync_buttons(board_state: list[list[str]], button_list: list[list]) -> None:
         raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
 
     for pile_index in range(len(board_state)):
+        remaining = len(board_state[pile_index]) - board_state[pile_index].count(TAKEN)
+        pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
+                                                         f"{remaining} counter"
+                                                         f"{'' if remaining == 1 else 's'} remaining.")
         for counter_index, counter in enumerate(board_state[pile_index]):
             # Set the correct button display based on button state
             aria_pressed_value = "true" if counter == SELECTED else "false"
@@ -112,7 +121,7 @@ def counter_button_clicked(event):
             say("", status)
         else:
             say(REFUSAL_MESSAGE[refusal], status)
-    sync_buttons(gameboard, board_buttons)
+    sync_buttons(gameboard, board_piles, board_buttons)
 
 
 @when("click", "#take")
@@ -120,8 +129,17 @@ def take_button_clicked():
     global gameboard, current_player
     refusal = rules.check_legal_submission(gameboard, ALLOWED_TAKES)
     if refusal is None:
-        counters_taken = max([pile.count(SELECTED) for pile in gameboard])
-        announce_msg = f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}."
+        # Refusal check guarantees there is at least one selection in the gameboard
+        for index, pile in enumerate(gameboard):
+            if SELECTED in pile:
+                counters_taken = pile.count(SELECTED)
+                if len(gameboard) > 1:
+                    announce_piles = f" from pile {index + 1}"
+                else:
+                    announce_piles = ""
+                break
+        announce_msg = (f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}"
+                        f"{announce_piles}.")
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
         winning_player = rules.winner(updated_board, current_player, MISERE)
         if winning_player is not None:
@@ -137,14 +155,14 @@ def take_button_clicked():
         gameboard = updated_board
         say(announce_msg, announcements)
         say(status_msg, status)
-        sync_buttons(gameboard, board_buttons)
+        sync_buttons(gameboard, board_piles, board_buttons)
     else:
         say(REFUSAL_MESSAGE[refusal], status)
 
 
 # Build the board
 gameboard: list[list[str]] = board.construct_board(START_PILES)
-board_buttons = display_board(gameboard)
+board_piles, board_buttons = display_board(gameboard)
 take_button.disabled = False
 say("", status)
 
