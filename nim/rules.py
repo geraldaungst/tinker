@@ -8,12 +8,6 @@ Description: Rules-related functions for the Nim game
 from board import SELECTED, TAKEN, get_this_counter
 
 # GLOBAL CONSTANTS
-# Game Rules
-# These will eventually be replaced by onscreen controls, but are hardcoded for now
-START_PILES: list[int] = [3, 4, 5]
-ALLOWED_TAKES: set[int] | None = {1, 2}
-MISERE: bool = False  # True indicates that taking the last counter loses the game instead of winning
-
 # Global refusal reason codes
 REFUSAL_TOO_MANY: str = "too_many"
 REFUSAL_WRONG_PILE: str = "wrong_pile"

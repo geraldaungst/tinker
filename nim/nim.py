@@ -8,9 +8,9 @@ Game engine for playing Nim in a browser
 from pyscript import document, when
 
 import board
+import defaults
 import rules
 from board import LEGAL_STATES, ON_BOARD, SELECTED, TAKEN
-from rules import ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, RULES_INTRO_TEXT, START_PILES
 
 # Gather the relevant HTML elements once, up front, and keep them for later.
 status = document.getElementById("status")
@@ -115,19 +115,19 @@ def counter_button_clicked(event):
         gameboard = board.change_state(gameboard, pile_index, counter_index, ON_BOARD)
         say("", status)
     else:
-        refusal = rules.check_legal_selection(gameboard, pile_index, counter_index, ALLOWED_TAKES)
+        refusal = rules.check_legal_selection(gameboard, pile_index, counter_index, set(defaults.ALLOWED_TAKES))
         if refusal is None:
             gameboard = board.change_state(gameboard, pile_index, counter_index, SELECTED)
             say("", status)
         else:
-            say(REFUSAL_MESSAGE[refusal], status)
+            say(rules.REFUSAL_MESSAGE[refusal], status)
     sync_buttons(gameboard, board_piles, board_buttons)
 
 
 @when("click", "#take")
 def take_button_clicked():
     global gameboard, current_player
-    refusal = rules.check_legal_submission(gameboard, ALLOWED_TAKES)
+    refusal = rules.check_legal_submission(gameboard, set(defaults.ALLOWED_TAKES))
     if refusal is None:
         # Refusal check guarantees there is at least one selection in the gameboard
         for index, pile in enumerate(gameboard):
@@ -141,7 +141,7 @@ def take_button_clicked():
         announce_msg = (f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}"
                         f"{announce_piles}.")
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
-        winning_player = rules.winner(updated_board, current_player, MISERE)
+        winning_player = rules.winner(updated_board, current_player, defaults.MISERE)
         if winning_player is not None:
             take_button.disabled = True
             say(f"{players[winning_player]} won the game!", turns)
@@ -157,19 +157,21 @@ def take_button_clicked():
         say(status_msg, status)
         sync_buttons(gameboard, board_piles, board_buttons)
     else:
-        say(REFUSAL_MESSAGE[refusal], status)
+        say(rules.REFUSAL_MESSAGE[refusal], status)
 
 
 # Build the board
-gameboard: list[list[str]] = board.construct_board(START_PILES)
+gameboard: list[list[str]] = board.construct_board(list(defaults.START_PILES))
 board_piles, board_buttons = display_board(gameboard)
 take_button.disabled = False
 say("", status)
 
 # Display the rules
-display_rules(RULES_INTRO_TEXT, rules.generate_rules_list(START_PILES, ALLOWED_TAKES, MISERE))
+display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(list(defaults.START_PILES),
+                                                          set(defaults.ALLOWED_TAKES),
+                                                          defaults.MISERE))
 
 # Initiate player tracking
-players = ["Player 1", "Player 2"]  # Default text
+players = list(defaults.PLAYER_NAMES)
 current_player = 0
 say(f"Current player: {players[current_player]}.", turns)
