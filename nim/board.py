@@ -83,13 +83,10 @@ def check_legal_selection(board: list[list[str]], which_pile: int, which_counter
 def check_legal_submission(board: list[list[str]], allowed_takes: set[int] | None) -> str | None:
     if allowed_takes == set():
         raise ValueError("The take rule cannot be empty")
-    selections: list[int] = []
-    for pile in board:
-        selections.append(pile.count(SELECTED))     # generates a list of how many counters are selected in each pile
 
     # We assume there are selections in only one pile, since the check_legal_selection() function prevents selecting in
     # multiple piles. Thus, the highest value in the list is the number of selected counters
-    selection_count = max(selections)
+    selection_count = max([pile.count(SELECTED) for pile in board])
     if selection_count == 0: return REFUSAL_ZERO   # Cannot skip a turn
     if allowed_takes is not None and selection_count not in allowed_takes: return REFUSAL_DISALLOWED # Selection is not legal size
     return None

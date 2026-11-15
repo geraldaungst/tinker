@@ -17,14 +17,14 @@ from board import (
 from rules import (ALLOWED_TAKES, MISERE, REFUSAL_MESSAGE, START_PILES, RULES_INTRO_TEXT)
 import rules
 
-# Find the status box, rules section, board display area, and take button once,
-# up front, and keep it for later.
+# Gather the relevant HTML elements once, up front, and keep them for later.
 status = document.getElementById("status")
 turns = document.getElementById("turns")
 board_display = document.getElementById("board")
 take_button = document.getElementById("take")
 rules_intro = document.getElementById("rules-intro")
 rules_list = document.getElementById("rules-list")
+announcements = document.getElementById("accessibility-announcements")
 
 
 def say(message: str, box) -> None:
@@ -125,17 +125,23 @@ def take_button_clicked():
     global gameboard, current_player
     refusal = board.check_legal_submission(gameboard, ALLOWED_TAKES)
     if refusal is None:
+        counters_taken = max([pile.count(SELECTED) for pile in gameboard])
+        announce_msg = f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}."
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
         winning_player = board.winner(updated_board, current_player, MISERE)
         if winning_player is not None:
-            take_button.hidden = True
+            take_button.disabled = True
             say(f"{players[winning_player]} won the game!", turns)
-            say("Game Over!", status)
+            announce_msg += f" {players[winning_player]} won the game!"
+            status_msg = "Game over!"
         else:
             current_player = 1 - current_player
             say(f"Current player: {players[current_player]}.", turns)
-            say("", status)
+            announce_msg += f" It is now {players[current_player]}'s turn."
+            status_msg = ""
         gameboard = updated_board
+        say(announce_msg, announcements)
+        say(status_msg, status)
         sync_buttons(gameboard, board_buttons)
     else:
         say(REFUSAL_MESSAGE[refusal], status)

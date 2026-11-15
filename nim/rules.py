@@ -15,7 +15,7 @@ from board import (
 # GLOBAL CONSTANTS
 # Game Rules
 # These will eventually be replaced by onscreen controls, but are hardcoded for now
-START_PILES: list[int] = [15]
+START_PILES: list[int] = [3]
 ALLOWED_TAKES: set[int] | None = {1, 2}
 MISERE: bool = False  # True indicates that taking the last counter loses the game instead of winning
 
@@ -24,7 +24,7 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_TOO_MANY: "Too many counters selected.",
     REFUSAL_WRONG_PILE: "All counters must be selected from the same pile.",
     REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
-    REFUSAL_DISALLOWED: "Wrong number of counters. Check the list of allowed counters you may take."
+    REFUSAL_DISALLOWED: "Wrong number of counters. Check the rules section for how many counters you may take."
 }
 
 # RULES INTRODUCTION TEXT
