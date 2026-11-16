@@ -10,6 +10,7 @@ from pyscript import document, when
 import board
 import defaults
 import rules
+import gamedata     # temporary for testing
 from board import LEGAL_STATES, ON_BOARD, SELECTED, TAKEN
 
 # Gather the relevant HTML elements once, up front, and keep them for later.

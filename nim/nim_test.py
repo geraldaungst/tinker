@@ -4,6 +4,7 @@ This file is for testing game logic in the console without the web interface.
 """
 
 import board
+import gamedata
 import rules
 from board import ON_BOARD, SELECTED, TAKEN
 from rules import REFUSAL_CODES, REFUSAL_DISALLOWED, REFUSAL_MESSAGE, REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO
@@ -135,6 +136,75 @@ def check_rules_text(start_piles: list[int], allowed_takes: set[int] | None, mis
         assert not any(
             fragment in line for line in lines), f"'{fragment}' should not appear in the rules for {situation}: {lines}"
     print(f"Rules text OK for {situation}")
+
+
+# Placeholder for expected values that must be supplied by hand. A reset case that still holds it fails loudly,
+# so an unfinished case cannot pass by accident.
+FILL_IN = object()
+
+
+def check_copies(player_names: tuple[str, str] | list[str], start_piles: tuple[int, ...] | list[int],
+                 allowed_takes: frozenset[int] | set[int] | None, misere: bool) -> None:
+    """Check that GameData holds its own mutable copies, whatever kind of container it is handed."""
+    situation = f"names={player_names}, piles={start_piles}, takes={allowed_takes}"
+    print(f"Copy check for {situation} | ", end="")
+    game = gamedata.GameData(player_names, start_piles, allowed_takes, misere)
+
+    # The object converts what it is handed: lists for names and piles, a set (or None) for the allowed takes
+    assert type(game.player_names) is list, f"player_names should be a list for {situation}"
+    assert type(game.start_piles) is list, f"start_piles should be a list for {situation}"
+    if allowed_takes is None:
+        assert game.allowed_takes is None, f"None should stay None for {situation}"
+    else:
+        assert type(game.allowed_takes) is set, f"allowed_takes should be a set for {situation}"
+
+    # The object keeps its own copies, never the caller's containers
+    assert game.player_names is not player_names, f"player_names was not copied for {situation}"
+    assert game.start_piles is not start_piles, f"start_piles was not copied for {situation}"
+    assert game.allowed_takes is not allowed_takes or allowed_takes is None, \
+        f"allowed_takes was not copied for {situation}"
+
+    # Changing the object's copies leaves what the caller passed untouched
+    names_before = list(player_names)
+    piles_before = list(start_piles)
+    takes_before = None if allowed_takes is None else set(allowed_takes)
+    game.player_names.append("Extra")
+    game.start_piles.append(99)
+    if game.allowed_takes is not None:
+        game.allowed_takes.add(99)
+    assert list(player_names) == names_before, f"player_names changed through the object for {situation}"
+    assert list(start_piles) == piles_before, f"start_piles changed through the object for {situation}"
+    assert (None if allowed_takes is None else set(allowed_takes)) == takes_before, \
+        f"allowed_takes changed through the object for {situation}"
+
+    # Two objects built from the same piles must not share any counter
+    other = gamedata.GameData(player_names, start_piles, allowed_takes, misere)
+    game.gameboard[0][0] = SELECTED
+    assert other.gameboard[0][0] == ON_BOARD, f"two GameData objects share a pile for {situation}"
+    print(f"{BLUE}  OK{RESET}")
+
+
+def check_reset(constructor_args: tuple, reset_args: tuple, expected: tuple | object) -> None:
+    """Build a GameData, leave stale state behind, reset it, and compare every attribute with `expected`.
+
+    `expected` is (player_names, start_piles, allowed_takes, misere, gameboard) as the object should hold them
+    after the reset. The turn is checked separately: it must always return to the first player.
+    """
+    print(f"Reset {constructor_args} -> {reset_args} | ", end="")
+    assert expected is not FILL_IN, "The expected values for this reset case have not been filled in"
+    game = gamedata.GameData(*constructor_args)
+
+    # Leave stale state behind: a selected counter and a changed turn
+    game.gameboard = board.change_state(game.gameboard, 0, 0, SELECTED)
+    game.current_player = 1
+
+    game.reset(*reset_args)
+    attribute_names = ("player_names", "start_piles", "allowed_takes", "misere", "gameboard")
+    for attribute_name, wanted in zip(attribute_names, expected):
+        actual = getattr(game, attribute_name)
+        assert actual == wanted, f"{attribute_name} after reset is {actual}, expected {wanted}"
+    assert game.current_player == 0, f"current_player after reset is {game.current_player}, expected 0"
+    print(f"{BLUE}  OK{RESET}")
 
 
 def main():
@@ -309,6 +379,43 @@ def main():
         print(f"{RED}  ** Rules generation error: {e}{RESET}")
     else:
         raise AssertionError("expected ValueError for an empty take set")
+
+    # -----------------------
+    # Test GameData
+    # -----------------------
+    # Cases are (player_names, start_piles, allowed_takes, misere), each handing over a different mix of containers.
+    copy_cases = [
+        (("A", "B"), (3, 4, 5), frozenset({1, 2}), False),  # All immutable, the way the defaults arrive
+        (["A", "B"], [3, 4, 5], {1, 2}, True),  # All mutable, the way live data arrives
+        (("A", "B"), (15,), None, False),  # No limit on how many counters may be taken
+    ]
+    for case in copy_cases:
+        check_copies(*case)
+
+    # Cases are (constructor arguments, reset arguments, expected state after the reset).
+    # object should hold them after the reset. Write each gameboard out by hand from the pile sizes, using ON_BOARD.
+    # Each check_reset call also dirties the board and the turn first, so a stale value shows up as a failure.
+    first = (("Player 1", "Player 2"), (3, 2), frozenset({1, 2}), False)
+    reset_cases = [
+        # The same rules passed again: only the board and the turn are fresh
+        (first, first,
+         (["Player 1", "Player 2"], [3, 2], {1, 2}, False, [[ON_BOARD, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]])),
+        # Every rule and both names change
+        (first, (("Ann", "Raj"), (4,), None, True),
+         (["Ann", "Raj"], [4], None, True, [[ON_BOARD, ON_BOARD, ON_BOARD, ON_BOARD]])),
+        # No limit on takes changes to a limit (None must not linger)
+        ((("Ann", "Raj"), (4,), None, True),
+         (("Ann", "Raj"), (2, 2), frozenset({2}), False),
+         (["Ann", "Raj"], [2, 2], {2}, False, [[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]])),
+        # Names reordered, as when the loser starts the next game
+        (first, (("Player 2", "Player 1"), (3, 2), frozenset({1, 2}), False),
+         (["Player 2", "Player 1"], [3, 2], {1, 2}, False)),
+        # Reset handed mutable containers, as live data will be
+        (first, (["Ann", "Raj"], [1, 2, 3], {3}, False),
+         (["Ann", "Raj"], [1, 2, 3], {3}, False, [[ON_BOARD], [ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD, ON_BOARD]])),
+    ]
+    for constructor_args, reset_args, expected in reset_cases:
+        check_reset(constructor_args, reset_args, expected)
 
     print("\n***************\nAll tests passed!\n***************")
 
