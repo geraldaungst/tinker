@@ -29,6 +29,7 @@ class PageElements:
         self.turns = _get_element("turns")
         self.board_display = _get_element("board")
         self.take_button = _get_element("take")
+        self.new_game_button = _get_element("new-game")
         self.rules_intro = _get_element("rules-intro")
         self.rules_list = _get_element("rules-list")
         self.announcements = _get_element("accessibility-announcements")
@@ -188,6 +189,11 @@ def take_button_clicked():
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
     else:
         say(rules.REFUSAL_MESSAGE[refusal], page.status)
+
+
+@when("click", "#new-game")
+def new_game_button_clicked():
+    say("New game option coming soon. In the meantime, refresh your browser.", page.status)
 
 
 # Build the board
