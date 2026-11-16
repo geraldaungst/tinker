@@ -70,6 +70,20 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
     return piles_to_return, buttons_to_return
 
 
+def game_setup() -> None:
+    """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
+    # Get page elements for the board pile <div>s and board counter buttons
+    page.board_piles, page.board_buttons = display_board(game.gameboard)
+    page.take_button.disabled = False   # Enables the take button
+    say(" ", page.status)   # Clears the page status panel
+
+    # Display the rules for the players
+    display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
+
+    # Initiate player tracking
+    say(f"It is {game.whose_turn()}'s turn.", page.turns)
+
+
 def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: list[list]) -> None:
     # Confirm that the board and button list shapes match
     same_shape = len(board_state) == len(button_list) == len(pile_list) and all(
@@ -179,12 +193,4 @@ def take_button_clicked():
 # Build the board
 game = gamedata.GameData(defaults.PLAYER_NAMES, defaults.START_PILES, defaults.ALLOWED_TAKES, defaults.MISERE)
 page = PageElements()
-page.board_piles, page.board_buttons = display_board(game.gameboard)
-page.take_button.disabled = False
-say("", page.status)
-
-# Display the rules
-display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
-
-# Initiate player tracking
-say(f"It is {game.whose_turn()}'s turn.", page.turns)
+game_setup()
