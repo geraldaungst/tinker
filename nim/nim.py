@@ -174,10 +174,12 @@ def take_button_clicked():
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in game.gameboard]
         winning_player = rules.winner(updated_board, game.current_player, game.misere)
         if winning_player is not None:
-            page.take_button.disabled = True
+            page.take_button.hidden = True
             say(f"{game.player_names[winning_player]} won the game!", page.turns)
             announce_msg += f" {game.player_names[winning_player]} won the game!"
             status_msg = "Game over!"
+            page.new_game_button.hidden = False
+            page.new_game_button.focus()
         else:
             game.current_player = 1 - game.current_player
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
