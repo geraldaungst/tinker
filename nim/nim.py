@@ -5,6 +5,7 @@ Game engine for playing Nim in a browser
 # PyScript (the framework that runs MicroPython in the browser) provides these
 # two names. `document` is the web page itself; `when` connects a Python function
 # to something happening on the page, like a tap.
+# noinspection unresolved-references
 from pyscript import document, when
 
 import board
@@ -13,14 +14,27 @@ import rules
 import gamedata
 from board import LEGAL_STATES, ON_BOARD, SELECTED, TAKEN
 
-# Gather the relevant HTML elements once, up front, and keep them for later.
-status = document.getElementById("status")
-turns = document.getElementById("turns")
-board_display = document.getElementById("board")
-take_button = document.getElementById("take")
-rules_intro = document.getElementById("rules-intro")
-rules_list = document.getElementById("rules-list")
-announcements = document.getElementById("accessibility-announcements")
+# Helper function to catch a missing element id.
+def _get_element(element_id: str):
+    this_element = document.getElementById(element_id)
+    if this_element is None:
+        raise ValueError(f"Element with id {element_id} not found.")
+    return this_element
+
+
+# PageElements class to contain web page elements for display and controls
+class PageElements:
+    def __init__(self) -> None:
+        self.status = _get_element("status")
+        self.turns = _get_element("turns")
+        self.board_display = _get_element("board")
+        self.take_button = _get_element("take")
+        self.rules_intro = _get_element("rules-intro")
+        self.rules_list = _get_element("rules-list")
+        self.announcements = _get_element("accessibility-announcements")
+        # board_piles and board_buttons will hold the relevant page elements once they are created by display_board
+        self.board_piles: list = []
+        self.board_buttons: list[list] = []
 
 
 def say(message: str, box) -> None:
@@ -52,7 +66,7 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
             this_counter.setAttribute("data-counter", str(counter_index))
             this_pile.appendChild(this_counter)
         buttons_to_return.append(buttons_in_pile)
-        board_display.appendChild(this_pile)
+        page.board_display.appendChild(this_pile)
     return piles_to_return, buttons_to_return
 
 
@@ -94,13 +108,13 @@ def read_click_position(element) -> tuple[int, int] | None:
 
 
 def display_rules(rules_intro_text: str, rules_list_text: list[str]) -> None:
-    say(rules_intro_text, rules_intro)
-    rules_list.textContent = ""  # Clear any existing list
+    say(rules_intro_text, page.rules_intro)
+    page.rules_list.textContent = ""  # Clear any existing list
     # Build the new list
     for rule in rules_list_text:
         this_li = document.createElement("li")
         this_li.textContent = rule
-        rules_list.appendChild(this_li)
+        page.rules_list.appendChild(this_li)
 
 
 @when("click", "#board")
@@ -113,15 +127,15 @@ def counter_button_clicked(event):
     pile_index, counter_index = click_position
     if game.gameboard[pile_index][counter_index] == SELECTED:
         game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, ON_BOARD)
-        say(" ", status)
+        say(" ", page.status)
     else:
         refusal = rules.check_legal_selection(game.gameboard, pile_index, counter_index, game.allowed_takes)
         if refusal is None:
             game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, SELECTED)
-            say(" ", status)
+            say(" ", page.status)
         else:
-            say(rules.REFUSAL_MESSAGE[refusal], status)
-    sync_buttons(game.gameboard, board_piles, board_buttons)
+            say(rules.REFUSAL_MESSAGE[refusal], page.status)
+    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
 
 
 @when("click", "#take")
@@ -145,31 +159,32 @@ def take_button_clicked():
         updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in game.gameboard]
         winning_player = rules.winner(updated_board, game.current_player, game.misere)
         if winning_player is not None:
-            take_button.disabled = True
-            say(f"{game.player_names[winning_player]} won the game!", turns)
+            page.take_button.disabled = True
+            say(f"{game.player_names[winning_player]} won the game!", page.turns)
             announce_msg += f" {game.player_names[winning_player]} won the game!"
             status_msg = "Game over!"
         else:
             game.current_player = 1 - game.current_player
-            say(f"It is {game.whose_turn()}'s turn.", turns)
+            say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
             status_msg = ""
         game.gameboard = updated_board
-        say(announce_msg, announcements)
-        say(status_msg, status)
-        sync_buttons(game.gameboard, board_piles, board_buttons)
+        say(announce_msg, page.announcements)
+        say(status_msg, page.status)
+        sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
     else:
-        say(rules.REFUSAL_MESSAGE[refusal], status)
+        say(rules.REFUSAL_MESSAGE[refusal], page.status)
 
 
 # Build the board
 game = gamedata.GameData(defaults.PLAYER_NAMES, defaults.START_PILES, defaults.ALLOWED_TAKES, defaults.MISERE)
-board_piles, board_buttons = display_board(game.gameboard)
-take_button.disabled = False
-say("", status)
+page = PageElements()
+page.board_piles, page.board_buttons = display_board(game.gameboard)
+page.take_button.disabled = False
+say("", page.status)
 
 # Display the rules
 display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
 
 # Initiate player tracking
-say(f"It is {game.whose_turn()}'s turn.", turns)
+say(f"It is {game.whose_turn()}'s turn.", page.turns)
