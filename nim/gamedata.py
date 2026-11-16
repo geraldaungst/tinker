@@ -35,3 +35,6 @@ class GameData:
         self.misere = misere
         self.current_player = 0
         self.gameboard = board.construct_board(self.start_piles)
+
+    def whose_turn(self) -> str:
+        return self.player_names[self.current_player]

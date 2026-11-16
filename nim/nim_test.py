@@ -204,6 +204,13 @@ def check_reset(constructor_args: tuple, reset_args: tuple, expected: tuple | ob
         actual = getattr(game, attribute_name)
         assert actual == wanted, f"{attribute_name} after reset is {actual}, expected {wanted}"
     assert game.current_player == 0, f"current_player after reset is {game.current_player}, expected 0"
+
+    # whose_turn() names the player at current_player: the first name after a reset, the second after the turn flips
+    assert game.whose_turn() == expected[0][0], \
+        f"whose_turn() after reset is {game.whose_turn()}, expected {expected[0][0]}"
+    game.current_player = 1
+    assert game.whose_turn() == expected[0][1], \
+        f"whose_turn() on the second turn is {game.whose_turn()}, expected {expected[0][1]}"
     print(f"{BLUE}  OK{RESET}")
 
 

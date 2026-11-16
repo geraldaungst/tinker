@@ -10,7 +10,7 @@ from pyscript import document, when
 import board
 import defaults
 import rules
-import gamedata     # temporary for testing
+import gamedata
 from board import LEGAL_STATES, ON_BOARD, SELECTED, TAKEN
 
 # Gather the relevant HTML elements once, up front, and keep them for later.
@@ -110,69 +110,66 @@ def counter_button_clicked(event):
         # The click was not on a counter
         return
     # Otherwise, change the counter state
-    global gameboard
     pile_index, counter_index = click_position
-    if gameboard[pile_index][counter_index] == SELECTED:
-        gameboard = board.change_state(gameboard, pile_index, counter_index, ON_BOARD)
-        say("", status)
+    if game.gameboard[pile_index][counter_index] == SELECTED:
+        game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, ON_BOARD)
+        say(" ", status)
     else:
-        refusal = rules.check_legal_selection(gameboard, pile_index, counter_index, set(defaults.ALLOWED_TAKES))
+        refusal = rules.check_legal_selection(game.gameboard, pile_index, counter_index, game.allowed_takes)
         if refusal is None:
-            gameboard = board.change_state(gameboard, pile_index, counter_index, SELECTED)
-            say("", status)
+            game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, SELECTED)
+            say(" ", status)
         else:
             say(rules.REFUSAL_MESSAGE[refusal], status)
-    sync_buttons(gameboard, board_piles, board_buttons)
+    sync_buttons(game.gameboard, board_piles, board_buttons)
 
 
 @when("click", "#take")
 def take_button_clicked():
-    global gameboard, current_player
-    refusal = rules.check_legal_submission(gameboard, set(defaults.ALLOWED_TAKES))
+    refusal = rules.check_legal_submission(game.gameboard, game.allowed_takes)
     if refusal is None:
         # Refusal check guarantees there is at least one selection in the gameboard
-        for index, pile in enumerate(gameboard):
+        for index, pile in enumerate(game.gameboard):
             if SELECTED in pile:
                 counters_taken = pile.count(SELECTED)
-                if len(gameboard) > 1:
+                if len(game.gameboard) > 1:
                     announce_piles = f" from pile {index + 1}"
                 else:
                     announce_piles = ""
                 break
-        announce_msg = (f"{players[current_player]} took {counters_taken} counter{'' if counters_taken == 1 else 's'}"
+        else:
+            raise ValueError("Gameboard with no selected counters passed check_legal_submission. "
+                             "This should not be possible.")
+        announce_msg = (f"{game.whose_turn()} took {counters_taken} counter{'' if counters_taken == 1 else 's'}"
                         f"{announce_piles}.")
-        updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in gameboard]
-        winning_player = rules.winner(updated_board, current_player, defaults.MISERE)
+        updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in game.gameboard]
+        winning_player = rules.winner(updated_board, game.current_player, game.misere)
         if winning_player is not None:
             take_button.disabled = True
-            say(f"{players[winning_player]} won the game!", turns)
-            announce_msg += f" {players[winning_player]} won the game!"
+            say(f"{game.player_names[winning_player]} won the game!", turns)
+            announce_msg += f" {game.player_names[winning_player]} won the game!"
             status_msg = "Game over!"
         else:
-            current_player = 1 - current_player
-            say(f"Current player: {players[current_player]}.", turns)
-            announce_msg += f" It is now {players[current_player]}'s turn."
+            game.current_player = 1 - game.current_player
+            say(f"It is {game.whose_turn()}'s turn.", turns)
+            announce_msg += f" It is now {game.whose_turn()}'s turn."
             status_msg = ""
-        gameboard = updated_board
+        game.gameboard = updated_board
         say(announce_msg, announcements)
         say(status_msg, status)
-        sync_buttons(gameboard, board_piles, board_buttons)
+        sync_buttons(game.gameboard, board_piles, board_buttons)
     else:
         say(rules.REFUSAL_MESSAGE[refusal], status)
 
 
 # Build the board
-gameboard: list[list[str]] = board.construct_board(list(defaults.START_PILES))
-board_piles, board_buttons = display_board(gameboard)
+game = gamedata.GameData(defaults.PLAYER_NAMES, defaults.START_PILES, defaults.ALLOWED_TAKES, defaults.MISERE)
+board_piles, board_buttons = display_board(game.gameboard)
 take_button.disabled = False
 say("", status)
 
 # Display the rules
-display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(list(defaults.START_PILES),
-                                                          set(defaults.ALLOWED_TAKES),
-                                                          defaults.MISERE))
+display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
 
 # Initiate player tracking
-players = list(defaults.PLAYER_NAMES)
-current_player = 0
-say(f"Current player: {players[current_player]}.", turns)
+say(f"It is {game.whose_turn()}'s turn.", turns)
