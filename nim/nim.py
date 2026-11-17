@@ -12,7 +12,6 @@ import board
 import defaults
 import rules
 import gamedata
-from board import LEGAL_STATES, ON_BOARD, SELECTED, TAKEN
 
 # Helper function to catch a missing element id.
 def _get_element(element_id: str):
@@ -95,19 +94,19 @@ def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: lis
 
     # Confirm that all states in the board are legal before updating buttons
     counter_states = {counter for pile in board_state for counter in pile}
-    unknown_states = counter_states - LEGAL_STATES
+    unknown_states = counter_states - board.LEGAL_STATES
     if unknown_states:
         raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
 
     for pile_index in range(len(board_state)):
-        remaining = len(board_state[pile_index]) - board_state[pile_index].count(TAKEN)
+        remaining = len(board_state[pile_index]) - board_state[pile_index].count(board.TAKEN)
         pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
                                                          f"{remaining} counter"
                                                          f"{'' if remaining == 1 else 's'} remaining.")
         for counter_index, counter in enumerate(board_state[pile_index]):
             # Set the correct button display based on button state
-            aria_pressed_value = "true" if counter == SELECTED else "false"
-            hidden_value = counter == TAKEN
+            aria_pressed_value = "true" if counter == board.SELECTED else "false"
+            hidden_value = counter == board.TAKEN
             this_button = button_list[pile_index][counter_index]
             this_button.setAttribute("aria-pressed", aria_pressed_value)
             this_button.hidden = hidden_value
@@ -140,13 +139,13 @@ def counter_button_clicked(event):
         return
     # Otherwise, change the counter state
     pile_index, counter_index = click_position
-    if game.gameboard[pile_index][counter_index] == SELECTED:
-        game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, ON_BOARD)
+    if game.gameboard[pile_index][counter_index] == board.SELECTED:
+        game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, board.ON_BOARD)
         say(" ", page.status)
     else:
         refusal = rules.check_legal_selection(game.gameboard, pile_index, counter_index, game.allowed_takes)
         if refusal is None:
-            game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, SELECTED)
+            game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, board.SELECTED)
             say(" ", page.status)
         else:
             say(rules.REFUSAL_MESSAGE[refusal], page.status)
@@ -159,8 +158,8 @@ def take_button_clicked():
     if refusal is None:
         # Refusal check guarantees there is at least one selection in the gameboard
         for index, pile in enumerate(game.gameboard):
-            if SELECTED in pile:
-                counters_taken = pile.count(SELECTED)
+            if board.SELECTED in pile:
+                counters_taken = pile.count(board.SELECTED)
                 if len(game.gameboard) > 1:
                     announce_piles = f" from pile {index + 1}"
                 else:
@@ -171,7 +170,8 @@ def take_button_clicked():
                              "This should not be possible.")
         announce_msg = (f"{game.whose_turn()} took {counters_taken} counter{'' if counters_taken == 1 else 's'}"
                         f"{announce_piles}.")
-        updated_board = [[TAKEN if counter == SELECTED else counter for counter in pile] for pile in game.gameboard]
+        updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
+                         for pile in game.gameboard]
         winning_player = rules.winner(updated_board, game.current_player, game.misere)
         if winning_player is not None:
             page.take_button.hidden = True
