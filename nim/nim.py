@@ -48,6 +48,9 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
     """
     piles_to_return = []
     buttons_to_return = []
+    page.board_display.replaceChildren()    # Empty the board to prepare for the new display
+
+    # Cycle through each pile <div> and set its attributes
     for pile_index, pile in enumerate(board_to_display):
         this_pile = document.createElement("div")
         this_pile.classList.add("pile")
@@ -56,6 +59,8 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
                                              f"{'' if len(pile) == 1 else 's'}.")
         piles_to_return.append(this_pile)
         buttons_in_pile = []
+
+        # Cycle through each counter inside the current div to set its button attributes
         for counter_index in range(len(pile)):
             this_counter = document.createElement("button")
             buttons_in_pile.append(this_counter)
@@ -65,6 +70,8 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
             this_counter.setAttribute("data-pile", str(pile_index))
             this_counter.setAttribute("data-counter", str(counter_index))
             this_pile.appendChild(this_counter)
+
+        # Add the current group of buttons to both the button list and the browser page
         buttons_to_return.append(buttons_in_pile)
         page.board_display.appendChild(this_pile)
     return piles_to_return, buttons_to_return
@@ -74,7 +81,11 @@ def game_setup() -> None:
     """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
     # Get page elements for the board pile <div>s and board counter buttons
     page.board_piles, page.board_buttons = display_board(game.gameboard)
-    page.take_button.disabled = False   # Enables the take button
+    # Enable the take button and hide the New Game button
+    page.take_button.hidden = False
+    page.take_button.disabled = False
+    page.new_game_button.hidden = True
+
     say(" ", page.status)   # Clears the page status panel
 
     # Display the rules for the players
