@@ -81,7 +81,7 @@ def game_setup() -> None:
     """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
     # Get page elements for the board pile <div>s and board counter buttons
     page.board_piles, page.board_buttons = display_board(game.gameboard)
-    # Enable the take button and hide the New Game button
+    # Enable and show the take button and hide the New Game button
     page.take_button.hidden = False
     page.take_button.disabled = False
     page.new_game_button.hidden = True
