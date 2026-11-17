@@ -7,6 +7,7 @@ Description: Contains the GameData class definition
 
 
 import board
+import rules
 
 
 class GameData:
@@ -38,3 +39,15 @@ class GameData:
 
     def whose_turn(self) -> str:
         return self.player_names[self.current_player]
+
+    def new_game_player_list(self) -> list[str]:
+        # Currently, the loser of the previous game starts the next game
+        # Future iterations of this game may have other options for who starts
+        preselection_board = [[board.ON_BOARD if counter == board.SELECTED else counter for counter in pile]
+                              for pile in self.gameboard]
+        the_winner = rules.winner(preselection_board, self.current_player, self.misere)
+        if the_winner is None:
+            # This means current player is forfeiting since game is not over
+            # Forfeiting player loses, but also gives up the right to go first in the next game
+            return [self.player_names[1 - self.current_player], self.player_names[self.current_player]]
+        return [self.player_names[1 - the_winner], self.player_names[the_winner]]

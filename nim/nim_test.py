@@ -214,6 +214,32 @@ def check_reset(constructor_args: tuple, reset_args: tuple, expected: tuple | ob
     print(f"{BLUE}  OK{RESET}")
 
 
+def check_player_order(player_names: tuple[str, str] | list[str], board_to_check: list[list[str]],
+                       current_player: int, misere: bool, expected: list[str] | object) -> None:
+    """Put a GameData in an end state, ask who starts the next game, and compare with `expected`.
+
+    The board and `current_player` describe the game as it stands when New Game or Forfeit is pressed. A finished
+    board (every counter TAKEN) has `current_player` as the last mover, because the turn is not flipped at game over.
+    Any other board is a forfeit by `current_player`. The method must only read the game: the board, the turn and
+    the names must be unchanged afterward, and the list it returns must not be the object's own `player_names` list.
+    """
+    print(f"Next game order | names {player_names}, board {board_to_check}, current_player {current_player}, "
+          f"misere {misere} | ", end="")
+    assert expected is not FILL_IN, "The expected player order for this case has not been filled in"
+    game = gamedata.GameData(player_names, [len(pile) for pile in board_to_check], frozenset({1, 2}), misere)
+    game.gameboard = [pile.copy() for pile in board_to_check]
+    game.current_player = current_player
+    before = (list(game.player_names), [pile.copy() for pile in game.gameboard], game.current_player)
+
+    result = game.new_game_player_list()
+
+    assert result == expected, f"new_game_player_list() returned {result}, expected {expected}"
+    assert result is not game.player_names, "new_game_player_list() returned the object's own player_names list"
+    after = (game.player_names, game.gameboard, game.current_player)
+    assert after == before, f"new_game_player_list() changed the game: {before} -> {after}"
+    print(f"{BLUE}  Result -> {result}{RESET}")
+
+
 def main():
     # -----------------------
     # Test board constructor
@@ -423,6 +449,39 @@ def main():
     ]
     for constructor_args, reset_args, expected in reset_cases:
         check_reset(constructor_args, reset_args, expected)
+
+    # -----------------------
+    # Test GameData.new_game_player_list
+    # -----------------------
+    # Cases are (player_names, board, current_player, misere, expected order of names for the next game).
+    # Player 1 is index 0, so "Ann" is the player whose turn it is when current_player is 0.
+    # A board of all TAKEN counters is a finished game, and current_player is then the last mover.
+    # Any other board is a forfeit by current_player (the player whose turn it is when the button is pressed).
+    # Fill in each expected order from the rules: the loser starts after a finished game; after a forfeit the
+    # player who forfeited does not start.
+    names = ("Ann", "Raj")
+    order_cases = [
+        # Finished game, normal play (last mover wins)
+        (names, [[TAKEN, TAKEN, TAKEN]], 0, False, ["Raj", "Ann"]),
+        (names, [[TAKEN, TAKEN, TAKEN]], 1, False, ["Ann", "Raj"]),
+        # Finished game, misere play (last mover loses)
+        (names, [[TAKEN, TAKEN, TAKEN]], 0, True, ["Ann", "Raj"]),
+        (names, [[TAKEN, TAKEN, TAKEN]], 1, True, ["Raj", "Ann"]),
+        # Finished game on a multi-pile board
+        (names, [[TAKEN, TAKEN], [TAKEN], [TAKEN, TAKEN, TAKEN]], 0, False, ["Raj", "Ann"]),
+        # Forfeit with nothing selected, each player forfeiting
+        (names, [[TAKEN, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0, False, ["Raj", "Ann"]),
+        (names, [[TAKEN, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 1, False, ["Ann", "Raj"]),
+        # Forfeit before anyone has taken a counter
+        (names, [[ON_BOARD, ON_BOARD, ON_BOARD]], 1, False, ["Ann", "Raj"]),
+        # Forfeit with a pending selection (winner() refuses a board with SELECTED counters in it)
+        (names, [[SELECTED, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0, False, ["Raj", "Ann"]),
+        (names, [[ON_BOARD, ON_BOARD], [TAKEN, SELECTED]], 1, True, ["Ann", "Raj"]),
+        # Forfeit with every remaining counter selected: looks finished if SELECTED is treated as TAKEN
+        (names, [[TAKEN, SELECTED, SELECTED]], 0, True, ["Raj", "Ann"]),
+    ]
+    for player_names, board_to_check, current_player, misere, expected in order_cases:
+        check_player_order(player_names, board_to_check, current_player, misere, expected)
 
     print("\n***************\nAll tests passed!\n***************")
 

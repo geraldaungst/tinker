@@ -81,7 +81,8 @@ def game_setup() -> None:
     display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
 
     # Initiate player tracking
-    say(f"It is {game.whose_turn()}'s turn.", page.turns)
+    say(f"{game.whose_turn()} takes the first turn.", page.turns)
+    say(f"New game starting. {game.whose_turn()} takes the first turn.", page.announcements)
 
 
 def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: list[list]) -> None:
