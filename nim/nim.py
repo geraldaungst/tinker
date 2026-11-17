@@ -206,9 +206,19 @@ def take_button_clicked() -> None:
 
 
 @when("click", "#new-game")
-def new_game_button_clicked():
-    say("New game option coming soon. In the meantime, refresh your browser.", page.status)
 def new_game_button_clicked() -> None:
+    # Get new game player names
+    new_player_names = game.new_game_player_list()
+
+    # Reset the game state with new name list and current game rules
+    # (Will be updated in the future to get rules from onscreen controls)
+    game.reset(new_player_names, game.start_piles, game.allowed_takes, game.misere)
+
+    # Set up new game in browser
+    game_setup()
+    # Put focus on first counter. A game must always have at least one pile with one counter
+    # Any malformed board that has an empty first pile or no pile at all will get caught before arriving here
+    page.board_buttons[0][0].focus()
 
 
 # Build the board
