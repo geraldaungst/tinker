@@ -144,7 +144,7 @@ def display_rules(rules_intro_text: str, rules_list_text: list[str]) -> None:
 
 
 @when("click", "#board")
-def counter_button_clicked(event):
+def counter_button_clicked(event) -> None:
     click_position = read_click_position(event.target)
     if click_position is None:
         # The click was not on a counter
@@ -165,7 +165,7 @@ def counter_button_clicked(event):
 
 
 @when("click", "#take")
-def take_button_clicked():
+def take_button_clicked() -> None:
     refusal = rules.check_legal_submission(game.gameboard, game.allowed_takes)
     if refusal is None:
         # Refusal check guarantees there is at least one selection in the gameboard
@@ -208,6 +208,7 @@ def take_button_clicked():
 @when("click", "#new-game")
 def new_game_button_clicked():
     say("New game option coming soon. In the meantime, refresh your browser.", page.status)
+def new_game_button_clicked() -> None:
 
 
 # Build the board
