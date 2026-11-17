@@ -13,6 +13,7 @@ import defaults
 import rules
 import gamedata
 
+
 # Helper function to catch a missing element id.
 def _get_element(element_id: str):
     this_element = document.getElementById(element_id)
