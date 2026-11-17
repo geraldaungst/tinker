@@ -79,8 +79,10 @@ def check_legal_selection(board: list[list[str]], which_pile: int, which_counter
     if this_counter == SELECTED:
         raise ValueError("Cannot select a counter that is already selected")
     if selection_count > 0 and selections.index(
-        selection_count) != which_pile: return REFUSAL_WRONG_PILE  # Cannot select in multiple piles
-    if max_takes is not None and selection_count + 1 > max_takes: return REFUSAL_TOO_MANY  # Cannot select any more
+        selection_count) != which_pile:
+        return REFUSAL_WRONG_PILE  # Cannot select in multiple piles
+    if max_takes is not None and selection_count + 1 > max_takes:
+        return REFUSAL_TOO_MANY  # Cannot select any more
     # counters
 
     return None  # Otherwise, this is a legal selection
@@ -93,9 +95,10 @@ def check_legal_submission(board: list[list[str]], allowed_takes: set[int] | Non
     # We assume there are selections in only one pile, since the check_legal_selection() function prevents selecting in
     # multiple piles. Thus, the highest value in the list is the number of selected counters
     selection_count = max([pile.count(SELECTED) for pile in board])
-    if selection_count == 0: return REFUSAL_ZERO  # Cannot skip a turn
-    if allowed_takes is not None and selection_count not in allowed_takes: return REFUSAL_DISALLOWED  # Selection is
-    # not legal size
+    if selection_count == 0:
+        return REFUSAL_ZERO  # Cannot skip a turn
+    if allowed_takes is not None and selection_count not in allowed_takes:
+        return REFUSAL_DISALLOWED  # Selection is not legal size
     return None
 
 
