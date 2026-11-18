@@ -102,7 +102,7 @@ def game_setup() -> None:
     page.take_button.disabled = False
     page.new_game_button.hidden = True
 
-    say(" ", page.status)   # Clears the page status panel
+    say("", page.status)   # Clears the page status panel
 
     # Display the rules for the players
     display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
@@ -168,12 +168,12 @@ def counter_button_clicked(event) -> None:
     pile_index, counter_index = click_position
     if game.gameboard[pile_index][counter_index] == board.SELECTED:
         game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, board.ON_BOARD)
-        say(" ", page.status)
+        say("", page.status)
     else:
         refusal = rules.check_legal_selection(game.gameboard, pile_index, counter_index, game.allowed_takes)
         if refusal is None:
             game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, board.SELECTED)
-            say(" ", page.status)
+            say("", page.status)
         else:
             say(rules.REFUSAL_MESSAGE[refusal], page.status)
     sync_buttons(game.gameboard, page.board_piles, page.board_buttons)

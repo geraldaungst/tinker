@@ -22,6 +22,10 @@
   margin: 1em 0;
 }
 
+#status {
+  min-height: 1lh;
+}
+
 /* Styles for each <div> container for a single pile */
 .pile {
   padding: var(--space-4);
