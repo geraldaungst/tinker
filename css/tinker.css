@@ -1,8 +1,11 @@
 /* Shared stylesheet for every page on tinker.quisitivity.com.
 
-   Colors and fonts come from geraldaungst.com (navy, sage green, gold,
-   Fraunces headings, Instrument Sans body). The feel is friendlier than
-   the main site: smaller headings, rounder corners, bigger tap targets. */
+   Colors and fonts are designed so this site is in the same family
+   as geraldaungst.com (which uses navy, sage green, gold,
+   Fraunces headings, Instrument Sans body).
+
+   Colors are softer and brighter, Andika replaces Instrument Sans for improved readability for young users.
+   The feel is friendlier than the main site: smaller headings, rounder corners, bigger tap targets. */
 
 /* ---------- Fonts ----------
    Hosted on this site (see /fonts/), so visitors never contact Google.
@@ -10,27 +13,28 @@
    switches when the file arrives. */
 @font-face {
   font-family: "Fraunces";
-  font-weight: 600;
+  font-weight: 600 800;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/fraunces-latin-600-normal.woff2") format("woff2");
+  src: url("/fonts/fraunces-latin-soft-variable-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Instrument Sans";
-  font-weight: 500;
+  font-family: "Andika";
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/instrument-sans-latin-500-normal.woff2") format("woff2");
+  src: url("/fonts/andika-latin-400-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Instrument Sans";
+  font-family: "Andika";
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/instrument-sans-latin-700-normal.woff2") format("woff2");
+  src: url("/fonts/andika-latin-700-normal.woff2") format("woff2");
 }
+
 
 /* ---------- Colors ----------
    Change a color here and every page follows.
@@ -50,7 +54,7 @@
 
   --radius: 1rem;
   --font-heading: "Fraunces", Georgia, serif;
-  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Andika", "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 * {
@@ -63,7 +67,7 @@ body {
   background: var(--background);
   color: var(--navy);
   font-family: var(--font-body);
-  font-weight: 500;
+  font-weight: 400;
   font-size: 1.5rem;
   line-height: 1.55;
 }
