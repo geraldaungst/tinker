@@ -22,29 +22,33 @@
   </header>
   <main id="main-content">
     <h1>Nim</h1>
-    <h2 id="board-heading">Game Board</h2>
 
-    <!-- Whose-turn message -->
-    <div class="panel">
-      <p id="turns">No players yet...</p>
-    </div>
+    <!-- Game parts -->
+    <section class="game-area" aria-labelledby="board-heading">
+      <h2 id="board-heading">Game Board</h2>
 
-    <!-- Accessibility announcements, not visible on screen -->
-    <p id="accessibility-announcements" class="screen-reader-only" role="status"></p>
+      <!-- Whose-turn message -->
+      <div class="panel">
+        <p id="turns">No players yet...</p>
+      </div>
 
-    <!-- Active game board -->
-    <div id="board"></div>
+      <!-- Accessibility announcements, not visible on screen -->
+      <p id="accessibility-announcements" class="screen-reader-only" role="status"></p>
 
-    <!-- Button row -->
-    <div id="control-row">
-      <div><button id="take" class="button" disabled>Take counters</button></div>
-      <div><button id="new-game" class="button button-secondary" hidden>New Game</button></div>
-    </div>
+      <!-- Active game board -->
+      <div id="board"></div>
 
-    <!-- Status panel -->
-    <div class="panel">
-      <p id="status" role="status">Waiting for game program to start...</p>
-    </div>
+      <!-- Button row -->
+      <div id="control-row">
+        <div><button id="take" class="button" disabled>Take counters</button></div>
+        <div><button id="new-game" class="button button-secondary" hidden>New Game</button></div>
+      </div>
+
+      <!-- Status panel -->
+      <div class="panel">
+        <p id="status" role="status">Waiting for game program to start...</p>
+      </div>
+    </section>
 
     <!-- Rules section -->
     <section aria-labelledby="rules-heading">

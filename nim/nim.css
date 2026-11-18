@@ -1,6 +1,10 @@
 /* Styles for the Nim game only. Base colors, fonts, and buttons come from the
    shared /css/tinker.css. */
 
+main {
+  max-width: 120rem;
+}
+
 /* Counter size will dynamically range from about 48-72px, comfortably larger than the
    44px minimum recommended for touch targets. */
 #board {
@@ -10,6 +14,7 @@
   border-radius: var(--radius-panel);
   padding: var(--pile-gap);
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: var(--pile-gap);
   margin-block: var(--space-5);
 
@@ -30,6 +35,7 @@
 .pile {
   padding: var(--space-4);
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   background: var(--color-surface);
@@ -40,14 +46,17 @@
 
 .pile-label {
   flex: 0 0 4.5rem;
-  align-self: center;
+  align-self: flex-start;
+  text-align: center;
 }
 
 .pile-label h3 { margin: 0; }
 
 .counter-cluster {
+  justify-content: center;
   display: flex;
   flex-wrap: wrap;
+  flex-wrap: balance;
   gap: var(--space-2);
   flex: 1 1 calc(4 * var(--counter-size) + 3 * var(--space-2));
 }
@@ -97,4 +106,17 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (min-width: 60em) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    column-gap: var(--space-6);
+    align-items: start;
+  }
+  h1 {
+    grid-column: 1 / -1;
+  }
+
 }
