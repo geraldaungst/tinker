@@ -1,6 +1,12 @@
 /* Styles for the Nim game only. Colors, fonts, and buttons come from the
    shared /css/tinker.css; this file adds just the counters. */
 
+/* Counter size will dynamically range from about 48-72px, comfortably larger than the
+   44px minimum recommended for touch targets. */
+#board {
+  --counter-size: clamp(3rem, 2rem + 2.5vw, 4.5rem);
+}
+
 #counters {
   display: flex;
   flex-wrap: wrap;
@@ -20,11 +26,9 @@
   padding: 1.75rem;
 }
 
-/* 4rem is about 64 pixels, comfortably larger than the 44-pixel minimum
-   recommended for touch targets. */
 .counter {
-  width: 4rem;
-  height: 4rem;
+  width: var(--counter-size);
+  height: var(--counter-size);
   padding: 0;
   margin: 4px;
   background: var(--surface);
