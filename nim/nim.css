@@ -37,7 +37,9 @@ main {
 
 .panel:has(> #status:empty) { background: transparent; }
 
-/* Styles for each <div> container for a single pile */
+/* Styles for each <div> container for a single pile. Short piles sit vertically centered below the
+   label in taller mats. This comes from the default align-content, which stretches both flex lines equally;
+   adding align-content would change it. */
 .pile {
   padding: var(--space-4);
   display: flex;
@@ -83,6 +85,13 @@ main {
   outline-offset: calc(var(--focus-offset) + 4px);
   position: relative;
   z-index: 1;
+}
+
+/* Applies a hover color on counters so it's clear they're clickable */
+@media (hover: hover) {
+  .counter:hover {
+    background: color-mix(in srgb, var(--color-accent) 50%, var(--color-counter));
+  }
 }
 
 /* Selected: green fill, a thicker ring, and pressed-in positioning

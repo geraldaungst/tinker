@@ -341,10 +341,6 @@ a:not(.button):hover {
   max-width: 50%;
 }
 
-.game-card h2 {
-  margin-top: 0;
-}
-
 .game-card .button::after {
   content: "";
   position: absolute;
