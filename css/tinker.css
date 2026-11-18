@@ -94,6 +94,12 @@
   --shadow-touch: 4px 4px 0 var(--color-outline);
   --ring-selected: 0 0 0 4px var(--color-surface), 0 0 0 7px var(--color-outline);
 
+  /* Raised surfaces: areas that sit on a panel but are not touchable,
+   such as the Nim pile mats. Deliberately softer than --shadow-touch,
+   so they don't look pressable. */
+  --border-raised: 2px solid var(--color-divider);
+  --shadow-raised: 0 4px 8px color-mix(in srgb, var(--color-outline) 40%, transparent);
+
   /* Type sizes (headings stay as they are until the components step) */
   --text-small: 1rem;      /* 16px: pile counts, fine print */
   --text-body: 1.25rem;    /* 20px: rules, status text */
