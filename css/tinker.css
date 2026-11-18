@@ -49,7 +49,7 @@
  */
 :root {
   --color-page: #f8fafc;          /* page background */
-  --color-surface: #ffffff;       /* white cards, the header */
+  --color-surface: #ffffff;       /* white cards */
   --color-text: #444449;          /* body text */
   --color-heading: #002147;       /* headings, nav, outlines of touchable things */
   --color-action: #2366b8;        /* primary buttons, links */
@@ -59,7 +59,7 @@
   --color-accent-dark: #25643f;   /* pressed secondary buttons */
   --color-accent-text: #ffffff;   /* text on that green */
   --color-header-bg: #002147;     /* site header and footer background */
-  --color-header-text: #ffffff;   /* site header and footer text */
+  --color-header-text: #ffffff;   /* wordmark header text */
   --color-counter: #ffd970;       /* unselected counters */
   --color-focus: #2366b8;         /* keyboard focus ring */
   --color-focus-on-dark: #ffd970;  /* keyboard focus ring on a dark background */
