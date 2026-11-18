@@ -116,11 +116,11 @@
 body {
   margin: 0;
   padding: 1.25rem;
-  background: var(--background);
-  color: var(--navy);
+  background: var(--color-page);
+  color: var(--color-text);
   font-family: var(--font-body);
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 
