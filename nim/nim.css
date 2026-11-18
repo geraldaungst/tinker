@@ -31,10 +31,13 @@
   border-radius: 50%;
   box-shadow: var(--shadow-touch);
   cursor: pointer;
+  transition: background var(--motion-quick), color var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
 }
 
 .counter:focus-visible {
   outline-offset: calc(var(--focus-offset) + 4px);
+  position: relative;
+  z-index: 1;
 }
 
 /* Selected: green fill, a thicker ring, and pressed-in positioning
