@@ -320,6 +320,7 @@ a:not(.button):hover {
 .game-card {
   position: relative;
   transition: background var(--motion-quick);
+  max-width: 50%;
 }
 
 .game-card h2 {
