@@ -55,6 +55,7 @@
   --color-action-text: #ffffff;   /* text on action blue */
   --color-action-dark: #1a4f94;   /* link and button hover, pressed */
   --color-accent: #2e7d4f;        /* secondary buttons, numbered badges */
+  --color-accent-dark: #25643f;   /* pressed secondary buttons */
   --color-accent-text: #ffffff;   /* text on that green */
   --color-counter: #ffd970;       /* unselected counters */
   --color-focus: #2366b8;         /* keyboard focus ring */
@@ -62,10 +63,10 @@
   --color-highlight: #ffb800;     /* brand gold: hover, highlights and accents only */
   --color-link: #1a7a3a;          /* text links in body copy */
   --color-outline: #002147;       /* outlines and offset shadows */
-  --color-tint-blue: #eaf1fb;     /* game board panel */
+  --color-tint-blue: #cfe1f7;     /* game board panel */
   --color-tint-green: #e6f3e8;    /* rules and status panels */
   --color-tint-gold: #fff3d1;     /* whose-turn message */
-  --color-divider: #c9d8ec;       /* thin lines between piles */
+  --color-divider: #b1c6e3;       /* thin lines between piles */
   --color-disabled-bg: #e3e8ef;   /* disabled button */
   --color-disabled-text: #5b6472; /* text on disabled button */
   --color-text-on-dark-muted: #c9d8ec;  /* muted text for footer */
