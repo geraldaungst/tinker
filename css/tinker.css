@@ -195,6 +195,7 @@ a:not(.button):hover {
 
 .skip-link:focus-visible {
   outline-color: var(--color-focus-on-dark);
+  outline-offset: calc(var(--focus-offset) + 4px);  /* ensures the focus ring is outside the link drop shadow */
 }
 
 /* ---------- Site header ----------
@@ -271,12 +272,22 @@ a:not(.button):hover {
 .button:active {
   transform: translate(4px, 4px);
   box-shadow: 0 0 0 var(--color-outline);
+  background: var(--color-action-dark);
+  color: var(--color-action-text);
+}
+
+.button:focus-visible {
+  outline-offset: calc(var(--focus-offset) + 4px);  /* ensures the focus ring is outside the button drop shadow */
 }
 
 /* Secondary: outlined, for less important actions such as "Start over". */
 .button-secondary {
   background: var(--color-accent);
   color: var(--color-accent-text);
+}
+
+.button-secondary:active {
+  background: var(--color-accent-dark);
 }
 
 /* A disabled button must look unavailable, not just stop responding. */
@@ -299,6 +310,37 @@ a:not(.button):hover {
   padding: var(--space-5);
   background: var(--color-tint-green);
   border-radius: var(--radius-panel);
+}
+
+/* ---------- Game card ----------
+   The whole card is one big tap target. The "Play Nim" link stretches an
+   invisible layer over the card, so a tap anywhere on it follows the link
+   (see the Nim card in index.html). */
+.game-card {
+  position: relative;
+  transition: background var(--motion-quick);
+}
+
+.game-card h2 {
+  margin-top: 0;
+}
+
+.game-card .button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* A transform on the link would shrink that layer to the button's size while
+   pressed, so the card does not slide on press; the shadow still drops. */
+.game-card .button:active {
+  transform: none;
+  box-shadow: var(--shadow-touch);
+}
+
+.game-card:hover,
+.game-card:active {
+  background: var(--color-tint-blue);
 }
 
 /* Respect people who ask their device to reduce motion; later games
