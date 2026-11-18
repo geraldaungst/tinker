@@ -22,27 +22,35 @@
   </header>
   <main id="main-content">
     <h1>Nim</h1>
-    <section aria-labelledby="rules-heading">
-      <h2 id="rules-heading">Rules</h2>
-      <p id="rules-intro">Loading rules...</p>
-      <ul id="rules-list"></ul>
-    </section>
 
+    <!-- Whose-turn message -->
     <div class="panel">
       <p id="turns">No players yet...</p>
     </div>
+
+    <!-- Accessibility announcements, not visible on screen -->
     <p id="accessibility-announcements" class="screen-reader-only" role="status"></p>
 
+    <!-- Active game board -->
     <div id="board"></div>
 
+    <!-- Button row -->
     <div id="control-row">
       <div><button id="take" class="button" disabled>Take counters</button></div>
       <div><button id="new-game" class="button button-secondary" hidden>New Game</button></div>
     </div>
 
+    <!-- Status panel -->
     <div class="panel">
       <p id="status" role="status">Waiting for game program to start...</p>
     </div>
+
+    <!-- Rules section -->
+    <section aria-labelledby="rules-heading">
+      <h2 id="rules-heading">Rules</h2>
+      <p id="rules-intro">Loading rules...</p>
+      <ul id="rules-list"></ul>
+    </section>
   </main>
   <footer class="site-footer">
     <p>A project of <a href="https://www.geraldaungst.com/">Quisitivity Learning Solutions</a></p>
