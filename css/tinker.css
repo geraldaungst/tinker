@@ -111,7 +111,6 @@
 
 body {
   margin: 0;
-  padding: 1.25rem;
   background: var(--color-page);
   color: var(--color-text);
   font-family: var(--font-body);
@@ -123,6 +122,7 @@ body {
 main {
   max-width: 60rem;
   margin: 0 auto;
+  padding: 1.25rem;
 }
 
 /* ---------- Headings ---------- */
@@ -158,6 +158,34 @@ a:hover {
 :focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
+}
+
+/* ---------- Skip link ----------
+   First element on every page. Parked above the top of the screen until a
+   keyboard user tabs to it, then it drops into view. Do not use display:none
+   here: that would remove it from the tab order. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-action);
+  color: var(--color-action-text);
+  border: var(--outline-width) solid var(--color-outline);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-touch);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.site-header {
+  background: var(--color-heading);
+  padding: var(--space-5);
+  border-bottom: 6px solid var(--color-accent);
 }
 
 /* ---------- Buttons ----------
