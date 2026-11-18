@@ -131,6 +131,7 @@ main {
 
 /* ---------- Headings ---------- */
 h1, h2, h3 {
+  color: var(--color-heading);
   font-family: var(--font-heading);
   font-weight: 600;
   line-height: 1.15;
