@@ -200,14 +200,8 @@ a:hover {
 
 /* Secondary: outlined, for less important actions such as "Start over". */
 .button-secondary {
-  background: transparent;
-  color: var(--green-dark);
-  border-color: var(--green-dark);
-}
-
-.button-secondary:hover {
-  background: var(--green-pale);
-  border-color: var(--green-dark);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* A disabled button must look unavailable, not just stop responding. */
