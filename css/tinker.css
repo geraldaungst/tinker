@@ -62,6 +62,7 @@
   --color-accent: #2e7d4f;        /* secondary buttons, numbered badges */
   --color-accent-text: #ffffff;   /* text on that green */
   --color-counter: #ffd970;       /* unselected counters */
+  --color-focus: #2366b8;         /* keyboard focus ring */
   --color-highlight: #ffb800;     /* brand gold: hover, highlights and accents only */
   --color-outline: #002147;       /* outlines and offset shadows */
   --color-tint-blue: #eaf1fb;     /* game board panel */
@@ -70,6 +71,38 @@
   --color-divider: #c9d8ec;       /* thin lines between piles */
   --color-disabled-bg: #e3e8ef;   /* disabled button */
   --color-disabled-text: #5b6472; /* text on disabled button */
+
+  /* Shape, spacing, type, motion */
+  /* Radius */
+  --radius-control: 0.875rem;   /* buttons, nav items, the status box */
+  --radius-panel: 1.5rem;       /* tinted panels */
+  --radius-pill: 999px;
+
+  /* Spacing scale (steps of a quarter-rem, growing) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Touchable things: 3px outline and a hard (unblurred) offset shadow */
+  --outline-width: 3px;
+  --shadow-touch: 4px 4px 0 var(--color-outline);
+  --ring-selected: 0 0 0 4px var(--color-surface), 0 0 0 7px var(--color-outline);
+
+  /* Type sizes (headings stay as they are until the components step) */
+  --text-small: 1rem;      /* 16px: pile counts, fine print */
+  --text-body: 1.25rem;    /* 20px: rules, status text */
+  --text-label: 1.4rem;    /* ~22px: button labels */
+
+  /* Keyboard focus */
+  --focus-width: 3px;
+  --focus-offset: 3px;
+
+  /* Motion */
+  --motion-quick: 0.12s ease-out;
 
   --radius: 1rem;
   --font-heading: "Fraunces", Georgia, serif;
