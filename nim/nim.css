@@ -118,5 +118,25 @@ main {
   h1 {
     grid-column: 1 / -1;
   }
-
+  .jump-link {
+    position: absolute;
+  }
+  .jump-link:not(:focus) {
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .jump-link:focus {
+    z-index: 1;
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-action);
+    color: var(--color-action-text);
+    border: var(--outline-width) solid var(--color-outline);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-touch);
+    outline-offset: calc(var(--focus-offset) + 4px);
+  }
 }
