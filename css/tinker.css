@@ -221,18 +221,9 @@ a:hover {
 /* ---------- Panels ----------
    A white card with a green top edge, for results and status messages. */
 .panel {
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 6px solid var(--green);
-  border-radius: var(--radius);
-}
-
-.panel pre {
-  margin: 0;
-  font-family: inherit;
-  font-size: 1.0625rem;
-  white-space: pre-wrap;
+  padding: var(--space-5);
+  background: var(--color-tint-green);
+  border-radius: var(--radius-panel);
 }
 
 /* Respect people who ask their device to reduce motion; later games
