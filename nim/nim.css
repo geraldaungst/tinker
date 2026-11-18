@@ -8,13 +8,13 @@ main {
 /* Counter size will dynamically range from about 48-72px, comfortably larger than the
    44px minimum recommended for touch targets. */
 #board {
-  --counter-size: clamp(3rem, 2rem + 2.5vw, 4.5rem);
-  --pile-gap: clamp(var(--space-4), 0.5rem + 2vw, var(--space-7));
+  --counter-size: clamp(3rem, 1.5rem + 2.5vw, 4.5rem);
+  --pile-gap: clamp(var(--space-4), 0.5rem + 1.25vw, var(--space-7));
   background: var(--color-tint-blue);
   border-radius: var(--radius-panel);
   padding: var(--pile-gap);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--pile-gap);
   margin-block: var(--space-5);
 
@@ -114,9 +114,6 @@ main {
     grid-template-columns: minmax(0, 1fr) 24rem;
     column-gap: var(--space-6);
     align-items: start;
-  }
-  h1 {
-    grid-column: 1 / -1;
   }
   .jump-link {
     position: absolute;
