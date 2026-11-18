@@ -34,6 +34,11 @@
   box-shadow: var(--shadow-raised);
 }
 
+.pile-label {
+  flex: 0 0 4.5rem;
+  align-self: center;
+}
+
 .pile-label h3 { margin: 0; }
 
 .counter-cluster {
