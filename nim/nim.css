@@ -5,6 +5,10 @@ main {
   max-width: 120rem;
 }
 
+.turn-panel {
+  background: var(--color-tint-gold);
+}
+
 /* Counter size will dynamically range from about 48-72px, comfortably larger than the
    44px minimum recommended for touch targets. */
 #board {
@@ -30,6 +34,8 @@ main {
 #status {
   min-height: 1lh;
 }
+
+.panel:has(> #status:empty) { background: transparent; }
 
 /* Styles for each <div> container for a single pile */
 .pile {
