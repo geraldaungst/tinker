@@ -212,9 +212,11 @@ a:hover {
 
 /* A disabled button must look unavailable, not just stop responding. */
 .button:disabled {
-  background: var(--border);
-  border-color: var(--border);
-  color: #4a5a6e;
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  border-color: var(--color-disabled-text);
+  box-shadow: none;
+  transform: none;
   cursor: not-allowed;
 }
 
