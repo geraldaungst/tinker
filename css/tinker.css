@@ -59,11 +59,13 @@
   --color-heading: #002147;       /* headings, nav, outlines of touchable things */
   --color-action: #2366b8;        /* primary buttons, links */
   --color-action-text: #ffffff;   /* text on action blue */
+  --color-action-dark: #1a4f94;   /* link and button hover, pressed */
   --color-accent: #2e7d4f;        /* secondary buttons, numbered badges */
   --color-accent-text: #ffffff;   /* text on that green */
   --color-counter: #ffd970;       /* unselected counters */
   --color-focus: #2366b8;         /* keyboard focus ring */
   --color-highlight: #ffb800;     /* brand gold: hover, highlights and accents only */
+  --color-link: #1a7a3a;          /* text links in body copy */
   --color-outline: #002147;       /* outlines and offset shadows */
   --color-tint-blue: #eaf1fb;     /* game board panel */
   --color-tint-green: #e6f3e8;    /* rules and status panels */
@@ -145,8 +147,16 @@ h2 { font-size: clamp(1.75rem, 4.5vw, 2.25rem); }
 
 /* ---------- Links ---------- */
 a {
-  color: var(--green-dark);
+  color: var(--color-link);
+  text-underline-offset: 0.2em;
   font-weight: 700;
+}
+
+a:hover {
+  color: var(--color-heading);
+  background: var(--color-highlight);
+  box-shadow: 0 0 0 0.15em var(--color-highlight);
+  border-radius: 0.25em;
 }
 
 /* ---------- Keyboard focus ----------
