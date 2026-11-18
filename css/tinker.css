@@ -38,15 +38,8 @@
 
 /* ---------- Colors ----------
    Change a color here and every page follows.
-   The site's own green (#629967) is too light for text or for white text
-   on top of it (3.4:1), so it is used only for decoration. Anything
-   people have to read uses --green-dark. */
+ */
 :root {
-  --navy: #002147;          /* text; 15:1 on the background */
-  --surface: #ffffff;       /* cards and panels */
-  --green: #629967;         /* default green, used for selected buttons and decorations */
-
-  /* New palette (role names) */
   --color-page: #f8fafc;          /* page background */
   --color-surface: #ffffff;       /* white cards, the header */
   --color-text: #444449;          /* body text */
@@ -92,7 +85,6 @@
   /* Touchable things: 3px outline and a hard (unblurred) offset shadow */
   --outline-width: 3px;
   --shadow-touch: 4px 4px 0 var(--color-outline);
-  --ring-selected: 0 0 0 4px var(--color-surface), 0 0 0 7px var(--color-outline);
 
   /* Raised surfaces: areas that sit on a panel but are not touchable,
    such as the Nim pile mats. Deliberately softer than --shadow-touch,
@@ -112,7 +104,6 @@
   /* Motion */
   --motion-quick: 0.12s ease-out;
 
-  --radius: 1rem;
   --font-heading: "Fraunces", Georgia, serif;
   --font-body: "Andika", "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
