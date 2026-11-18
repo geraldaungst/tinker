@@ -174,21 +174,28 @@ a:hover {
   display: inline-block;
   min-height: 3rem;
   padding: 0.7rem 1.6rem;
-  background: var(--gold);
-  color: var(--navy);
-  border: 2px solid var(--gold);
-  border-radius: 999px;
-  font-family: var(--font-body);
-  font-size: 1.0625rem;
+  background: var(--color-action);
+  color: var(--color-action-text);
+  border: var(--outline-width) solid var(--color-outline);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-touch);
+  font-family: inherit;
+  font-size: var(--text-label);
   font-weight: 700;
   text-align: center;
   text-decoration: none;
+  transition: background var(--motion-quick), color var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
   cursor: pointer;
 }
 
 .button:hover {
-  background: var(--gold-dark);
-  border-color: var(--gold-dark);
+  background: var(--color-highlight);
+  color: var(--color-heading);
+}
+
+.button:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--color-outline);
 }
 
 /* Secondary: outlined, for less important actions such as "Start over". */
