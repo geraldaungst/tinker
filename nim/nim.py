@@ -43,6 +43,10 @@ def say(message: str, box) -> None:
     box.textContent = message
 
 
+def pluralize(number: int, word: str) -> str:
+    return f"{word}{'' if number == 1 else 's'}"
+
+
 def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
     """Display the game board on screen. The return contains a list of the pile elements and a list of button
     elements grouped by pile.
@@ -56,12 +60,22 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
         this_pile = document.createElement("div")
         this_pile.classList.add("pile")
         this_pile.setAttribute("role", "group")
-        this_pile.setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} counter"
-                                             f"{'' if len(pile) == 1 else 's'}.")
+        this_pile.setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} "
+                                             f"{pluralize(len(pile), 'counter')}.")
         piles_to_return.append(this_pile)
-        buttons_in_pile = []
+
+        # Add pile header
+        pile_header_group = document.createElement("div")
+        pile_header_group.classList.add("pile-label")
+        pile_header = document.createElement("h3")
+        pile_header.textContent = f"Pile {pile_index + 1}"
+        pile_header_group.appendChild(pile_header)
+        this_pile.appendChild(pile_header_group)
 
         # Cycle through each counter inside the current div to set its button attributes
+        button_group = document.createElement("div")
+        button_group.classList.add("counter-cluster")
+        buttons_in_pile = []
         for counter_index in range(len(pile)):
             this_counter = document.createElement("button")
             buttons_in_pile.append(this_counter)
@@ -70,7 +84,8 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
             this_counter.setAttribute("aria-pressed", "false")
             this_counter.setAttribute("data-pile", str(pile_index))
             this_counter.setAttribute("data-counter", str(counter_index))
-            this_pile.appendChild(this_counter)
+            button_group.appendChild(this_counter)
+        this_pile.appendChild(button_group)
 
         # Add the current group of buttons to both the button list and the browser page
         buttons_to_return.append(buttons_in_pile)
@@ -114,8 +129,7 @@ def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: lis
     for pile_index in range(len(board_state)):
         remaining = len(board_state[pile_index]) - board_state[pile_index].count(board.TAKEN)
         pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
-                                                         f"{remaining} counter"
-                                                         f"{'' if remaining == 1 else 's'} remaining.")
+                                                         f"{remaining} {pluralize(remaining, 'counter')} remaining.")
         for counter_index, counter in enumerate(board_state[pile_index]):
             # Set the correct button display based on button state
             aria_pressed_value = "true" if counter == board.SELECTED else "false"
@@ -181,7 +195,7 @@ def take_button_clicked() -> None:
         else:
             raise ValueError("Gameboard with no selected counters passed check_legal_submission. "
                              "This should not be possible.")
-        announce_msg = (f"{game.whose_turn()} took {counters_taken} counter{'' if counters_taken == 1 else 's'}"
+        announce_msg = (f"{game.whose_turn()} took {counters_taken} {pluralize(counters_taken, 'counter')}"
                         f"{announce_piles}.")
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]

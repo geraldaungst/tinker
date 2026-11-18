@@ -1,5 +1,5 @@
-/* Styles for the Nim game only. Colors, fonts, and buttons come from the
-   shared /css/tinker.css; this file adds just the counters. */
+/* Styles for the Nim game only. Base colors, fonts, and buttons come from the
+   shared /css/tinker.css. */
 
 /* Counter size will dynamically range from about 48-72px, comfortably larger than the
    44px minimum recommended for touch targets. */
@@ -27,11 +27,20 @@
   padding: var(--space-4);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-4);
   background: var(--color-surface);
   border-radius: var(--radius-control);
   border: var(--border-raised);
   box-shadow: var(--shadow-raised);
+}
+
+.pile-label h3 { margin: 0; }
+
+.counter-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex: 1 1 calc(4 * var(--counter-size) + 3 * var(--space-2));
 }
 
 .counter {
@@ -43,7 +52,7 @@
   border-radius: 50%;
   box-shadow: var(--shadow-touch);
   cursor: pointer;
-  transition: background var(--motion-quick), color var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
+  transition: background var(--motion-quick), border-width var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
 }
 
 .counter:focus-visible {
