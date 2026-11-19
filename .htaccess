@@ -4,3 +4,15 @@
 # change here (Site Tools > Speed > Caching).
 AddType application/javascript .mjs
 AddType application/wasm .wasm
+
+# Ask the server before reusing a saved copy of a page or a .py file.
+# An unchanged file gets a short "not modified" reply, so this costs
+# almost nothing. Without it, browsers guess how long to keep these
+# files, and returning visitors can see an old page. The CSS is handled
+# differently: its URLs carry ?v=N, and N is bumped in every HTML file
+# whenever any versioned file changes.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|py)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
