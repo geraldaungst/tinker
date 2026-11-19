@@ -33,6 +33,7 @@ class PageElements:
         self.rules_goal = _get_element("rules-goal")
         self.rules_intro = _get_element("rules-intro")
         self.rules_list = _get_element("rules-list")
+        self.rules_details = _get_element("rules-details")
         self.announcements = _get_element("accessibility-announcements")
         # board_piles and board_buttons will hold the relevant page elements once they are created by display_board
         self.board_piles: list = []
@@ -238,6 +239,12 @@ def new_game_button_clicked() -> None:
     # Put focus on first counter. A game must always have at least one pile with one counter
     # Any malformed board that has an empty first pile or no pile at all will get caught before arriving here
     page.board_buttons[0][0].focus()
+
+
+@when("click", "#read-rules")
+def read_rules_button_clicked() -> None:
+    # Clicking the "read rules" jump link also opens the rules details which are normally hidden
+    page.rules_details.open = True
 
 
 # Build the board
