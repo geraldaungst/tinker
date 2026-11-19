@@ -20,23 +20,25 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_TOO_MANY: "Too many counters selected.",
     REFUSAL_WRONG_PILE: "All counters must be selected from the same pile.",
     REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
-    REFUSAL_DISALLOWED: "Wrong number of counters. Check the rules section for how many counters you may take."
+    REFUSAL_DISALLOWED: 'Wrong number of counters. Open "How to play" to see how many counters you may take.'
 }
 
 # RULES INTRODUCTION TEXT
-RULES_INTRO_TEXT: str = ('Nim is a two-player strategy game. On your turn, you will select counters in a pile by '
-                         'clicking on them according to the rules listed here. Each group of counters is a '
-                         'pile. Click or tap the "Take counters" button to take them off the board. You may not skip '
-                         'your turn.')
+RULES_INTRO_TEXT: str = ('On your turn, select counters by clicking on them. Each group of counters is a pile. '
+                         'Click or tap the "Take counters" button to take them off the board. '
+                         'You may not skip your turn.')
 
 
-def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> list[str]:
+def generate_goal_text(misere: bool) -> str:
+    if misere:
+        return "To win: Make the other player take the last counter."
+    return "To win: Take the last counter."
+
+
+def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None) -> list[str]:
     if allowed_takes == set():
         raise ValueError("The take rule cannot be empty")
-    pile_count: int = len(start_piles)
-    rules_list: list[str] = [f"This game has {pile_count} {'pile' if pile_count == 1 else 'piles'}."]
-    if pile_count > 1:
-        rules_list.append("You may only take counters from one pile.")
+    rules_list: list[str] = []
     if allowed_takes is None:
         rules_list.append("You must take 1 or more counters from a pile, including the whole pile.")
     else:
@@ -50,7 +52,10 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None, 
         rules_list.append(f"You must take {takes_numbers} "
                           f"{'counter' if allowed_takes == {1} else 'counters'} "
                           f"on your turn.")
-    rules_list.append(f"Whoever takes the last counter off the board {'loses' if misere else 'wins'}.")
+    pile_count: int = len(start_piles)
+    rules_list.append(f"This game has {pile_count} {'pile' if pile_count == 1 else 'piles'}.")
+    if pile_count > 1:
+        rules_list.append("You may only take counters from one pile.")
     return rules_list
 
 

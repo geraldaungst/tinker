@@ -30,6 +30,7 @@ class PageElements:
         self.board_display = _get_element("board")
         self.take_button = _get_element("take")
         self.new_game_button = _get_element("new-game")
+        self.rules_goal = _get_element("rules-goal")
         self.rules_intro = _get_element("rules-intro")
         self.rules_list = _get_element("rules-list")
         self.announcements = _get_element("accessibility-announcements")
@@ -105,7 +106,9 @@ def game_setup() -> None:
     say("", page.status)   # Clears the page status panel
 
     # Display the rules for the players
-    display_rules(rules.RULES_INTRO_TEXT, rules.generate_rules_list(game.start_piles, game.allowed_takes, game.misere))
+    display_rules(rules.generate_goal_text(game.misere),
+                  rules.RULES_INTRO_TEXT,
+                  rules.generate_rules_list(game.start_piles, game.allowed_takes))
 
     # Initiate player tracking
     say(f"{game.whose_turn()} takes the first turn.", page.turns)
@@ -148,7 +151,8 @@ def read_click_position(element) -> tuple[int, int] | None:
     return int(pile), int(counter)
 
 
-def display_rules(rules_intro_text: str, rules_list_text: list[str]) -> None:
+def display_rules(rules_goal_text: str, rules_intro_text: str, rules_list_text: list[str]) -> None:
+    say(rules_goal_text, page.rules_goal)
     say(rules_intro_text, page.rules_intro)
     page.rules_list.replaceChildren()  # Clear any existing list
     # Build the new list
