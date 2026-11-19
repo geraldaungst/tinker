@@ -1,4 +1,4 @@
-THIRD-PARTY NOTICES FOR /vendor/
+﻿THIRD-PARTY NOTICES FOR /vendor/
 ==============================================================================
 
 The files in vendor/ are unmodified copies of third-party software, served
