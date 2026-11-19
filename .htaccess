@@ -5,9 +5,6 @@
 AddType application/javascript .mjs
 AddType application/wasm .wasm
 
-# Tell browsers .txt files are UTF-8 (the license notices contain ©).
-AddCharset UTF-8 .txt
-
 # Ask the server before reusing a saved copy of a page or a .py file.
 # An unchanged file gets a short "not modified" reply, so this costs
 # almost nothing. Without it, browsers guess how long to keep these
