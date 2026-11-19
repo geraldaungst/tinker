@@ -240,11 +240,19 @@ def new_game_button_clicked() -> None:
     # Any malformed board that has an empty first pile or no pile at all will get caught before arriving here
     page.board_buttons[0][0].focus()
 
-
+# Clicking the "read rules" jump link also opens the rules details which are normally hidden
+# Both listeners below are also needed so screen readers announce when the How to play section opens via jump link
 @when("click", "#read-rules")
-def read_rules_button_clicked() -> None:
-    # Clicking the "read rules" jump link also opens the rules details which are normally hidden
+def read_rules_link_clicked() -> None:
+    if not page.rules_details.open:
+        say("How to play is now open.", page.announcements)
     page.rules_details.open = True
+
+
+@when("toggle", "#rules-details")
+def how_to_play_link_clicked() -> None:
+    if not page.rules_details.open:
+        say("", page.announcements)
 
 
 # Build the board
