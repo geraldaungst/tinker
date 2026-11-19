@@ -11,6 +11,8 @@ See the Tinker Project Brief for decisions and constraints.
 - `fonts/` — self-hosted Fraunces and Instrument Sans, with their licenses
 - `vendor/pyscript/`, `vendor/micropython/` — PyScript and MicroPython,
   hosted here instead of a CDN. Don't edit; replace as a set when upgrading.
+- `vendor/THIRD-PARTY-NOTICES.txt` — copyright notices and licenses for
+  everything in `vendor/`. Recheck it whenever either folder is replaced.
 - `pyscript-test/` — minimal MicroPython page used to test hosting
 - `.htaccess` — declares the `.mjs` and `.wasm` types. Required on SiteGround.
 
