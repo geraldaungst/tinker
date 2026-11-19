@@ -162,17 +162,23 @@ h1 { font-size: clamp(2.5rem, 1rem + 4vw, 3.25rem); }
 h2 { font-size: clamp(1.75rem, 0.75rem + 2.67vw, 2.25rem); }
 
 /* ---------- Links ---------- */
-a {
+a, summary {
   color: var(--color-link);
   text-underline-offset: 0.2em;
   font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
-a:not(.button):hover {
+a:not(.button):hover, summary:hover {
   color: var(--color-heading);
   background: var(--color-highlight);
   box-shadow: 0 0 0 0.15em var(--color-highlight);
   border-radius: 0.25em;
+}
+
+summary {
+  padding-block: var(--space-2);
 }
 
 /* ---------- Keyboard focus ----------
