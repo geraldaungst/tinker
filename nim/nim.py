@@ -35,6 +35,7 @@ class PageElements:
         self.rules_list = _get_element("rules-list")
         self.rules_details = _get_element("rules-details")
         self.announcements = _get_element("accessibility-announcements")
+        self.refusal_popup = _get_element("refusal-popup")
         # board_piles and board_buttons will hold the relevant page elements once they are created by display_board
         self.board_piles: list = []
         self.board_buttons: list[list] = []
@@ -43,6 +44,20 @@ class PageElements:
 def say(message: str, box) -> None:
     """Show a message in the status box."""
     box.textContent = message
+
+
+def show_refusal(message: str) -> None:
+    """Adds a refusal message to the page status so a screen reader will announce it and to a popup so it is
+    immediately visible to a user no matter their screen size."""
+    say(message, page.status)
+    say(message, page.refusal_popup)
+    if not page.refusal_popup.matches(":popover-open"):
+        page.refusal_popup.showPopover()
+
+
+def hide_refusal() -> None:
+    if page.refusal_popup.matches(":popover-open"):
+        page.refusal_popup.hidePopover()
 
 
 def pluralize(number: int, word: str) -> str:
@@ -170,6 +185,7 @@ def counter_button_clicked(event) -> None:
         # The click was not on a counter
         return
     # Otherwise, change the counter state
+    hide_refusal()
     pile_index, counter_index = click_position
     if game.gameboard[pile_index][counter_index] == board.SELECTED:
         game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, board.ON_BOARD)
@@ -180,12 +196,13 @@ def counter_button_clicked(event) -> None:
             game.gameboard = board.change_state(game.gameboard, pile_index, counter_index, board.SELECTED)
             say("", page.status)
         else:
-            say(rules.REFUSAL_MESSAGE[refusal], page.status)
+            show_refusal(rules.REFUSAL_MESSAGE[refusal])
     sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
 
 
 @when("click", "#take")
 def take_button_clicked() -> None:
+    hide_refusal()
     refusal = rules.check_legal_submission(game.gameboard, game.allowed_takes)
     if refusal is None:
         # Refusal check guarantees there is at least one selection in the gameboard
@@ -222,7 +239,7 @@ def take_button_clicked() -> None:
         say(status_msg, page.status)
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
     else:
-        say(rules.REFUSAL_MESSAGE[refusal], page.status)
+        show_refusal(rules.REFUSAL_MESSAGE[refusal])
 
 
 @when("click", "#new-game")
@@ -253,6 +270,12 @@ def read_rules_link_clicked() -> None:
 def how_to_play_link_clicked() -> None:
     if not page.rules_details.open:
         say("", page.announcements)
+
+
+# Closes the refusal popup when clicking directly on it.
+@when("click", "#refusal-popup")
+def refusal_popup_clicked() -> None:
+    hide_refusal()
 
 
 # Build the board
