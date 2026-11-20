@@ -1,0 +1,54 @@
+# deploy-filter.txt: which committed files tools/deploy.py sends to the
+# web server, and which stay on the computer.
+#
+# About this file: it was generated entirely by Claude (Claude Opus 5.5,
+# an AI model made by Anthropic) in November 2026. Gerald Aungst decided
+# which files belong on the website and which stay private; he did not
+# write the rules.
+#
+# HOW TO READ IT
+# These are rsync "filter rules". For every file and folder it is about to
+# send, rsync reads the rules from the top and stops at the FIRST rule
+# that matches. So order matters: a specific exception has to come before
+# the general rule it is an exception to (see .htaccess below).
+#   "+ pattern"  send what matches
+#   "- pattern"  keep what matches local
+#   "*"          matches any run of characters within a name
+#   "/README.md" a leading slash matches only at the site's top folder
+#   "notes/"     a trailing slash matches folders only
+#   ".htaccess"  no leading slash: matches that name in any folder
+# Lines starting with # are comments, and blank lines are ignored.
+#
+# WHY A LIST LIKE THIS MATTERS
+# A web server publishes whatever is in its folder. A file that was only
+# meant for the author (notes, tests, the .git folder with the project's
+# whole history) becomes readable by anyone who guesses its address. The
+# deploy script already sends only committed files; these rules keep the
+# committed files that are not part of the website off the server too.
+#
+# Anything excluded here is also left alone ON the server: the deploy
+# never deletes server files, and rsync never touches an excluded path.
+
+# .htaccess is the one dotfile the site needs: it gives the server rules,
+# such as how long browsers may keep each kind of file. This exception
+# comes first so the next rule doesn't catch it.
++ .htaccess
+
+# Every other dotfile and dot-folder stays local. Names starting with a
+# dot are tool settings (.gitignore, a future .github/ folder), not parts
+# of the website. On the server, this rule also protects .well-known/,
+# which Let's Encrypt uses to renew the site's HTTPS certificate.
+- .*
+
+# Committed to git, but not part of the website: project documents,
+# Node.js package lists, the game's tests, working notes, and these tools.
+- /README.md
+- /package.json
+- /package-lock.json
+- /nim/nim_test.py
+- /notes/
+- /tools/
+
+# Already on the server from an early hosting test, and left alone there:
+# neither uploaded again nor deleted.
+- /pyscript-test/
