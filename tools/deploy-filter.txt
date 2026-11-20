@@ -40,9 +40,10 @@
 # which Let's Encrypt uses to renew the site's HTTPS certificate.
 - .*
 
-# Committed to git, but not part of the website: project documents,
-# Node.js package lists, the game's tests, working notes, and these tools.
+# Committed to git, but not part of the website: project documents (README.md
+# and docs/), Node.js package lists, the game's tests, working notes, and these tools.
 - /README.md
+- /docs/
 - /package.json
 - /package-lock.json
 - /nim/nim_test.py

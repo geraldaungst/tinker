@@ -11,6 +11,8 @@ Project Brief for decisions and constraints.
 - `css/tinker.css` — the one shared stylesheet: design tokens (colors, type,
   spacing, shadows) and shared components (buttons, links, panels, header,
   footer). Colors are defined only as custom properties on `:root`.
+- `docs/` — write-ups for outside readers on how the site was planned and built.
+  Not uploaded.
 - `fonts/` — self-hosted fonts with their licenses. In use: Andika (body
   text) and Fraunces (headings, trimmed variable file). Not used yet, kept
   for planned sections: Fraunces 600 and Instrument Sans.
