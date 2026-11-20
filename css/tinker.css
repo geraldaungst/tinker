@@ -48,6 +48,7 @@
    Change a color here and every page follows.
  */
 :root {
+  color-scheme: light dark;   /* browser-drawn parts such as scrollbars follow device light/dark setting */
   --color-page: #f8fafc;                /* page background */
   --color-surface: #ffffff;             /* white cards */
   --color-text: #444449;                /* body text */
