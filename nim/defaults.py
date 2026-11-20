@@ -4,6 +4,9 @@ defaults.py
 
 Description:  Config file containing default starting values for Nim game. All of these will eventually be
 controlled with an interface on the web page.
+
+About this file: written by Gerald Aungst and reviewed by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
 

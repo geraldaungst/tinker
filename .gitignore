@@ -1,3 +1,6 @@
+# About this file: started by Claude (an AI model made by Anthropic);
+# Gerald Aungst added lines as the project grew.
+# See "Who wrote the code" in README.md.
 .DS_Store
 __pycache__/
 *.pyc

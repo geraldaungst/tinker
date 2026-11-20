@@ -3,6 +3,9 @@
 gamedata.py
 
 Description: Contains the GameData class definition
+
+About this file: written by Gerald Aungst and reviewed by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
 

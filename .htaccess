@@ -1,3 +1,6 @@
+# About this file: drafted by Claude (an AI model made by Anthropic)
+# in discussion with Gerald Aungst. See "Who wrote the code" in README.md.
+
 # Required: SiteGround sends .mjs and .wasm files with no type, and
 # browsers refuse to run them without one. The Python runtime (MicroPython
 # via PyScript) depends on both lines. Flush SiteGround's cache after any
@@ -9,8 +12,9 @@ AddType application/wasm .wasm
 # An unchanged file gets a short "not modified" reply, so this costs
 # almost nothing. Without it, browsers guess how long to keep these
 # files, and returning visitors can see an old page. The CSS is handled
-# differently: its URLs carry ?v=N, and N is bumped in every HTML file
-# whenever any versioned file changes.
+# differently: its URLs carry a version string (?v=1.1), changed in every
+# HTML file when an old cached copy would break or visibly misbehave (see
+# README.md, "Versions and caching").
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|py)$">
     Header set Cache-Control "no-cache"

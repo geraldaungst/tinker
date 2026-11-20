@@ -29,7 +29,43 @@ Project Brief for decisions and constraints.
 - `pyscript-test/` — minimal MicroPython page used to test hosting
 - `.htaccess` — declares the `.mjs` and `.wasm` types (required on
   SiteGround) and sends `Cache-Control: no-cache` for `.html` and `.py`.
+- `tools/` — `deploy.py`, which puts the site on the server, and
+  `deploy-filter.txt`, which lists the committed files that stay local.
+  Not uploaded.
 - `favicon.ico`, `apple-touch-icon.png` — site icons
+
+## Who wrote the code
+
+This site is also Gerald Aungst's project for learning Python and web
+programming, so each file starts with a short note on how it came
+about, beginning "About this file". Claude is an AI model made by
+Anthropic. The notes use these labels:
+
+- **Written by Gerald:** Gerald wrote it; Claude may have reviewed it
+  and pointed out problems, which Gerald fixed.
+- **Written by Gerald, coached by Claude:** Claude explained what to
+  write, step by step, and Gerald wrote the code.
+- **Started by Claude, reworked by Gerald:** Claude wrote the first
+  version and Gerald has since rewritten much of it.
+- **Drafted by Claude in discussion with Gerald:** they worked out the
+  details together and Claude wrote the code.
+- **Written entirely by Claude:** Gerald handed the whole task to
+  Claude, then checked and tested the result.
+
+Where a file mixes these, its note gives the best overall description.
+In the usual open-source terms, "written entirely by Claude" is
+AI-generated and the other labels are AI-assisted. Dark mode, this
+README and the deploy tools were made with Claude Opus 5.5, the rest
+with Claude Sonnet 5.5.
+
+Files with no note: `vendor/` (other people's software, with its
+licenses in `vendor/THIRD-PARTY-NOTICES.txt`, which Claude compiled),
+`fonts/` (third-party fonts with their licenses), the icon files (the
+Quisitivity logo by a hired designer, converted by ChatGPT), and
+`package.json` and `package-lock.json` (made by npm; JSON can't hold
+comments).
+
+This README was written entirely by Claude and reviewed by Gerald.
 
 ## Run locally
 
@@ -73,15 +109,28 @@ Python files with a version string, for example `tinker.css?v=1`.
 
 ## Deploy
 
-1. Work on a branch. Merge into `main` only after testing; `main` is what
-   is on the live site.
-2. Upload the changed files to `/tinker.quisitivity.com/public_html` on
-   SiteGround (File Manager for now). Keep `.htaccess` on the server; the
-   Python tools stop working without it.
-3. Never upload: `notes/`, `node_modules/`, `.git/`, `.gitignore`,
-   `.idea/`, `PyCharmHome/`, `package.json`, `package-lock.json`,
-   `README.md`, `nim/nim_test.py`, `__pycache__/`, `.DS_Store`, or any
-   local test scripts.
-4. Flush the cache: Site Tools > Speed > Caching > Flush Cache.
-5. Load the changed pages in a private window and check the headers with
-   `curl -sI` if `.htaccess` changed.
+1. Work on a branch, started before the first edit. Merge into `main`
+   only after testing; `main` is what is on the live site.
+2. On `main`, from the repository's top folder, run a dry run. It lists
+   what would change on the server and changes nothing:
+
+       python3 tools/deploy.py
+
+3. Deploy. The script lists the changes again, asks before sending
+   anything, then prints the remaining steps (flush SiteGround's cache,
+   check in a private window, push `main`):
+
+       python3 tools/deploy.py --live
+
+The script sends only committed files (an export of the last commit
+made with `git archive`), so `.git/`, `notes/` and untracked files never
+reach the server. The committed files listed in
+`tools/deploy-filter.txt` stay local too. It compares files by
+checksum, sends pages and `.htaccess` in a second pass so a stylesheet
+with a new `?v=` is on the server before any page asks for it, and
+never deletes anything on the server.
+
+It needs Homebrew's rsync (`brew install rsync`; the one that comes
+with macOS has a checksum bug) and an SSH host alias `tinker-sg` in
+`~/.ssh/config`. The server's address and login live only there, never
+in this repository.

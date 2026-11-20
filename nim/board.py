@@ -3,6 +3,9 @@
 board.py
 
 Description: Board-related functions
+
+About this file: written by Gerald Aungst and reviewed by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 # Global constants used for counters
 ON_BOARD: str = "on_board"

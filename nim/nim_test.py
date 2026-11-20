@@ -1,6 +1,10 @@
 """Nim: the game's Python.
 
 This file is for testing game logic in the console without the web interface.
+
+About this file: written by Gerald Aungst and reviewed by Claude (an AI
+model made by Anthropic). Claude wrote some of the later tests at
+Gerald's request. See "Who wrote the code" in README.md.
 """
 
 import board

@@ -3,6 +3,9 @@
 rules.py
 
 Description: Rules-related functions for the Nim game
+
+About this file: written by Gerald Aungst and reviewed by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
 from board import SELECTED, TAKEN, get_this_counter

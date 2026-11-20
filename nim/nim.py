@@ -1,6 +1,9 @@
 """Nim: the game's Python.
 
 Game engine for playing Nim in a browser
+
+About this file: written by Gerald Aungst and reviewed by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 # PyScript (the framework that runs MicroPython in the browser) provides these
 # two names. `document` is the web page itself; `when` connects a Python function

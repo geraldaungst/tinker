@@ -7,6 +7,11 @@
    Colors are softer and brighter, Andika replaces Instrument Sans for improved readability for young users.
    The feel is friendlier than the main site: smaller headings, rounder corners, bigger tap targets. */
 
+/* About this file: mostly drafted by Claude (an AI model made by
+   Anthropic) in discussion with Gerald Aungst, starting from a first
+   version Claude wrote on its own. Gerald wrote some parts with
+   Claude's coaching. See "Who wrote the code" in README.md. */
+
 /* ---------- Fonts ----------
    Hosted on this site (see /fonts/), so visitors never contact Google.
    font-display: swap shows text in a system font right away, then
