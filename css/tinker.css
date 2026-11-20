@@ -48,31 +48,32 @@
    Change a color here and every page follows.
  */
 :root {
-  --color-page: #f8fafc;          /* page background */
-  --color-surface: #ffffff;       /* white cards */
-  --color-text: #444449;          /* body text */
-  --color-heading: #002147;       /* headings, nav, outlines of touchable things */
-  --color-action: #2366b8;        /* primary buttons, links */
-  --color-action-text: #ffffff;   /* text on action blue */
-  --color-action-dark: #1a4f94;   /* link and button hover, pressed */
-  --color-accent: #2e7d4f;        /* secondary buttons, numbered badges */
-  --color-accent-dark: #25643f;   /* pressed secondary buttons */
-  --color-accent-text: #ffffff;   /* text on that green */
-  --color-alert: #c2410c;         /* border of the refusal pop-up, for things that need attention */
-  --color-header-bg: #002147;     /* site header and footer background */
-  --color-header-text: #ffffff;   /* wordmark header text */
-  --color-counter: #ffd970;       /* unselected counters */
-  --color-focus: #2366b8;         /* keyboard focus ring */
-  --color-focus-on-dark: #ffd970;  /* keyboard focus ring on a dark background */
-  --color-highlight: #ffb800;     /* brand gold: hover, highlights and accents only */
-  --color-link: #1a7a3a;          /* text links in body copy */
-  --color-outline: #002147;       /* outlines and offset shadows */
-  --color-tint-blue: #cfe1f7;     /* game board panel */
-  --color-tint-green: #e6f3e8;    /* rules and status panels */
-  --color-tint-gold: #fff3d1;     /* whose-turn message */
-  --color-divider: #b1c6e3;       /* thin lines between piles */
-  --color-disabled-bg: #e3e8ef;   /* disabled button */
-  --color-disabled-text: #5b6472; /* text on disabled button */
+  --color-page: #f8fafc;                /* page background */
+  --color-surface: #ffffff;             /* white cards */
+  --color-text: #444449;                /* body text */
+  --color-heading: #002147;             /* headings */
+  --color-action: #2366b8;              /* primary buttons, links */
+  --color-action-text: #ffffff;         /* text on action blue */
+  --color-action-dark: #1a4f94;         /* link and button hover, pressed */
+  --color-accent: #2e7d4f;              /* secondary buttons, numbered badges */
+  --color-accent-dark: #25643f;         /* pressed secondary buttons */
+  --color-accent-text: #ffffff;         /* text on that green */
+  --color-alert: #c2410c;               /* border of the refusal pop-up, for things that need attention */
+  --color-header-bg: #002147;           /* site header and footer background */
+  --color-header-text: #ffffff;         /* wordmark header text */
+  --color-counter: #ffd970;             /* unselected counters */
+  --color-focus: #2366b8;               /* keyboard focus ring */
+  --color-focus-on-dark: #ffd970;       /* keyboard focus ring on a dark background */
+  --color-highlight: #ffb800;           /* brand gold: hover, highlights and accents only */
+  --color-highlight-text: #002147;      /* text on gold highlight */
+  --color-link: #1a7a3a;                /* text links in body copy */
+  --color-outline: #002147;             /* outlines and offset shadows */
+  --color-tint-blue: #cfe1f7;           /* game board panel */
+  --color-tint-green: #e6f3e8;          /* rules and status panels */
+  --color-tint-gold: #fff3d1;           /* whose-turn message */
+  --color-divider: #b1c6e3;             /* thin lines between piles */
+  --color-disabled-bg: #e3e8ef;         /* disabled button */
+  --color-disabled-text: #5b6472;       /* text on disabled button */
   --color-text-on-dark-muted: #c9d8ec;  /* muted text for footer */
 
   /* Shape, spacing, type, motion */
@@ -172,7 +173,7 @@ a, summary {
 }
 
 a:not(.button):hover, summary:hover {
-  color: var(--color-heading);
+  color: var(--color-highlight-text);
   background: var(--color-highlight);
   box-shadow: 0 0 0 0.15em var(--color-highlight);
   border-radius: 0.25em;
@@ -299,7 +300,7 @@ summary {
 
 .button:hover {
   background: var(--color-highlight);
-  color: var(--color-heading);
+  color: var(--color-highlight-text);
 }
 
 .button:active {
