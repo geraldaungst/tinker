@@ -87,9 +87,9 @@ main {
   height: var(--counter-size);
   padding: 0;
   background: var(--color-counter);
-  border: var(--outline-width) solid var(--color-outline);
+  border: var(--outline-width) solid var(--color-counter-outline);
   border-radius: 50%;
-  box-shadow: var(--shadow-touch);
+  box-shadow: var(--shadow-counter);
   cursor: pointer;
   transition: background var(--motion-quick), border-width var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
 }
@@ -108,10 +108,13 @@ main {
 }
 
 /* Selected: green fill, a thicker ring, and pressed-in positioning
-   so the difference does not depend on telling colors apart. */
+   so the difference does not depend on telling colors apart.
+   In dark mode, the ring also turns light so the selected
+   counter stands out from the mat. */
 .counter[aria-pressed="true"] {
   background: var(--color-accent);
   border-width: calc(var(--outline-width) * 2);
+  border-color: var(--color-outline);
   transform: translate(4px, 4px);
   box-shadow: 0 0 0 var(--color-outline);
 }

@@ -64,6 +64,7 @@
   --color-header-text: #ffffff;         /* wordmark header text */
   --color-counter: #ffd970;             /* unselected counters */
   --color-counter-hover: #76af77;       /* counter under mouse pointer */
+  --color-counter-outline: #002147;     /* ring and hard shadow of unselected counters */
   --color-focus: #2366b8;               /* keyboard focus ring */
   --color-focus-on-dark: #ffd970;       /* keyboard focus ring on a dark background */
   --color-highlight: #ffb800;           /* brand gold: hover, highlights and accents only */
@@ -99,6 +100,7 @@
   /* Touchable things: 3px outline and a hard (unblurred) offset shadow */
   --outline-width: 3px;
   --shadow-touch: 4px 4px 0 var(--color-outline);
+  --shadow-counter: 4px 4px 0 var(--color-counter-outline);   /* counters keep a dark shadow in dark mode */
 
   /* Raised surfaces: areas that sit on a panel but are not touchable,
    such as the Nim pile mats. Deliberately softer than --shadow-touch,
@@ -121,6 +123,42 @@
 
   --font-heading: "Fraunces", Georgia, serif;
   --font-body: "Andika", "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- Dark mode ----------
+   Used when the device or browser is set to dark. Same token names, dark
+   values; every rule above picks them up. Contrast for every pair is in
+   notes/dark-mode (contrast.py). Unchanged in dark, on purpose:
+   --color-action, --color-action-dark, --color-accent, --color-accent-dark,
+   --color-header-bg, --color-highlight-text, --color-counter-hover. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #101b2c;                /* deep navy page */
+    --color-surface: #304d78;             /* pile mats, pop-up */
+    --color-text: #d2d9e2;                /* body text */
+    --color-heading: #c8d7e9;             /* headings */
+    --color-action-text: #f5f5f5;         /* text on action blue */
+    --color-accent-text: #f5f5f5;         /* text on that green */
+    --color-alert: #e88f6b;               /* pop-up border */
+    --color-header-text: #f5f5f5;         /* wordmark */
+    --color-counter: #f0d07a;             /* unselected counters, softened */
+    --color-counter-outline: #08101c;     /* counters keep a dark ring and shadow */
+    --color-focus: #87abdd;               /* focus ring on the dark page */
+    --color-focus-on-dark: #f0d07a;       /* focus ring in header and footer */
+    --color-highlight: #edb13b;           /* gold hover and page title, softened */
+    --color-link: #81c796;                /* text links */
+    --color-outline: #d2d9e2;             /* outlines, button shadows and the selected-counter ring go light */
+    --color-tint-blue: #213a5c;           /* game board panel */
+    --color-tint-green: #1a3229;          /* rules and status panels */
+    --color-tint-gold: #3b3118;           /* whose-turn message */
+    --color-divider: #4f6f9c;             /* mat borders */
+    --color-disabled-bg: #253246;         /* disabled button */
+    --color-disabled-text: #9aa6b8;       /* text and border of disabled button */
+    --color-text-on-dark-muted: #c1cedf;  /* footer text, breadcrumb separator */
+
+    /* Shadows barely show on dark; a black shadow keeps a little depth. */
+    --shadow-raised: 0 4px 10px rgba(0, 0, 0, 0.45);
+  }
 }
 
 * {
