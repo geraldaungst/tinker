@@ -62,6 +62,7 @@
   --color-header-bg: #002147;           /* site header and footer background */
   --color-header-text: #ffffff;         /* wordmark header text */
   --color-counter: #ffd970;             /* unselected counters */
+  --color-counter-hover: #76af77;       /* counter under mouse pointer */
   --color-focus: #2366b8;               /* keyboard focus ring */
   --color-focus-on-dark: #ffd970;       /* keyboard focus ring on a dark background */
   --color-highlight: #ffb800;           /* brand gold: hover, highlights and accents only */

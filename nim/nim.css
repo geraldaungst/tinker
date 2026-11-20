@@ -103,7 +103,7 @@ main {
 /* Applies a hover color on counters so it's clear they're clickable */
 @media (hover: hover) {
   .counter:hover {
-    background: color-mix(in srgb, var(--color-accent) 50%, var(--color-counter));
+    background: var(--color-counter-hover);
   }
 }
 
