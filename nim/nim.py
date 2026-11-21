@@ -2,8 +2,8 @@
 
 Game engine for playing Nim in a browser
 
-About this file: written by Gerald Aungst and reviewed by Claude (an AI
-model made by Anthropic). See "Who wrote the code" in README.md.
+About this file: written by Gerald Aungst, coached by Claude (an AI model made by Anthropic). It grew from a short
+starter file Claude wrote; a few of its lines remain. See "Who wrote the code" in README.md.
 """
 # PyScript (the framework that runs MicroPython in the browser) provides these
 # two names. `document` is the web page itself; `when` connects a Python function
