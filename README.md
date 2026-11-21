@@ -70,6 +70,13 @@ comments).
 
 This README was written entirely by Claude and reviewed by Gerald.
 
+## Feedback
+
+Bug reports are welcome as GitHub issues, especially problems on school
+hardware or with a screen reader. Gerald answers when he can. This
+repository is a model to learn from and adapt, not a supported product,
+so feature requests and help setting up copies elsewhere are out of scope.
+
 ## License
 
 - Code: the MIT License, in `LICENSE`. It covers everything in this
