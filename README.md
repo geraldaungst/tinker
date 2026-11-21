@@ -2,8 +2,8 @@
 
 Source for https://tinker.quisitivity.com/ — interactive tools for teachers,
 families, and students. Static files only; everything runs in the browser.
-No accounts, cookies, analytics, or stored student data. See the Tinker
-Project Brief for decisions and constraints.
+No accounts, cookies, analytics, or stored student data. How the site was
+planned and built is in `docs/`.
 
 ## Layout
 
@@ -100,9 +100,10 @@ Then open http://localhost:8000/
     python3 nim/nim_test.py
 
 This covers `board.py`, `rules.py` and `gamedata.py` under regular Python.
-The browser runs MicroPython, which lacks parts of the standard library, so
-also run the tests under the vendored MicroPython after changing those
-modules or upgrading `vendor/`, and play the game in a browser.
+The browser runs MicroPython, a smaller Python that lacks parts of the
+standard library, so code that passes these tests can still fail on the
+page. After changing those modules, play the game in a browser with the
+developer console open and check it for errors.
 
 ## Versions and caching
 

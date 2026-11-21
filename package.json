@@ -1,23 +1,17 @@
 {
   "name": "tinker",
   "version": "1.0.0",
-  "description": "Source for https://tinker.quisitivity.com/ — interactive tools for teachers, families, and students. Static files only; everything runs in the browser. See the Tinker Project Brief for decisions and constraints.",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "description": "Source for https://tinker.quisitivity.com/ — interactive tools for teachers, families, and students. Static files only; everything runs in the browser.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/geraldaungst/tinker.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "author": "Gerald Aungst",
+  "license": "MIT",
+  "homepage": "https://github.com/geraldaungst/tinker#readme",
   "bugs": {
     "url": "https://github.com/geraldaungst/tinker/issues"
   },
-  "homepage": "https://github.com/geraldaungst/tinker#readme",
   "private": true,
   "dependencies": {
     "@micropython/micropython-webassembly-pyscript": "1.29.0-6",
