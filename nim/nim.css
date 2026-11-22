@@ -66,6 +66,14 @@ main {
   margin-top: 0;
 }
 
+#forfeit-dialog form {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-5)
+}
+
 /* Styles for each <div> container for a single pile. Short piles sit vertically centered below the
    label in taller mats. This comes from the default align-content, which stretches both flex lines equally;
    adding align-content would change it. */
