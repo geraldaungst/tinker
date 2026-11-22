@@ -10,6 +10,7 @@ starter file Claude wrote; a few of its lines remain. See "Who wrote the code" i
 # to something happening on the page, like a tap.
 # noinspection unresolved-references
 from pyscript import document, when
+import asyncio
 
 import board
 import defaults
@@ -39,7 +40,7 @@ class PageElements:
         self.rules_details = _get_element("rules-details")
         self.announcements = _get_element("accessibility-announcements")
         self.refusal_popup = _get_element("refusal-popup")
-        self.forfeit = _get_element("forfeit")
+        self.forfeit_button = _get_element("forfeit")
         self.forfeit_dialog = _get_element("forfeit-dialog")
         self.forfeit_message = _get_element("forfeit-message")
         # board_piles and board_buttons will hold the relevant page elements once they are created by display_board
@@ -123,7 +124,10 @@ def game_setup() -> None:
     # Enable and show the take button and hide the New Game button
     page.take_button.hidden = False
     page.take_button.disabled = False
+    page.forfeit_button.hidden = False
+    page.forfeit_button.disabled = False
     page.new_game_button.hidden = True
+    page.board_display.inert = False
 
     say("", page.status)   # Clears the page status panel
 
@@ -184,6 +188,18 @@ def display_rules(rules_goal_text: str, rules_intro_text: str, rules_list_text: 
         page.rules_list.appendChild(this_li)
 
 
+def end_game() -> None:
+    page.take_button.hidden = True
+    page.forfeit_button.hidden = True
+    page.new_game_button.hidden = False
+    page.new_game_button.focus()
+    page.board_display.inert = True
+    # Clear any remaining selected tokens since on a forfeit they weren't actually taken
+    # The Take button listener has already saved the updated board for a true win condition
+    game.gameboard = [[board.ON_BOARD if counter == board.SELECTED else counter for counter in pile]
+                     for pile in game.gameboard]
+
+
 @when("click", "#board")
 def counter_button_clicked(event) -> None:
     click_position = read_click_position(event.target)
@@ -229,12 +245,10 @@ def take_button_clicked() -> None:
                          for pile in game.gameboard]
         winning_player = rules.winner(updated_board, game.current_player, game.misere)
         if winning_player is not None:
-            page.take_button.hidden = True
             say(f"{game.player_names[winning_player]} won the game!", page.turns)
             announce_msg += f" {game.player_names[winning_player]} won the game!"
             status_msg = "Game over!"
-            page.new_game_button.hidden = False
-            page.new_game_button.focus()
+            end_game()
         else:
             game.current_player = 1 - game.current_player
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
@@ -295,15 +309,21 @@ def forfeit_button_clicked() -> None:
 
 
 @when("close", "#forfeit-dialog")
-def forfeit_dialog_closed() -> None:
+async def forfeit_dialog_closed() -> None:
     return_value = page.forfeit_dialog.returnValue
     if return_value == "" or return_value == "cancel":
         # User clicked "Keep playing" or pressed escape
-        say("User cancelled and wants to keep playing", page.status)
         return
     if return_value == "forfeit":
         # User clicked the Forfeit button to confirm
-        say("User clicked forfeit and wants to end the game", page.status)
+        end_game()
+        sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+        winning_player = 1 - game.current_player
+        game_over_msg = f"{game.player_names[game.current_player]} has forfeited. {game.player_names[winning_player]} wins."
+        say(game_over_msg, page.turns)
+        await asyncio.sleep(0.5)
+        say(game_over_msg, page.announcements)
+        say("Game over.", page.status)
         return
     raise ValueError("An invalid value was returned from the Forfeit dialog.")
 
