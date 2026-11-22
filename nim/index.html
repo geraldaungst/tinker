@@ -47,7 +47,10 @@
       <!-- Button row -->
       <div id="control-row">
         <div><button id="take" class="button" disabled>Take counters</button></div>
-        <div><button id="new-game" class="button button-secondary" hidden>New Game</button></div>
+        <div>
+          <button id="forfeit" class="button button-secondary">Forfeit Game</button>
+          <button id="new-game" class="button button-secondary" hidden>New Game</button>
+        </div>
       </div>
 
       <!-- Status panel -->
@@ -59,6 +62,16 @@
     <!-- Refusal pop-up: a visual copy of the status message, so it shows even when the status panel is off screen.
      Hidden from screen readers because the status panel already announces the message. -->
     <div id="refusal-popup" popover aria-hidden="true"></div>
+
+    <!-- Forfeit dialog: a modal pop up to confirm the user wants to forfeit the game. -->
+    <dialog id="forfeit-dialog" aria-labelledby="forfeit-heading" role="alertdialog" aria-describedby="forfeit-message">
+      <h2 id="forfeit-heading">Forfeit this game?</h2>
+      <p id="forfeit-message">Player 1, if you forfeit, the game ends and Player 2 wins.</p>
+      <form method="dialog">
+        <button value="cancel" class="button" autofocus>Keep playing</button>
+        <button value="forfeit" class="button button-danger">Forfeit</button>
+      </form>
+    </dialog>
 
     <!-- Rules section -->
     <section aria-labelledby="rules-heading">

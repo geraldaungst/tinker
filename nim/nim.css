@@ -51,6 +51,29 @@ main {
   box-shadow: var(--shadow-raised);
 }
 
+#forfeit-dialog {
+  max-width: min(30rem, calc(100% - 2 * var(--space-4)));
+  font-size: var(--text-body);
+  color: var(--color-text);
+  background: var(--color-surface);
+  padding: var(--space-5);
+  border: calc(var(--outline-width) * 2) solid var(--color-alert);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+}
+
+#forfeit-dialog h2 {
+  margin-top: 0;
+}
+
+#forfeit-dialog form {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-5)
+}
+
 /* Styles for each <div> container for a single pile. Short piles sit vertically centered below the
    label in taller mats. This comes from the default align-content, which stretches both flex lines equally;
    adding align-content would change it. */
