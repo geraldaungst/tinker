@@ -39,6 +39,9 @@ class PageElements:
         self.rules_details = _get_element("rules-details")
         self.announcements = _get_element("accessibility-announcements")
         self.refusal_popup = _get_element("refusal-popup")
+        self.forfeit = _get_element("forfeit")
+        self.forfeit_dialog = _get_element("forfeit-dialog")
+        self.forfeit_message = _get_element("forfeit-message")
         # board_piles and board_buttons will hold the relevant page elements once they are created by display_board
         self.board_piles: list = []
         self.board_buttons: list[list] = []
@@ -279,6 +282,30 @@ def how_to_play_link_clicked() -> None:
 @when("click", "#refusal-popup")
 def refusal_popup_clicked() -> None:
     hide_refusal()
+
+
+@when("click", "#forfeit")
+def forfeit_button_clicked() -> None:
+    hide_refusal()  # Forfeit dialog should not layer on top of a refusal alert
+    page.forfeit_dialog.returnValue = ""    # Clears any leftover return value that may exist
+    forfeit_message_text = (f"{game.whose_turn()}, if you forfeit, the game ends and "
+                            f"{game.player_names[1 - game.current_player]} wins.")
+    say(forfeit_message_text, page.forfeit_message)
+    page.forfeit_dialog.showModal()
+
+
+@when("close", "#forfeit-dialog")
+def forfeit_dialog_closed() -> None:
+    return_value = page.forfeit_dialog.returnValue
+    if return_value == "" or return_value == "cancel":
+        # User clicked "Keep playing" or pressed escape
+        say("User cancelled and wants to keep playing", page.status)
+        return
+    if return_value == "forfeit":
+        # User clicked the Forfeit button to confirm
+        say("User clicked forfeit and wants to end the game", page.status)
+        return
+    raise ValueError("An invalid value was returned from the Forfeit dialog.")
 
 
 # Build the board
