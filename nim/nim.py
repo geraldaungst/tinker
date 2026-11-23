@@ -124,8 +124,6 @@ def game_setup() -> None:
     # Enable and show the take button and hide the New Game button
     page.take_button.hidden = False
     page.take_button.disabled = False
-    page.forfeit_button.hidden = False
-    page.forfeit_button.disabled = False
     page.new_game_button.hidden = True
     page.board_display.inert = False
 

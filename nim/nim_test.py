@@ -512,6 +512,35 @@ def main():
     for player_names, board_to_check, current_player, misere, expected in order_cases:
         check_player_order(player_names, board_to_check, current_player, misere, expected)
 
+
+    # -----------------------
+    # Test rules.game_started()
+    # -----------------------
+    # Cases are (board, expected outcome).
+    # Board is a test board configuration
+    # Expected outcome is a bool for the expected return value of the function
+    game_started_cases = [
+        ([[ON_BOARD, ON_BOARD, ON_BOARD]], False),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], False),
+        ([[SELECTED, SELECTED, SELECTED]], False),
+        ([[SELECTED, SELECTED], [SELECTED, SELECTED]], False),
+        ([[TAKEN, ON_BOARD, ON_BOARD]], True),
+        ([[ON_BOARD, ON_BOARD, TAKEN]], True),
+        ([[ON_BOARD, TAKEN], [ON_BOARD, ON_BOARD]], True),
+        ([[ON_BOARD, ON_BOARD], [TAKEN, ON_BOARD]], True),
+        ([[ON_BOARD, SELECTED, TAKEN]], True),
+        ([[SELECTED, SELECTED, TAKEN]], True),
+        ([[SELECTED, TAKEN], [ON_BOARD, ON_BOARD]], True),
+        ([[ON_BOARD, SELECTED], [TAKEN, ON_BOARD]], True),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD], [TAKEN, ON_BOARD]], True),
+        ([[ON_BOARD, ON_BOARD], [ON_BOARD, TAKEN], [SELECTED, ON_BOARD]], True),
+    ]
+
+    for board_to_check, expected in game_started_cases:
+        print(f"Testing {board_to_check}: | ", end="")
+        assert rules.game_started(board_to_check) == expected, f"game_started({board_to_check}) should be {expected}"
+        print(f"{BLUE} Result -> {expected}{RESET}")
+
     print("\n***************\nAll tests passed!\n***************")
 
 
