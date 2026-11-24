@@ -11,7 +11,9 @@ import board
 import gamedata
 import rules
 from board import ON_BOARD, SELECTED, TAKEN
-from rules import REFUSAL_CODES, REFUSAL_DISALLOWED, REFUSAL_MESSAGE, REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE, REFUSAL_ZERO
+from rules import (PILE_COUNT_TOO_LARGE, PILE_COUNT_TOO_SMALL, PILE_SIZE_TOO_LARGE, PILE_SIZE_TOO_SMALL,
+                   REFUSAL_CODES, REFUSAL_DISALLOWED, REFUSAL_MESSAGE, REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE,
+                   REFUSAL_ZERO, TAKE_SET_EMPTY, TAKE_TOO_LARGE, TAKE_TOO_SMALL)
 
 # Define ANSI color codes
 RED = "\033[91m"
@@ -540,6 +542,79 @@ def main():
         print(f"Testing {board_to_check}: | ", end="")
         assert rules.game_started(board_to_check) == expected, f"game_started({board_to_check}) should be {expected}"
         print(f"{BLUE} Result -> {expected}{RESET}")
+
+    # -----------------------
+    # Test rules.validate_rules()
+    # -----------------------
+    # Cases are (start_piles, allowed_takes, misere, expected).
+    # Expected is either a list of violation codes or an exception type the call must raise.
+    # Codes are compared without regard to order, but each code must appear exactly as many times as listed
+    # (a code is reported once however many piles or takes trigger it).
+    # The caps are written as literal numbers (6 piles, 40 counters, takes of 9) so that the tests state the
+    # spec. If a cap in defaults.py changes on purpose, the boundary cases here must change with it.
+    validate_rules_cases = [
+        # Valid rule sets
+        ([15], {1, 2}, False, []),
+        ([15], None, False, []),
+        ([1], {1}, True, []),  # smallest of everything
+        ([40] * 6, set(range(1, 10)), False, []),  # largest of everything
+        ([3], {9}, False, []),  # a take larger than every pile is valid by design (no stuck-position rule yet)
+        # Pile count: 6 vs 7, and none
+        ([5] * 6, {1}, False, []),
+        ([5] * 7, {1}, False, [PILE_COUNT_TOO_LARGE]),
+        ([], {1}, False, [PILE_COUNT_TOO_SMALL]),
+        # Pile size: 40 vs 41, and 1 vs 0
+        ([40], None, False, []),
+        ([41], None, False, [PILE_SIZE_TOO_LARGE]),
+        ([1], None, False, []),
+        ([0], None, False, [PILE_SIZE_TOO_SMALL]),
+        ([-3], None, False, [PILE_SIZE_TOO_SMALL]),
+        ([5, 41, 50], None, False, [PILE_SIZE_TOO_LARGE]),  # reported once
+        ([0, 41], None, False, [PILE_SIZE_TOO_SMALL, PILE_SIZE_TOO_LARGE]),
+        # Take size: 9 vs 10, and 1 vs 0
+        ([15], {9}, False, []),
+        ([15], {10}, False, [TAKE_TOO_LARGE]),
+        ([15], {1}, False, []),
+        ([15], {0}, False, [TAKE_TOO_SMALL]),
+        ([15], {-1, 2}, False, [TAKE_TOO_SMALL]),
+        ([15], {1, 10, 11}, False, [TAKE_TOO_LARGE]),  # reported once
+        ([15], {0, 10}, False, [TAKE_TOO_SMALL, TAKE_TOO_LARGE]),
+        # Empty take set (not the same as None, which means no limit)
+        ([15], set(), False, [TAKE_SET_EMPTY]),
+        # Several kinds of violation at once
+        ([], set(), False, [PILE_COUNT_TOO_SMALL, TAKE_SET_EMPTY]),
+        ([5, 41, 5, 5, 5, 5, 5], {10}, True, [PILE_COUNT_TOO_LARGE, PILE_SIZE_TOO_LARGE, TAKE_TOO_LARGE]),
+        # Wrong types raise (a bool is not accepted as a number)
+        ([True], {1}, False, TypeError),
+        ([5, True], {1}, False, TypeError),
+        ([5.0], {1}, False, TypeError),
+        ([2.5], {1}, False, TypeError),
+        (["7"], {1}, False, TypeError),
+        ([15], {True}, False, TypeError),
+        ([15], {2.5}, False, TypeError),
+        ([15], {"2"}, False, TypeError),
+        ([15], {1, 2}, 1, TypeError),
+        ([15], {1, 2}, 0, TypeError),
+        ([15], {1, 2}, None, TypeError),
+        ([15], {1, 2}, "True", TypeError),
+        # A wrong type raises even when there are also cap violations
+        ([41, "7"], {1}, False, TypeError),
+        ([5] * 7, {10, "2"}, False, TypeError),
+    ]
+
+    for piles, takes, misere, expected in validate_rules_cases:
+        print(f"Testing piles={piles}, takes={takes}, misere={misere!r}: | ", end="")
+        if isinstance(expected, type):
+            try:
+                result = rules.validate_rules(piles, takes, misere)
+            except expected as e:
+                print(f"{RED} ** {expected.__name__}: {e}{RESET}")
+            else:
+                raise AssertionError(f"Expected {expected.__name__}, but got {result}")
+        else:
+            result = rules.validate_rules(piles, takes, misere)
+            assert sorted(result) == sorted(expected), f"validate_rules should return {expected}, got {result}"
+            print(f"{BLUE} Result -> {result}{RESET}")
 
     print("\n***************\nAll tests passed!\n***************")
 
