@@ -124,8 +124,6 @@ def game_setup() -> None:
     # Enable and show the take button and hide the New Game button
     page.take_button.hidden = False
     page.take_button.disabled = False
-    page.forfeit_button.hidden = False
-    page.forfeit_button.disabled = False
     page.new_game_button.hidden = True
     page.board_display.inert = False
 
@@ -239,6 +237,9 @@ def take_button_clicked() -> None:
         else:
             raise ValueError("Gameboard with no selected counters passed check_legal_submission. "
                              "This should not be possible.")
+        # We must show the Forfeit button before the win state is determined so that it's not
+        # hidden by end_game() and then reactivated.
+        page.forfeit_button.hidden = False
         announce_msg = (f"{game.whose_turn()} took {counters_taken} {pluralize(counters_taken, 'counter')}"
                         f"{announce_piles}.")
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]

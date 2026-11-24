@@ -122,3 +122,8 @@ def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
         # Only 2-player versions of Nim are supported in this implementation
         return 1 - last_mover if misere else last_mover
     return None  # Game is not yet over, there is no winner
+
+
+def game_started(board: list[list[str]]) -> bool:
+    """game_started returns True if any counters have been taken from the board."""
+    return any(TAKEN in pile for pile in board)
