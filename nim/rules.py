@@ -9,6 +9,7 @@ model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
 from board import SELECTED, TAKEN, get_this_counter
+from defaults import PILE_COUNT_MAX, PILE_SIZE_MAX, TAKE_SIZE_MAX
 
 # GLOBAL CONSTANTS
 # Global refusal reason codes
@@ -25,6 +26,17 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
     REFUSAL_DISALLOWED: 'Wrong number of counters. Open "How to play" to see how many counters you may take.'
 }
+
+# CAP SIZE VALIDATION CODES
+PILE_COUNT_TOO_SMALL: str = "pile_count_too_small"
+PILE_COUNT_TOO_LARGE: str = "pile_count_too_large"
+PILE_SIZE_TOO_SMALL: str = "pile_size_too_small"
+PILE_SIZE_TOO_LARGE: str = "pile_size_too_large"
+TAKE_TOO_SMALL: str = "take_too_small"
+TAKE_TOO_LARGE: str = "take_too_large"
+TAKE_SET_EMPTY: str = "take_set_empty"
+CAP_CODES: set[str] = {PILE_COUNT_TOO_SMALL, PILE_COUNT_TOO_LARGE, PILE_SIZE_TOO_SMALL, PILE_SIZE_TOO_LARGE,
+                       TAKE_TOO_SMALL, TAKE_TOO_LARGE, TAKE_SET_EMPTY}
 
 # RULES INTRODUCTION TEXT
 RULES_INTRO_TEXT: str = ('On your turn, select counters by clicking on them. Each group of counters is a pile. '
@@ -127,3 +139,39 @@ def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
 def game_started(board: list[list[str]]) -> bool:
     """game_started returns True if any counters have been taken from the board."""
     return any(TAKEN in pile for pile in board)
+
+
+def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> list[str]:
+    # First check that all inputs are the correct type
+    if not isinstance(start_piles, list):
+        raise TypeError("start_piles must be a list")
+    # type(pile) is required here to reject a bool, because isinstance(True, int) would return True
+    if any(type(pile) is not int for pile in start_piles):
+        raise TypeError("start_piles must be a list of integers")
+    if allowed_takes is not None and not isinstance(allowed_takes, set):
+        raise TypeError("allowed_takes must be a set or None")
+    # type(take) is required here to reject a bool
+    if allowed_takes is not None and any(type(take) is not int for take in allowed_takes):
+        raise TypeError("allowed_takes must be a set of integers")
+    if not isinstance(misere, bool):
+        raise TypeError("misere must be a boolean")
+
+    # Now check that values of rules are within the cap set in defaults.py
+    cap_violations = []
+    if len(start_piles) < 1:
+        cap_violations.append(PILE_COUNT_TOO_SMALL)
+    if len(start_piles) > PILE_COUNT_MAX:
+        cap_violations.append(PILE_COUNT_TOO_LARGE)
+    if allowed_takes is not None:
+        if len(allowed_takes) == 0:
+            cap_violations.append(TAKE_SET_EMPTY)
+        if any(take < 1 for take in allowed_takes):
+            cap_violations.append(TAKE_TOO_SMALL)
+        if any(take > TAKE_SIZE_MAX for take in allowed_takes):
+            cap_violations.append(TAKE_TOO_LARGE)
+    if any(pile < 1 for pile in start_piles):
+        cap_violations.append(PILE_SIZE_TOO_SMALL)
+    if any(pile > PILE_SIZE_MAX for pile in start_piles):
+        cap_violations.append(PILE_SIZE_TOO_LARGE)
+
+    return cap_violations
