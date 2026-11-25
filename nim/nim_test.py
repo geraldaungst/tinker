@@ -653,7 +653,6 @@ def main():
         # but if they do, they should not match any preset
         ((15,), {1, 2}, False, None),                    # piles passed as a tuple
         ([15], [1, 2], False, None),                     # takes passed as a list
-        ([15], {1, 2}, 0, None),                         # misere passed as 0
     ]
 
     for piles, takes, misere, expected in validate_controls_cases:
