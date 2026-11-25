@@ -16,6 +16,7 @@ import board
 import defaults
 import rules
 import gamedata
+import controls
 
 
 # Helper function to catch a missing element id.
@@ -330,6 +331,16 @@ async def forfeit_dialog_closed() -> None:
 
 
 # Build the board
-game = gamedata.GameData(defaults.PLAYER_NAMES, defaults.START_PILES, defaults.ALLOWED_TAKES, defaults.MISERE)
-page = PageElements()
-game_setup()
+initial_piles, initial_takes, initial_misere = controls.PRESETS[controls.DEFAULT_PRESET]
+initial_piles = list(initial_piles)
+initial_takes = set(initial_takes) if initial_takes is not None else None
+
+# Default presets are valid and tested, but this would catch a corrupted file or unexpected file edit
+rules_errors = rules.validate_rules(initial_piles, initial_takes, initial_misere)
+if not rules_errors:
+    game = gamedata.GameData(defaults.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
+    page = PageElements()
+    game_setup()
+else:
+    formatted_errors = ', '.join(map(str, rules_errors))
+    raise ValueError(f"Default preset {controls.DEFAULT_PRESET} has the following errors: {formatted_errors}")
