@@ -283,13 +283,13 @@ def take_button_clicked() -> None:
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]
         winning_player = rules.winner(updated_board, game.current_player, game.misere)
+        page.rule_settings.disabled = True  # ensure players cannot change rules before new game starts
         if winning_player is not None:
             say(f"{game.player_names[winning_player]} won the game!", page.turns)
             announce_msg += f" {game.player_names[winning_player]} won the game!"
             status_msg = "Game over!"
             end_game()
         else:
-            page.rule_settings.disabled = True  # ensure players cannot change rules mid-game
             game.current_player = 1 - game.current_player
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
