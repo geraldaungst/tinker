@@ -45,7 +45,7 @@
       <div id="board"></div>
 
       <!-- Button row -->
-      <div id="control-row">
+      <div id="action-button-row">
         <div><button id="take" class="button" disabled>Take counters</button></div>
         <div>
           <button id="forfeit" class="button button-secondary" hidden>Forfeit Game</button>
@@ -73,6 +73,15 @@
       </form>
     </dialog>
 
+    <!-- Rules control panel section -->
+    <section aria-labelledby="rule-settings-heading">
+      <h2 id="rule-settings-heading">Set the game rules</h2>
+      <fieldset id="rule-settings">
+        <legend>Choose a setup</legend>
+        <div id="rule-presets"></div>
+      </fieldset>
+    </section>
+
     <!-- Rules section -->
     <section aria-labelledby="rules-heading">
       <h2 id="rules-heading">Rules</h2>
@@ -97,6 +106,7 @@
           "files": {"./board.py?v=1.1": "./board.py",
                     "./rules.py?v=1.1": "./rules.py",
                     "./defaults.py?v=1.1": "./defaults.py",
-                    "./gamedata.py?v=1.1": "./gamedata.py"}}'></script>
+                    "./gamedata.py?v=1.1": "./gamedata.py",
+                    "./controls.py?v=1.1": "./controls.py"}}'></script>
 </body>
 </html>

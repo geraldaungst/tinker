@@ -8,12 +8,14 @@ Gerald's request. See "Who wrote the code" in README.md.
 """
 
 import board
+import controls
 import gamedata
 import rules
 from board import ON_BOARD, SELECTED, TAKEN
 from rules import (PILE_COUNT_TOO_LARGE, PILE_COUNT_TOO_SMALL, PILE_SIZE_TOO_LARGE, PILE_SIZE_TOO_SMALL,
                    REFUSAL_CODES, REFUSAL_DISALLOWED, REFUSAL_MESSAGE, REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE,
                    REFUSAL_ZERO, TAKE_SET_EMPTY, TAKE_TOO_LARGE, TAKE_TOO_SMALL)
+from controls import (TAKE_1_2, TAKE_1_2_3, THREE_PILES, LAST_LOSES)
 
 # Define ANSI color codes
 RED = "\033[91m"
@@ -615,6 +617,76 @@ def main():
             result = rules.validate_rules(piles, takes, misere)
             assert sorted(result) == sorted(expected), f"validate_rules should return {expected}, got {result}"
             print(f"{BLUE} Result -> {result}{RESET}")
+
+
+    # -----------------------
+    # Test controls.matching_preset()
+    # -----------------------
+    # Cases are (start_piles, allowed_takes, misere, expected).
+    # Expected is either a preset string or None.
+    matching_preset_cases = [
+        # Valid rule set
+        ([15], {1, 2}, False, TAKE_1_2),
+        ([21], {1, 2, 3}, False, TAKE_1_2_3),
+        ([3, 4, 5], None, False, THREE_PILES),
+        ([21], {1, 2, 3}, True, LAST_LOSES),
+
+        # Valid rules that are not a preset
+        ([10], {1, 2}, False, None),
+        ([21], {1, 2}, False, None),
+        ([3, 4, 5], None, True, None),
+        ([15], {1, 2}, True, None),
+
+        # Near misses: each case is a preset's rules with exactly one thing changed
+        ([16], {1, 2}, False, None),                    # pile size
+        ([3, 4], None, False, None),                    # fewer piles
+        ([3, 4, 5, 6], None, False, None),              # more piles
+        ([5, 4, 3], None, False, None),                 # same piles, different order (order matters, decided 11/24)
+        ([21], {1, 2, 4}, False, None),                 # one take swapped
+        ([3, 4, 5], {1, 2, 3, 4, 5, 6, 7, 8, 9}, False, None),  # every take allowed is not "no limit"
+        ([21], None, False, None),                      # "no limit" is not any set of takes
+
+        # The takes may arrive as a frozenset or a set; the rules are the same
+        ([15], frozenset({1, 2}), False, TAKE_1_2),
+
+        # CONTRACT CASES: Rule validation should prevent these from getting through,
+        # but if they do, they should not match any preset
+        ((15,), {1, 2}, False, None),                    # piles passed as a tuple
+        ([15], [1, 2], False, None),                     # takes passed as a list
+    ]
+
+    for piles, takes, misere, expected in matching_preset_cases:
+        print(f"Testing piles={piles}, takes={takes}, misere={misere}: | ", end="")
+        if isinstance(expected, type):
+            try:
+                result = controls.matching_preset(piles, takes, misere)
+            except expected as e:
+                print(f"{RED} ** {expected.__name__}: {e}{RESET}")
+            else:
+                raise AssertionError(f"Expected {expected.__name__}, but got {result}")
+        else:
+            result = controls.matching_preset(piles, takes, misere)
+            assert result == expected, f"matching_preset should return {expected}, got {result}"
+            print(f"{BLUE} Result -> {result}{RESET}")
+
+    # The preset table itself. The table stores tuples and frozensets, while callers pass lists and sets,
+    # so each preset is converted to the form a caller would pass.
+    for preset_code, preset in controls.PRESETS.items():
+        piles = list(preset.start_piles)
+        takes = None if preset.allowed_takes is None else set(preset.allowed_takes)
+        print(f"Testing preset {preset_code}: | ", end="")
+        # Each preset matches itself
+        result = controls.matching_preset(piles, takes, preset.misere)
+        assert result == preset_code, f"{preset_code}'s own rules matched {result}"
+        # Each preset obeys the caps
+        violations = rules.validate_rules(piles, takes, preset.misere)
+        assert violations == [], f"{preset_code} breaks the caps: {violations}"
+        print(f"{BLUE} OK{RESET}")
+
+    # No two presets have the same rules (the first would always win the match)
+    assert len(set(controls.PRESETS.values())) == len(controls.PRESETS), "two presets have identical rules"
+    # The default preset exists
+    assert controls.DEFAULT_PRESET in controls.PRESETS, f"{controls.DEFAULT_PRESET} is not in PRESETS"
 
     print("\n***************\nAll tests passed!\n***************")
 
