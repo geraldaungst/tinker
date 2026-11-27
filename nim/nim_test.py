@@ -624,7 +624,7 @@ def main():
     # -----------------------
     # Cases are (start_piles, allowed_takes, misere, expected).
     # Expected is either a preset string or None.
-    validate_controls_cases = [
+    matching_preset_cases = [
         # Valid rule set
         ([15], {1, 2}, False, TAKE_1_2),
         ([21], {1, 2, 3}, False, TAKE_1_2_3),
@@ -655,7 +655,7 @@ def main():
         ([15], [1, 2], False, None),                     # takes passed as a list
     ]
 
-    for piles, takes, misere, expected in validate_controls_cases:
+    for piles, takes, misere, expected in matching_preset_cases:
         print(f"Testing piles={piles}, takes={takes}, misere={misere}: | ", end="")
         if isinstance(expected, type):
             try:
