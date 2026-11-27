@@ -2,8 +2,8 @@
 """
 defaults.py
 
-Description:  Config file containing default starting values for Nim game. All of these will eventually be
-controlled with an interface on the web page.
+Description:  Config file containing default starting values for Nim game.
+Rule defaults are now defined in controls.py. Player names will be set via controls in a later update.
 
 This file also includes arbitrary caps on pile count, pile size, and maximum take size. Those values
 will not be controlled in the interface.
