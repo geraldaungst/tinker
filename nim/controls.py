@@ -4,7 +4,7 @@ controls.py
 
 Description: Contains the code and presets for Nim rules control panel
 """
-from collections import namedtuple
+from collections import namedtuple, OrderedDict
 
 # Preset Table
 TAKE_1_2: str = "take_1_or_2"
@@ -19,12 +19,19 @@ LAST_LOSES: str = "last_move_loses"
 #    misere: bool
 Rules = namedtuple("Rules", ['start_piles', 'allowed_takes', 'misere'])
 
-PRESETS = {
-    TAKE_1_2: Rules((15,), frozenset({1, 2}), False),
-    TAKE_1_2_3: Rules((21,), frozenset({1, 2, 3}), False),
-    THREE_PILES: Rules((3, 4, 5), None, False),
-    LAST_LOSES: Rules((21,), frozenset({1, 2, 3}), True),
-}
+PRESETS = OrderedDict((
+    (TAKE_1_2, Rules((15,), frozenset({1, 2}), False)),
+    (TAKE_1_2_3, Rules((21,), frozenset({1, 2, 3}), False)),
+    (THREE_PILES, Rules((3, 4, 5), None, False)),
+    (LAST_LOSES, Rules((21,), frozenset({1, 2, 3}), True)),
+))
+
+PRESET_BUTTON_LABELS = OrderedDict((
+    (TAKE_1_2, "Take 1 or 2"),
+    (TAKE_1_2_3, "Take 1 2 or 3"),
+    (THREE_PILES, "3 Piles"),
+    (LAST_LOSES, "Last Move Loses")
+))
 
 # Define the default preset; replaces individual default rules in defaults.py
 DEFAULT_PRESET = TAKE_1_2

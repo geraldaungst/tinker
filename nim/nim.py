@@ -44,9 +44,11 @@ class PageElements:
         self.forfeit_button = _get_element("forfeit")
         self.forfeit_dialog = _get_element("forfeit-dialog")
         self.forfeit_message = _get_element("forfeit-message")
-        # board_piles and board_buttons will hold the relevant page elements once they are created by display_board
+        self.rule_presets = _get_element("rule-presets")
+        # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
         self.board_buttons: list[list] = []
+        self.preset_buttons: list = []
 
 
 def say(message: str, box) -> None:
@@ -118,6 +120,34 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
     return piles_to_return, buttons_to_return
 
 
+def generate_preset_buttons(preset_list: dict) -> list:
+    page.rule_presets.replaceChildren()     # Clear any existing preset radio buttons
+
+    # Confirm all presets have a label
+    if set(controls.PRESETS) != set(controls.PRESET_BUTTON_LABELS):
+        raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
+    button_list = []
+    for preset_code in preset_list:
+        this_preset = document.createElement("input")
+        button_list.append(this_preset)
+        this_preset.classList.add("preset")
+        this_preset.setAttribute("type", "radio")
+        this_preset.setAttribute("value", preset_code)
+        this_preset.setAttribute("name", "preset")
+        preset_id = f"preset-{preset_code.replace('_', '-')}"
+        this_preset.setAttribute("id", preset_id)
+        if preset_code == controls.matching_preset(game.start_piles, game.allowed_takes, game.misere):
+            this_preset.checked = True
+        page.rule_presets.appendChild(this_preset)
+
+        preset_label = document.createElement("label")
+        preset_label.setAttribute("for", preset_id)
+        preset_label.textContent = f"{controls.PRESET_BUTTON_LABELS[preset_code]}"
+        page.rule_presets.appendChild(preset_label)
+        page.rule_presets.appendChild(document.createElement("br"))
+    return button_list
+
+
 def game_setup() -> None:
     """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
     # Get page elements for the board pile <div>s and board counter buttons
@@ -129,6 +159,9 @@ def game_setup() -> None:
     page.board_display.inert = False
 
     say("", page.status)   # Clears the page status panel
+
+    # Display the rules control panel
+    page.preset_buttons = generate_preset_buttons(controls.PRESETS)
 
     # Display the rules for the players
     display_rules(rules.generate_goal_text(game.misere),

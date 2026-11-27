@@ -45,7 +45,7 @@
       <div id="board"></div>
 
       <!-- Button row -->
-      <div id="control-row">
+      <div id="action-button-row">
         <div><button id="take" class="button" disabled>Take counters</button></div>
         <div>
           <button id="forfeit" class="button button-secondary" hidden>Forfeit Game</button>
@@ -72,6 +72,15 @@
         <button value="forfeit" class="button button-danger">Forfeit</button>
       </form>
     </dialog>
+
+    <!-- Rules control panel section -->
+    <section aria-labelledby="rule-settings-heading">
+      <h2 id="rule-settings-heading">Set the game rules</h2>
+      <fieldset>
+        <legend>Choose a setup</legend>
+        <div id="rule-presets"></div>
+      </fieldset>
+    </section>
 
     <!-- Rules section -->
     <section aria-labelledby="rules-heading">
