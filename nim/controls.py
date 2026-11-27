@@ -33,6 +33,8 @@ PRESET_BUTTON_LABELS = OrderedDict((
     (LAST_LOSES, "Last Move Loses")
 ))
 
+PRESET_INDICES = {key: i for i, key in enumerate(PRESET_BUTTON_LABELS, 1)}
+
 # Define the default preset; replaces individual default rules in defaults.py
 DEFAULT_PRESET = TAKE_1_2
 

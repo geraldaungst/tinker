@@ -381,8 +381,9 @@ def preset_changed(event) -> None:
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
     game.reset(game.player_names, start_piles, allowed_takes, misere)
     game_setup()
-    say("", page.announcements)
-    say("Game reset to match selected rules.", page.announcements)
+
+    which_preset = controls.PRESET_INDICES.get(preset_id)
+    say(f"Game reset to match preset {which_preset}.", page.announcements)
 
 
 # Build the board
