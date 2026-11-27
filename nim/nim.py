@@ -44,6 +44,7 @@ class PageElements:
         self.forfeit_button = _get_element("forfeit")
         self.forfeit_dialog = _get_element("forfeit-dialog")
         self.forfeit_message = _get_element("forfeit-message")
+        self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
         # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
@@ -72,6 +73,15 @@ def hide_refusal() -> None:
 
 def pluralize(number: int, word: str) -> str:
     return f"{word}{'' if number == 1 else 's'}"
+
+
+def mark_current_preset_selected():
+    current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
+    for preset_button in page.preset_buttons:
+        if preset_button.value == current_preset:
+            preset_button.checked = True
+        else:
+            preset_button.checked = False
 
 
 def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
@@ -121,8 +131,6 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
 
 
 def generate_preset_buttons(preset_list: dict) -> list:
-    page.rule_presets.replaceChildren()     # Clear any existing preset radio buttons
-
     # Confirm all presets have a label
     if set(controls.PRESETS) != set(controls.PRESET_BUTTON_LABELS):
         raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
@@ -136,8 +144,6 @@ def generate_preset_buttons(preset_list: dict) -> list:
         this_preset.setAttribute("name", "preset")
         preset_id = f"preset-{preset_code.replace('_', '-')}"
         this_preset.setAttribute("id", preset_id)
-        if preset_code == controls.matching_preset(game.start_piles, game.allowed_takes, game.misere):
-            this_preset.checked = True
         page.rule_presets.appendChild(this_preset)
 
         preset_label = document.createElement("label")
@@ -155,22 +161,20 @@ def game_setup() -> None:
     # Enable and show the take button and hide the New Game button
     page.take_button.hidden = False
     page.take_button.disabled = False
+    page.rule_settings.disabled = False  # enable rule changes once new game is starting
     page.new_game_button.hidden = True
     page.board_display.inert = False
 
     say("", page.status)   # Clears the page status panel
 
-    # Display the rules control panel
-    page.preset_buttons = generate_preset_buttons(controls.PRESETS)
-
     # Display the rules for the players
+    mark_current_preset_selected()
     display_rules(rules.generate_goal_text(game.misere),
                   rules.RULES_INTRO_TEXT,
                   rules.generate_rules_list(game.start_piles, game.allowed_takes))
 
     # Initiate player tracking
     say(f"{game.whose_turn()} takes the first turn.", page.turns)
-    say(f"New game starting. {game.whose_turn()} takes the first turn.", page.announcements)
 
 
 def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: list[list]) -> None:
@@ -285,6 +289,7 @@ def take_button_clicked() -> None:
             status_msg = "Game over!"
             end_game()
         else:
+            page.rule_settings.disabled = True  # ensure players cannot change rules mid-game
             game.current_player = 1 - game.current_player
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
@@ -302,12 +307,13 @@ def new_game_button_clicked() -> None:
     # Get new game player names
     new_player_names = game.new_game_player_list()
 
-    # Reset the game state with new name list and current game rules
-    # (Will be updated in the future to get rules from onscreen controls)
+    # Reset the game state with new name list and current rules settings
     game.reset(new_player_names, game.start_piles, game.allowed_takes, game.misere)
 
     # Set up new game in browser
     game_setup()
+    say(f"New game starting. {game.whose_turn()} takes the first turn.", page.announcements)
+
     # Put focus on first counter. A game must always have at least one pile with one counter
     # Any malformed board that has an empty first pile or no pile at all will get caught before arriving here
     page.board_buttons[0][0].focus()
@@ -363,6 +369,22 @@ async def forfeit_dialog_closed() -> None:
     raise ValueError("An invalid value was returned from the Forfeit dialog.")
 
 
+@when("change", "#rule-presets")
+def preset_changed(event) -> None:
+    preset_id = event.target.value
+    if rules.game_started(game.gameboard):
+        # Click on rules panel should not do anything mid-game
+        # Panel should be disabled midgame, but this guard is insurance
+        # Resets the controls and returns without changing anything
+        mark_current_preset_selected()
+        return
+    start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
+    game.reset(game.player_names, start_piles, allowed_takes, misere)
+    game_setup()
+    say("", page.announcements)
+    say("Game reset to match selected rules.", page.announcements)
+
+
 # Build the board
 initial_piles, initial_takes, initial_misere = controls.PRESETS[controls.DEFAULT_PRESET]
 initial_piles = list(initial_piles)
@@ -373,6 +395,8 @@ rules_errors = rules.validate_rules(initial_piles, initial_takes, initial_misere
 if not rules_errors:
     game = gamedata.GameData(defaults.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
     page = PageElements()
+    # Generate and display the rules control panel
+    page.preset_buttons = generate_preset_buttons(controls.PRESETS)
     game_setup()
 else:
     formatted_errors = ', '.join(map(str, rules_errors))
