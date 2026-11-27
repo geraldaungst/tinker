@@ -383,7 +383,8 @@ def preset_changed(event) -> None:
     game_setup()
 
     which_preset = controls.PRESET_INDICES.get(preset_id)
-    say(f"Game reset to match preset {which_preset}.", page.announcements)
+    if which_preset is not None:
+        say(f"Game reset to match preset {which_preset}.", page.announcements)
 
 
 # Build the board
