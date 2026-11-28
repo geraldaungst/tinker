@@ -399,6 +399,7 @@ def preset_changed(event) -> None:
         mark_current_preset_selected()
         return
 
+    page.custom_rule_controls.open = False  # Close the custom panel details if a preset is in effect
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
     game.reset(game.player_names, start_piles, allowed_takes, misere)
     game_setup()
