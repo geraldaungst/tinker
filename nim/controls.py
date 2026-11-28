@@ -35,6 +35,9 @@ PRESET_BUTTON_LABELS = OrderedDict((
 
 PRESET_INDICES = {key: i for i, key in enumerate(PRESET_BUTTON_LABELS, 1)}
 
+CUSTOM = "custom"   # tile ID for the custom button
+CUSTOM_LABEL = "Custom Rules"   # User-facing label for the custom tile
+
 # Define the default preset; replaces individual default rules in defaults.py
 DEFAULT_PRESET = TAKE_1_2
 

@@ -46,6 +46,7 @@ class PageElements:
         self.forfeit_message = _get_element("forfeit-message")
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
+        self.custom_rule_controls = _get_element("custom-rule-controls")
         # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
         self.board_buttons: list[list] = []
@@ -77,11 +78,14 @@ def pluralize(number: int, word: str) -> str:
 
 def mark_current_preset_selected():
     current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
+
+    if current_preset is None:
+        selected_value = controls.CUSTOM
+    else:
+        selected_value = current_preset
+
     for preset_button in page.preset_buttons:
-        if preset_button.value == current_preset:
-            preset_button.checked = True
-        else:
-            preset_button.checked = False
+        preset_button.checked = preset_button.value == selected_value
 
 
 def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
@@ -130,27 +134,37 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
     return piles_to_return, buttons_to_return
 
 
+def new_input(input_code: str, input_class: str, input_type: str, label_text: str) -> tuple:
+    """Builds an input and its label and returns the input and label elements."""
+    this_input = document.createElement("input")
+    this_input.classList.add(input_class)
+    this_input.setAttribute("type", input_type)
+    this_input.setAttribute("value", input_code)
+    this_input.setAttribute("name", input_class)
+    input_id = f"{input_class}-{input_code.replace('_', '-')}"
+    this_input.setAttribute("id", input_id)
+
+    input_label = document.createElement("label")
+    input_label.setAttribute("for", input_id)
+    input_label.textContent = label_text
+    return this_input, input_label
+
+
 def generate_preset_buttons(preset_list: dict) -> list:
     # Confirm all presets have a label
-    if set(controls.PRESETS) != set(controls.PRESET_BUTTON_LABELS):
+    if set(preset_list) != set(controls.PRESET_BUTTON_LABELS):
         raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
-    button_list = []
-    for preset_code in preset_list:
-        this_preset = document.createElement("input")
-        button_list.append(this_preset)
-        this_preset.classList.add("preset")
-        this_preset.setAttribute("type", "radio")
-        this_preset.setAttribute("value", preset_code)
-        this_preset.setAttribute("name", "preset")
-        preset_id = f"preset-{preset_code.replace('_', '-')}"
-        this_preset.setAttribute("id", preset_id)
-        page.rule_presets.appendChild(this_preset)
+    code_label_pairs = [(code, controls.PRESET_BUTTON_LABELS[code]) for code in preset_list]
+    code_label_pairs.append((controls.CUSTOM, controls.CUSTOM_LABEL))
 
-        preset_label = document.createElement("label")
-        preset_label.setAttribute("for", preset_id)
-        preset_label.textContent = f"{controls.PRESET_BUTTON_LABELS[preset_code]}"
-        page.rule_presets.appendChild(preset_label)
+    button_list = []
+    for code, label_text in code_label_pairs:
+        button_element, label_element = new_input(code, "preset", "radio", label_text)
+        button_list.append(button_element)
+        page.rule_presets.appendChild(button_element)
+        page.rule_presets.appendChild(label_element)
         page.rule_presets.appendChild(document.createElement("br"))
+
     return button_list
 
 
@@ -378,6 +392,13 @@ def preset_changed(event) -> None:
         # Resets the controls and returns without changing anything
         mark_current_preset_selected()
         return
+
+    if preset_id == controls.CUSTOM:
+        # Custom opens the Build your own rules section
+        page.custom_rule_controls.open = True
+        mark_current_preset_selected()
+        return
+
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
     game.reset(game.player_names, start_piles, allowed_takes, misere)
     game_setup()
