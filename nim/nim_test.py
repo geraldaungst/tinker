@@ -688,6 +688,66 @@ def main():
     # The default preset exists
     assert controls.DEFAULT_PRESET in controls.PRESETS, f"{controls.DEFAULT_PRESET} is not in PRESETS"
 
+    # -----------------------
+    # Test next_take_set()
+    # -----------------------
+    # Cases are (current, tapped, expected).
+    # Expected is either a set of ints or None.
+
+    next_take_set_cases = [
+        # Add a size
+        ({1, 2}, 3, {1, 2, 3}),
+        ({2}, 1, {1, 2}),
+        ({1}, 9, {1, 9}),  # top of the range
+
+        # Remove a size, leaving others
+        ({1, 2, 3}, 2, {1, 3}),
+        ({1, 2}, 1, {2}),
+        ({1, 9}, 9, {1}),
+
+        # Remove the last size
+        ({2}, 2, None),
+        ({9}, 9, None),
+
+        # Tap a number while No limit is on
+        (None, 3, {3}),
+        (None, 1, {1}),
+        (None, 9, {9}),
+
+        # Tap No limit while a set is on
+        ({1, 2}, None, None),
+        ({2}, None, None),
+        (set(range(1, 10)), None, None),
+
+        # Tap No limit while it is already on
+        (None, None, None),
+
+        # All nine on, tap one
+        (set(range(1, 10)), 5, {1, 2, 3, 4, 6, 7, 8, 9}),
+    ]
+
+    for current, tapped, expected in next_take_set_cases:
+        previous_set = current.copy() if current is not None else None
+        output_set = controls.next_take_set(current, tapped)
+        print(f"Testing current: {current}, tapped: {tapped} | ", end="")
+        assert output_set == expected, f"next_take_set should return {expected}, got {output_set}"
+        print(f"{BLUE} OK{RESET}")
+        print(f"Testing mutations in {current} | ", end="")
+        assert current == previous_set, f"next_take_set mutates {previous_set} into {current}"
+        if output_set is not None:
+            assert output_set is not current, "next_take_set returns the unmodified current set"
+        print(f"{BLUE} OK{RESET}")
+
+    # Chain tests to toggle a single tile on and off repeatedly
+    print("Testing chain toggling None, 5 | ", end="")
+    assert controls.next_take_set(controls.next_take_set(controls.next_take_set(None, 5), 5), 5) == {5}, \
+        "toggling next_take_set(None, 5) 3 times should return {5} and it does not"
+    print(f"{BLUE} OK{RESET}")
+    print("Testing chain toggling {8}, 8 | ", end="")
+    assert controls.next_take_set(controls.next_take_set(controls.next_take_set({8}, 8), 8), 8) is None, \
+        "toggling next_take_set({8}, 8) 3 times should return None and it does not"
+    print(f"{BLUE} OK{RESET}")
+
     print("\n***************\nAll tests passed!\n***************")
 
 
