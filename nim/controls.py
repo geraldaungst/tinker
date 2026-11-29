@@ -78,6 +78,8 @@ def next_take_set(current: set[int] | None, tapped: int | None) -> set[int] | No
 
 def next_pile_list(current: list[int], increment: int) -> list[int]:
     pile_list = current.copy()
+    if type(increment) is not int:
+        raise TypeError("increment must be an integer")
     if increment not in (-1, 1):
         raise ValueError(f"Invalid pile increment: {increment}. Must be -1 or 1.")
 

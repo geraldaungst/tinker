@@ -748,6 +748,88 @@ def main():
         "toggling next_take_set({8}, 8) 3 times should return None and it does not"
     print(f"{BLUE} OK{RESET}")
 
+
+    # -----------------------
+    # Test next_pile_list()
+    # -----------------------
+    # Cases are (current, increment, expected).
+    # Expected is a list of ints or an exception.
+
+    next_pile_list_cases = [
+        # Routine changes
+        ([3, 4, 5], 1, [3, 4, 5, 10]),
+        ([3, 4, 5], -1, [3, 4]),
+        ([3, 4], -1, [3]),
+        ([3], 1, [3, 10]),
+        ([40, 40], 1, [40, 40, 10]),
+        ([3, 4, 5, 6, 7], 1, [3, 4, 5, 6, 7, 10]),
+        ([3, 4, 5, 6, 7, 8], -1, [3, 4, 5, 6, 7]),
+
+        # Testing clamp at pile count extremes
+        ([3, 4, 5, 6, 7, 8], 1, [3, 4, 5, 6, 7, 8]),
+        ([10], -1, [10]),
+
+        # Testing that decrement always removes the pile with the highest index
+        ([9, 7, 5, 3], -1, [9, 7, 5]),
+        ([1, 9, 2, 8], -1, [1, 9, 2]),
+        ([2, 2, 8, 2], -1, [2, 2, 8]),
+        ([9, 7, 7, 9], -1, [9, 7, 7]),
+
+        # Testing exception handling (bad increment)
+        ([3, 4, 5], 2, ValueError),
+        ([3, 4, 5], 100, ValueError),
+        ([3, 4, 5], 0, ValueError),
+        ([3, 4, 5], -2, ValueError),
+        ([3, 4, 5], -75, ValueError),
+        ([3, 4, 5], True, TypeError),
+        ([3, 4, 5], False, TypeError),
+        ([3, 4, 5], 1.0, TypeError),
+    ]
+
+    for current, increment, expected in next_pile_list_cases:
+        previous_list = current.copy()
+        print(f"Testing current: {current}, increment: {increment} | ", end="")
+        if isinstance(expected, type):
+            try:
+                result = controls.next_pile_list(current, increment)
+            except expected as e:
+                print(f"{RED} ** {expected.__name__}: {e}{RESET}")
+            else:
+                raise AssertionError(f"Expected {expected.__name__}, but got {result}")
+        else:
+            output_list = controls.next_pile_list(current, increment)
+            assert output_list == expected, f"next_pile_list should return {expected}, got {output_list}"
+            print(f"{BLUE} OK{RESET}")
+
+            print(f"Testing mutations in {current} | ", end="")
+            assert current == previous_list, f"next_pile_list mutates {previous_list} into {current}"
+            assert output_list is not current, "next_pile_list returns the original object instead of a new list"
+            print(f"{BLUE} OK{RESET}")
+
+    # Test chaining the increment and decrement past the clamp values
+    print("Testing chain increment and decrement past extremes | ", end="")
+    min_to_max = [5]
+    max_to_min = [9, 8, 7, 6, 5, 4]
+    for _ in range(7):  # Intentionally going past the extremes twice
+        min_to_max = controls.next_pile_list(min_to_max, 1)
+        max_to_min = controls.next_pile_list(max_to_min, -1)
+    assert min_to_max == [5, 10, 10, 10, 10, 10], "Increment past the cap does not clamp properly"
+    assert max_to_min == [9], "Decrement below 1 pile does not clamp properly"
+    print(f"{BLUE} OK{RESET}")
+
+    # Test remove-then-add to ensure new pile is default value of 10
+    print("Testing remove-then-add to ensure new pile is default | ", end="")
+    test_pile = [3, 4, 5]
+    test_pile = controls.next_pile_list(test_pile, -1)
+    test_pile = controls.next_pile_list(test_pile, 1)
+    assert test_pile == [3, 4, 10], f"Remove-then-add: expected [3, 4, 10], got {test_pile}"
+    print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
+    # End of tests
+    # If we arrive here, all tests passed without raising
+    # -----------------------
     print("\n***************\nAll tests passed!\n***************")
 
 
