@@ -455,7 +455,7 @@ def take_set_changed(event) -> None:
         if take_set is None:
             say("You may now take any number of counters, up to a whole pile.", page.announcements)
         else:
-            say(f"You must now take {rules.format_with_or(sorted(take_set))} "
+            say(f"You must now take {rules.format_with_or(sorted(take_set), ' ')} "
                 f"{rules.pluralize(len(take_set), "counter")} on your turn.", page.announcements)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
