@@ -5,6 +5,7 @@ controls.py
 Description: Contains the code and presets for Nim rules control panel
 """
 from collections import namedtuple, OrderedDict
+import limits
 
 # Preset Table
 TAKE_1_2: str = "take_1_or_2"
@@ -41,10 +42,9 @@ CUSTOM_LABEL = "Custom Rules"   # User-facing label for the custom tile
 NO_LIMIT = "no_limit"   # tile ID for the No Limit button
 NO_LIMIT_LABEL = "No Limit"  # User-facing label for the No Limit button
 
-# Define the default preset
+# Define the defaults
 DEFAULT_PRESET = TAKE_1_2
-
-# Default player names
+DEFAULT_PILE_SIZE = 10
 PLAYER_NAMES: tuple[str, str] = ("Player 1", "Player 2")
 
 
@@ -74,3 +74,17 @@ def next_take_set(current: set[int] | None, tapped: int | None) -> set[int] | No
         new_takes = current - {tapped}
         return new_takes if new_takes else None
     return current | {tapped}
+
+
+def next_pile_list(current: list[int], increment: int) -> list[int]:
+    pile_list = current.copy()
+    if increment not in (-1, 1):
+        raise ValueError(f"Invalid pile increment: {increment}. Must be -1 or 1.")
+
+    # Only modify pile_list if the new pile count is within the bounds; otherwise return unmodified list
+    if 1 <= len(pile_list) + increment <= limits.PILE_COUNT_MAX:
+        if increment == -1:
+            pile_list = pile_list[:-1]
+        else:   # increment == +1
+            pile_list.append(DEFAULT_PILE_SIZE)
+    return pile_list
