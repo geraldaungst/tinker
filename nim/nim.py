@@ -13,7 +13,7 @@ from pyscript import document, when
 import asyncio
 
 import board
-import defaults
+import limits
 import rules
 import gamedata
 import controls
@@ -482,11 +482,11 @@ initial_takes = set(initial_takes) if initial_takes is not None else None
 # Default presets are valid and tested, but this would catch a corrupted file or unexpected file edit
 rules_errors = rules.validate_rules(initial_piles, initial_takes, initial_misere)
 if not rules_errors:
-    game = gamedata.GameData(defaults.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
+    game = gamedata.GameData(controls.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
     page = PageElements()
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
-    page.take_checkboxes = generate_take_checkboxes(defaults.TAKE_SIZE_MAX)
+    page.take_checkboxes = generate_take_checkboxes(limits.TAKE_SIZE_MAX)
     game_setup()
 else:
     formatted_errors = ', '.join(map(str, rules_errors))

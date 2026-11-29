@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 """
-defaults.py
+limits.py
 
-Description:  Config file containing default starting values for Nim game.
-Rule defaults are now defined in controls.py. Player names will be set via controls in a later update.
+Description:  Config file containing user interface limits.
 
-This file also includes arbitrary caps on pile count, pile size, and maximum take size. Those values
+This file includes arbitrary caps on pile count, pile size, and maximum take size. Those limits
 will not be controlled in the interface.
 
 About this file: written by Gerald Aungst and reviewed by Claude (an AI
 model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
-
-# Default player names
-PLAYER_NAMES: tuple[str, str] = ("Player 1", "Player 2")
 
 # Value Caps
 # The values below are arbitrary caps on pile count, pile size, and the maximum take size.
