@@ -75,10 +75,6 @@ def hide_refusal() -> None:
         page.refusal_popup.hidePopover()
 
 
-def pluralize(number: int, word: str) -> str:
-    return f"{word}{'' if number == 1 else 's'}"
-
-
 def mark_current_preset_selected() -> None:
     current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
 
@@ -113,7 +109,7 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
         this_pile.classList.add("pile")
         this_pile.setAttribute("role", "group")
         this_pile.setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} "
-                                             f"{pluralize(len(pile), 'counter')}.")
+                                             f"{rules.pluralize(len(pile), 'counter')}.")
         piles_to_return.append(this_pile)
 
         # Add pile header
@@ -239,7 +235,8 @@ def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: lis
     for pile_index in range(len(board_state)):
         remaining = len(board_state[pile_index]) - board_state[pile_index].count(board.TAKEN)
         pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
-                                                         f"{remaining} {pluralize(remaining, 'counter')} remaining.")
+                                                         f"{remaining} {rules.pluralize(remaining, 'counter')} "
+                                                         f"remaining.")
         for counter_index, counter in enumerate(board_state[pile_index]):
             # Set the correct button display based on button state
             aria_pressed_value = "true" if counter == board.SELECTED else "false"
@@ -323,7 +320,7 @@ def take_button_clicked() -> None:
         # We must show the Forfeit button before the win state is determined so that it's not
         # hidden by end_game() and then reactivated.
         page.forfeit_button.hidden = False
-        announce_msg = (f"{game.whose_turn()} took {counters_taken} {pluralize(counters_taken, 'counter')}"
+        announce_msg = (f"{game.whose_turn()} took {counters_taken} {rules.pluralize(counters_taken, 'counter')}"
                         f"{announce_piles}.")
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]
@@ -438,6 +435,31 @@ def preset_changed(event) -> None:
     which_preset = controls.PRESET_INDICES.get(preset_id)
     if which_preset is not None:
         say(f"Game reset to match preset {which_preset}.", page.announcements)
+
+
+@when("change", "#take-set")
+def take_set_changed(event) -> None:
+    tapped = event.target.value
+    tapped = None if tapped == controls.NO_LIMIT else int(tapped)
+    if rules.game_started(game.gameboard):
+        # Like in preset_changed, click on rules panel should not do anything mid-game
+        mark_take_checkboxes()
+        return
+
+    take_set = controls.next_take_set(game.allowed_takes, tapped)
+
+    cap_violations = rules.validate_rules(game.start_piles, take_set, game.misere)
+    if not cap_violations:
+        game.reset(game.player_names, game.start_piles, take_set, game.misere)
+        game_setup()
+        if take_set is None:
+            say("You may now take any number of counters, up to a whole pile.", page.announcements)
+        else:
+            say(f"You must now take {rules.format_with_or(sorted(take_set))} "
+                f"{rules.pluralize(len(take_set), "counter")} on your turn.", page.announcements)
+    else:
+        formatted_error = ", ".join(map(str, cap_violations))
+        raise ValueError(f"next_take_set returned the following errors: {formatted_error}.")
 
 
 # Build the board
