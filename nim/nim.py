@@ -455,11 +455,23 @@ def take_set_changed(event) -> None:
         if take_set is None:
             say("You may now take any number of counters, up to a whole pile.", page.announcements)
         else:
-            say(f"You must now take {rules.format_with_or(sorted(take_set), ' ')} "
-                f"{rules.pluralize(len(take_set), "counter")} on your turn.", page.announcements)
+            say(f"You must now take {rules.format_with_or(take_set, ' ')} "
+                f"{rules.pluralize(sum(take_set), "counter")} on your turn.", page.announcements)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
         raise ValueError(f"next_take_set returned the following errors: {formatted_error}.")
+
+
+@when("click", "#take-set")
+def take_set_clicked(event) -> None:
+    """Check for a click on the No Limit tile when game.allowed_takes is already at No limit.
+    In this instance, the click is canceled to prevent toggling the checkbox. Game state
+    is left alone. All other clicks are ignored."""
+    if event.target == page.take_checkboxes[None] and game.allowed_takes is None:
+        # Cancel the click
+        event.preventDefault()
+        # Let the user know what happened
+        say("Tap a number to set a specific take limit.", page.status)
 
 
 # Build the board

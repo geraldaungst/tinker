@@ -74,8 +74,8 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None) 
         rules_list.append("You must take 1 or more counters from a pile, including the whole pile.")
     else:
         sorted_takes = sorted(allowed_takes)
-        total_takes = sum(allowed_takes)
-        rules_list.append(f"You must take {format_with_or(sorted_takes, ', ')} {pluralize(total_takes, 'counter')}.")
+        rules_list.append(f"You must take {format_with_or(sorted_takes, ', ')} "
+                          f"{pluralize(sum(allowed_takes), 'counter')}.")
     pile_count: int = len(start_piles)
     rules_list.append(f"This game has {pile_count} {'pile' if pile_count == 1 else 'piles'}.")
     if pile_count > 1:
