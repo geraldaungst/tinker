@@ -47,10 +47,13 @@ class PageElements:
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
         self.custom_rule_controls = _get_element("custom-rule-controls")
+        self.take_set = _get_element("take-set")
+        self.take_tiles = _get_element("take-tiles")
         # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
         self.board_buttons: list[list] = []
         self.preset_buttons: list = []
+        self.take_checkboxes: dict = {}
 
 
 def say(message: str, box) -> None:
@@ -76,7 +79,7 @@ def pluralize(number: int, word: str) -> str:
     return f"{word}{'' if number == 1 else 's'}"
 
 
-def mark_current_preset_selected():
+def mark_current_preset_selected() -> None:
     current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
 
     if current_preset is None:
@@ -86,6 +89,14 @@ def mark_current_preset_selected():
 
     for preset_button in page.preset_buttons:
         preset_button.checked = preset_button.value == selected_value
+
+
+def mark_take_checkboxes() -> None:
+    for take, checkbox in page.take_checkboxes.items():
+        if game.allowed_takes is None:
+            checkbox.checked = take is None
+        else:
+            checkbox.checked = take in game.allowed_takes
 
 
 def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
@@ -168,6 +179,25 @@ def generate_preset_buttons(preset_list: dict) -> list:
     return button_list
 
 
+def generate_take_checkboxes(max_takes: int) -> dict:
+    checkboxes_to_return = {}
+
+    # Generate tiles for each available take up to max_takes
+    for take_index in range(1, max_takes + 1):
+        take_element, take_label = new_input(str(take_index), "take", "checkbox", str(take_index))
+        checkboxes_to_return[take_index] = take_element
+        page.take_tiles.appendChild(take_element)
+        page.take_tiles.appendChild(take_label)
+
+    # Add the No Limit checkbox to the tiles to allow taking an entire pile
+    no_limit_element, no_limit_label = new_input(controls.NO_LIMIT, "take", "checkbox", controls.NO_LIMIT_LABEL)
+    checkboxes_to_return[None] = no_limit_element
+    page.take_set.appendChild(no_limit_element)
+    page.take_set.appendChild(no_limit_label)
+
+    return checkboxes_to_return
+
+
 def game_setup() -> None:
     """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
     # Get page elements for the board pile <div>s and board counter buttons
@@ -183,6 +213,7 @@ def game_setup() -> None:
 
     # Display the rules for the players
     mark_current_preset_selected()
+    mark_take_checkboxes()
     display_rules(rules.generate_goal_text(game.misere),
                   rules.RULES_INTRO_TEXT,
                   rules.generate_rules_list(game.start_piles, game.allowed_takes))
@@ -421,6 +452,7 @@ if not rules_errors:
     page = PageElements()
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
+    page.take_checkboxes = generate_take_checkboxes(defaults.TAKE_SIZE_MAX)
     game_setup()
 else:
     formatted_errors = ', '.join(map(str, rules_errors))
