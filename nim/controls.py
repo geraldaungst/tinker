@@ -35,6 +35,12 @@ PRESET_BUTTON_LABELS = OrderedDict((
 
 PRESET_INDICES = {key: i for i, key in enumerate(PRESET_BUTTON_LABELS, 1)}
 
+CUSTOM = "custom"   # tile ID for the custom button
+CUSTOM_LABEL = "Custom Rules"   # User-facing label for the custom tile
+
+NO_LIMIT = "no_limit"   # tile ID for the No Limit button
+NO_LIMIT_LABEL = "No Limit"  # User-facing label for the No Limit button
+
 # Define the default preset; replaces individual default rules in defaults.py
 DEFAULT_PRESET = TAKE_1_2
 
@@ -53,3 +59,15 @@ def matching_preset(start_piles: list[int], allowed_takes: set[int] | None, mise
         ):
             return preset_code
     return None
+
+
+def next_take_set(current: set[int] | None, tapped: int | None) -> set[int] | None:
+    if tapped is None:
+        return None
+    if current is None:
+        return {tapped}
+
+    if tapped in current:
+        new_takes = current - {tapped}
+        return new_takes if new_takes else None
+    return current | {tapped}

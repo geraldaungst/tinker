@@ -46,10 +46,14 @@ class PageElements:
         self.forfeit_message = _get_element("forfeit-message")
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
+        self.custom_rule_controls = _get_element("custom-rule-controls")
+        self.take_set = _get_element("take-set")
+        self.take_tiles = _get_element("take-tiles")
         # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
         self.board_buttons: list[list] = []
         self.preset_buttons: list = []
+        self.take_checkboxes: dict = {}
 
 
 def say(message: str, box) -> None:
@@ -71,17 +75,24 @@ def hide_refusal() -> None:
         page.refusal_popup.hidePopover()
 
 
-def pluralize(number: int, word: str) -> str:
-    return f"{word}{'' if number == 1 else 's'}"
-
-
-def mark_current_preset_selected():
+def mark_current_preset_selected() -> None:
     current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
+
+    if current_preset is None:
+        selected_value = controls.CUSTOM
+    else:
+        selected_value = current_preset
+
     for preset_button in page.preset_buttons:
-        if preset_button.value == current_preset:
-            preset_button.checked = True
+        preset_button.checked = preset_button.value == selected_value
+
+
+def mark_take_checkboxes() -> None:
+    for take, checkbox in page.take_checkboxes.items():
+        if game.allowed_takes is None:
+            checkbox.checked = take is None
         else:
-            preset_button.checked = False
+            checkbox.checked = take in game.allowed_takes
 
 
 def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
@@ -98,7 +109,7 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
         this_pile.classList.add("pile")
         this_pile.setAttribute("role", "group")
         this_pile.setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} "
-                                             f"{pluralize(len(pile), 'counter')}.")
+                                             f"{rules.pluralize(len(pile), 'counter')}.")
         piles_to_return.append(this_pile)
 
         # Add pile header
@@ -130,28 +141,57 @@ def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
     return piles_to_return, buttons_to_return
 
 
+def new_input(input_code: str, input_class: str, input_type: str, label_text: str) -> tuple:
+    """Builds an input and its label and returns the input and label elements."""
+    this_input = document.createElement("input")
+    this_input.classList.add(input_class)
+    this_input.setAttribute("type", input_type)
+    this_input.setAttribute("value", input_code)
+    this_input.setAttribute("name", input_class)
+    input_id = f"{input_class}-{input_code.replace('_', '-')}"
+    this_input.setAttribute("id", input_id)
+
+    input_label = document.createElement("label")
+    input_label.setAttribute("for", input_id)
+    input_label.textContent = label_text
+    return this_input, input_label
+
+
 def generate_preset_buttons(preset_list: dict) -> list:
     # Confirm all presets have a label
-    if set(controls.PRESETS) != set(controls.PRESET_BUTTON_LABELS):
+    if set(preset_list) != set(controls.PRESET_BUTTON_LABELS):
         raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
-    button_list = []
-    for preset_code in preset_list:
-        this_preset = document.createElement("input")
-        button_list.append(this_preset)
-        this_preset.classList.add("preset")
-        this_preset.setAttribute("type", "radio")
-        this_preset.setAttribute("value", preset_code)
-        this_preset.setAttribute("name", "preset")
-        preset_id = f"preset-{preset_code.replace('_', '-')}"
-        this_preset.setAttribute("id", preset_id)
-        page.rule_presets.appendChild(this_preset)
+    code_label_pairs = [(code, controls.PRESET_BUTTON_LABELS[code]) for code in preset_list]
+    code_label_pairs.append((controls.CUSTOM, controls.CUSTOM_LABEL))
 
-        preset_label = document.createElement("label")
-        preset_label.setAttribute("for", preset_id)
-        preset_label.textContent = f"{controls.PRESET_BUTTON_LABELS[preset_code]}"
-        page.rule_presets.appendChild(preset_label)
+    button_list = []
+    for code, label_text in code_label_pairs:
+        button_element, label_element = new_input(code, "preset", "radio", label_text)
+        button_list.append(button_element)
+        page.rule_presets.appendChild(button_element)
+        page.rule_presets.appendChild(label_element)
         page.rule_presets.appendChild(document.createElement("br"))
+
     return button_list
+
+
+def generate_take_checkboxes(max_takes: int) -> dict:
+    checkboxes_to_return = {}
+
+    # Generate tiles for each available take up to max_takes
+    for take_index in range(1, max_takes + 1):
+        take_element, take_label = new_input(str(take_index), "take", "checkbox", str(take_index))
+        checkboxes_to_return[take_index] = take_element
+        page.take_tiles.appendChild(take_element)
+        page.take_tiles.appendChild(take_label)
+
+    # Add the No Limit checkbox to the tiles to allow taking an entire pile
+    no_limit_element, no_limit_label = new_input(controls.NO_LIMIT, "take", "checkbox", controls.NO_LIMIT_LABEL)
+    checkboxes_to_return[None] = no_limit_element
+    page.take_set.appendChild(no_limit_element)
+    page.take_set.appendChild(no_limit_label)
+
+    return checkboxes_to_return
 
 
 def game_setup() -> None:
@@ -169,6 +209,7 @@ def game_setup() -> None:
 
     # Display the rules for the players
     mark_current_preset_selected()
+    mark_take_checkboxes()
     display_rules(rules.generate_goal_text(game.misere),
                   rules.RULES_INTRO_TEXT,
                   rules.generate_rules_list(game.start_piles, game.allowed_takes))
@@ -194,7 +235,8 @@ def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: lis
     for pile_index in range(len(board_state)):
         remaining = len(board_state[pile_index]) - board_state[pile_index].count(board.TAKEN)
         pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
-                                                         f"{remaining} {pluralize(remaining, 'counter')} remaining.")
+                                                         f"{remaining} {rules.pluralize(remaining, 'counter')} "
+                                                         f"remaining.")
         for counter_index, counter in enumerate(board_state[pile_index]):
             # Set the correct button display based on button state
             aria_pressed_value = "true" if counter == board.SELECTED else "false"
@@ -278,7 +320,7 @@ def take_button_clicked() -> None:
         # We must show the Forfeit button before the win state is determined so that it's not
         # hidden by end_game() and then reactivated.
         page.forfeit_button.hidden = False
-        announce_msg = (f"{game.whose_turn()} took {counters_taken} {pluralize(counters_taken, 'counter')}"
+        announce_msg = (f"{game.whose_turn()} took {counters_taken} {rules.pluralize(counters_taken, 'counter')}"
                         f"{announce_piles}.")
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]
@@ -378,6 +420,14 @@ def preset_changed(event) -> None:
         # Resets the controls and returns without changing anything
         mark_current_preset_selected()
         return
+
+    if preset_id == controls.CUSTOM:
+        # Custom opens the Build your own rules section
+        page.custom_rule_controls.open = True
+        mark_current_preset_selected()
+        return
+
+    page.custom_rule_controls.open = False  # Close the custom panel details if a preset is in effect
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
     game.reset(game.player_names, start_piles, allowed_takes, misere)
     game_setup()
@@ -385,6 +435,43 @@ def preset_changed(event) -> None:
     which_preset = controls.PRESET_INDICES.get(preset_id)
     if which_preset is not None:
         say(f"Game reset to match preset {which_preset}.", page.announcements)
+
+
+@when("change", "#take-set")
+def take_set_changed(event) -> None:
+    tapped = event.target.value
+    tapped = None if tapped == controls.NO_LIMIT else int(tapped)
+    if rules.game_started(game.gameboard):
+        # Like in preset_changed, click on rules panel should not do anything mid-game
+        mark_take_checkboxes()
+        return
+
+    take_set = controls.next_take_set(game.allowed_takes, tapped)
+
+    cap_violations = rules.validate_rules(game.start_piles, take_set, game.misere)
+    if not cap_violations:
+        game.reset(game.player_names, game.start_piles, take_set, game.misere)
+        game_setup()
+        if take_set is None:
+            say("You may now take any number of counters, up to a whole pile.", page.announcements)
+        else:
+            say(f"You must now take {rules.format_with_or(take_set, ' ')} "
+                f"{rules.pluralize(sum(take_set), "counter")} on your turn.", page.announcements)
+    else:
+        formatted_error = ", ".join(map(str, cap_violations))
+        raise ValueError(f"next_take_set returned the following errors: {formatted_error}.")
+
+
+@when("click", "#take-set")
+def take_set_clicked(event) -> None:
+    """Check for a click on the No Limit tile when game.allowed_takes is already at No limit.
+    In this instance, the click is canceled to prevent toggling the checkbox. Game state
+    is left alone. All other clicks are ignored."""
+    if event.target == page.take_checkboxes[None] and game.allowed_takes is None:
+        # Cancel the click
+        event.preventDefault()
+        # Let the user know what happened
+        say("Tap a number to set a specific take limit.", page.status)
 
 
 # Build the board
@@ -399,6 +486,7 @@ if not rules_errors:
     page = PageElements()
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
+    page.take_checkboxes = generate_take_checkboxes(defaults.TAKE_SIZE_MAX)
     game_setup()
 else:
     formatted_errors = ', '.join(map(str, rules_errors))
