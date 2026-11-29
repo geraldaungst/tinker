@@ -74,6 +74,8 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None) 
         rules_list.append("You must take 1 or more counters from a pile, including the whole pile.")
     else:
         sorted_takes = sorted(allowed_takes)
+        # Using sum(allowed_takes) as the quantity value is a concise way to isolate {1} for
+        # singular and all other sets for plural of "counter".
         rules_list.append(f"You must take {format_with_or(sorted_takes, ', ')} "
                           f"{pluralize(sum(allowed_takes), 'counter')}.")
     pile_count: int = len(start_piles)
