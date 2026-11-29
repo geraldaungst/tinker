@@ -41,8 +41,11 @@ CUSTOM_LABEL = "Custom Rules"   # User-facing label for the custom tile
 NO_LIMIT = "no_limit"   # tile ID for the No Limit button
 NO_LIMIT_LABEL = "No Limit"  # User-facing label for the No Limit button
 
-# Define the default preset; replaces individual default rules in defaults.py
+# Define the default preset
 DEFAULT_PRESET = TAKE_1_2
+
+# Default player names
+PLAYER_NAMES: tuple[str, str] = ("Player 1", "Player 2")
 
 
 def matching_preset(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> str | None:

@@ -9,7 +9,7 @@ model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
 from board import SELECTED, TAKEN, get_this_counter
-from defaults import PILE_COUNT_MAX, PILE_SIZE_MAX, TAKE_SIZE_MAX
+from limits import PILE_COUNT_MAX, PILE_SIZE_MAX, TAKE_SIZE_MAX
 
 # GLOBAL CONSTANTS
 # Global refusal reason codes
@@ -167,7 +167,7 @@ def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, miser
     if not isinstance(misere, bool):
         raise TypeError("misere must be a boolean")
 
-    # Now check that values of rules are within the cap set in defaults.py
+    # Now check that values of rules are within the cap set in limits.py
     cap_violations = []
     if len(start_piles) < 1:
         cap_violations.append(PILE_COUNT_TOO_SMALL)

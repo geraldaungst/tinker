@@ -19,8 +19,8 @@ planned and built is in `docs/`.
   for planned sections: Fraunces 600 and Instrument Sans.
 - `nim/` — the Nim game. `index.html` and `nim.css` are the page and its
   game-only styles; `nim.py` is the page layer (the only module that
-  imports `pyscript`); `board.py`, `rules.py`, `gamedata.py` and
-  `defaults.py` are plain Python with no browser dependency; `nim_test.py`
+  imports `pyscript`); `board.py`, `rules.py`, `gamedata.py`, `controls.py`,
+  and `limits.py` are plain Python with no browser dependency; `nim_test.py`
   tests them and is not uploaded.
 - `vendor/pyscript/`, `vendor/micropython/` — PyScript 0.7.31 and
   MicroPython 1.29.0-6, hosted here instead of a CDN. Don't edit; replace

@@ -553,7 +553,7 @@ def main():
     # Codes are compared without regard to order, but each code must appear exactly as many times as listed
     # (a code is reported once however many piles or takes trigger it).
     # The caps are written as literal numbers (6 piles, 40 counters, takes of 9) so that the tests state the
-    # spec. If a cap in defaults.py changes on purpose, the boundary cases here must change with it.
+    # spec. If a cap in limits.py changes on purpose, the boundary cases here must change with it.
     validate_rules_cases = [
         # Valid rule sets
         ([15], {1, 2}, False, []),
