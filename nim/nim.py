@@ -18,6 +18,8 @@ import rules
 import gamedata
 import controls
 
+MINUS_SIGN = "\u2212"   # Needed for stepper button labels
+
 
 # Helper function to catch a missing element id.
 def _get_element(element_id: str):
@@ -156,6 +158,65 @@ def new_input(input_code: str, input_class: str, input_type: str, label_text: st
     input_label.textContent = label_text
     return this_input, input_label
 
+def new_stepper(id_base: str, decrease_name: str, increase_name: str, stepper_max: int, label_text: str) -> tuple:
+    """Builds a stepper: a labeled number input between a decrease and an increase button.
+
+     The input's id is "stepper-" plus id_base with underscores changed to hyphens, and the
+     label points to it. The minimum is always 1 (see limits.py) and the step is 1. This
+     function does not add anything to the page; the caller appends the wrapper.
+
+     Parameters:
+         id_base: Distinguishes this stepper's input id from every other stepper's.
+         decrease_name: The decrease button's accessible name.
+         increase_name: The increase button's accessible name.
+         stepper_max: The largest value the input allows.
+         label_text: The visible label.
+
+     Returns a tuple, in this order: the wrapper div (which holds the label and the
+     other three elements), the input, the decrease button, the increase button. The
+     caller keeps the last three so the sync step and the listeners can reach them.
+     """
+    # Container for the whole stepper
+    this_stepper = document.createElement("div")
+    this_stepper.classList.add("stepper")
+
+    # Label element
+    stepper_label = document.createElement("label")
+    stepper_id = f"stepper-{id_base.replace('_', '-')}"
+    stepper_label.setAttribute("for", stepper_id)
+    stepper_label.textContent = label_text
+
+    # Text input and display to show the current stepper value
+    number_input = document.createElement("input")
+    number_input.setAttribute("type", "number")
+    number_input.setAttribute("id", stepper_id)
+    # Minimum is always 1: see note in limits.py
+    number_input.setAttribute("min", "1")
+    number_input.setAttribute("max", str(stepper_max))
+    number_input.setAttribute("step", "1")
+    number_input.setAttribute("inputmode", "numeric")
+
+    # Buttons to decrease or increase the stepper value
+    decrease_button = document.createElement("button")
+    decrease_button.setAttribute("type", "button")
+    decrease_button.setAttribute("aria-label", decrease_name)
+    decrease_button.textContent = MINUS_SIGN    # Defined above at \u2212; true mathematical minus
+    decrease_button.setAttribute("value", "-1")
+    increase_button = document.createElement("button")
+    increase_button.setAttribute("type", "button")
+    increase_button.setAttribute("aria-label", increase_name)
+    increase_button.textContent = "+"
+    increase_button.setAttribute("value", "+1")
+
+    # Assemble the whole stepper
+    this_stepper.appendChild(stepper_label)
+    this_stepper.appendChild(decrease_button)
+    this_stepper.appendChild(number_input)
+    this_stepper.appendChild(increase_button)
+
+    # Return all elements
+    return this_stepper, number_input, decrease_button, increase_button
+
 
 def generate_preset_buttons(preset_list: dict) -> list:
     # Confirm all presets have a label
@@ -192,6 +253,10 @@ def generate_take_checkboxes(max_takes: int) -> dict:
     page.take_set.appendChild(no_limit_label)
 
     return checkboxes_to_return
+
+
+def generate_pile_count_stepper():
+    pass
 
 
 def game_setup() -> None:
