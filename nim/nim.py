@@ -51,11 +51,16 @@ class PageElements:
         self.custom_rule_controls = _get_element("custom-rule-controls")
         self.take_set = _get_element("take-set")
         self.take_tiles = _get_element("take-tiles")
+        self.pile_count = _get_element("pile-count")
+
         # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
         self.board_buttons: list[list] = []
         self.preset_buttons: list = []
         self.take_checkboxes: dict = {}
+        self.pile_count_input = None
+        self.pile_count_decrease = None
+        self.pile_count_increase = None
 
 
 def say(message: str, box) -> None:
@@ -255,8 +260,19 @@ def generate_take_checkboxes(max_takes: int) -> dict:
     return checkboxes_to_return
 
 
-def generate_pile_count_stepper():
-    pass
+def generate_pile_count_stepper() -> None:
+    """Builds the pile-count stepper, adds it to the page, and stores its input and buttons on page."""
+    stepper_wrapper, pile_input, decrease, increase = new_stepper(
+        "pile_count",
+        "Remove a pile",
+        "Add a pile",
+        limits.PILE_COUNT_MAX,
+        "Number of piles"
+    )
+    page.pile_count.appendChild(stepper_wrapper)
+    page.pile_count_input = pile_input
+    page.pile_count_decrease = decrease
+    page.pile_count_increase = increase
 
 
 def game_setup() -> None:
@@ -549,9 +565,12 @@ rules_errors = rules.validate_rules(initial_piles, initial_takes, initial_misere
 if not rules_errors:
     game = gamedata.GameData(controls.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
     page = PageElements()
+
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
     page.take_checkboxes = generate_take_checkboxes(limits.TAKE_SIZE_MAX)
+    generate_pile_count_stepper()
+
     game_setup()
 else:
     formatted_errors = ', '.join(map(str, rules_errors))
