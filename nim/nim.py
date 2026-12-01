@@ -267,7 +267,7 @@ def generate_pile_count_stepper() -> None:
         "Remove a pile",
         "Add a pile",
         limits.PILE_COUNT_MAX,
-        "Number of piles"
+        "How many piles"
     )
     page.pile_count.appendChild(stepper_wrapper)
     page.pile_count_input = pile_input
