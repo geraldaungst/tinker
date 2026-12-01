@@ -750,54 +750,95 @@ def main():
 
 
     # -----------------------
+    # Test try_parse_int()
+    # -----------------------
+    # Cases are (text, expected).
+    # Expected is an int or None.
+
+    parse_int_cases = [
+        ("3", 3), ("0", 0), ("100", 100), ("007", 7),
+        ("-3", -3), ("-1", -1), ("+1", 1), (" 3 ", 3),
+        ("", None), ("   ", None), ("abc", None), ("3a", None), ("--3", None),
+        ("3.0", None), ("2.5", None), ("1e1", None), ("\u00b2", None),
+    ]
+
+    for text, expected in parse_int_cases:
+        print(f'Testing "{text}" | ', end='')
+        output = controls.try_parse_int(text)
+        assert output == expected, f'try_parse_int("{text}") should return {expected}, got {output}'
+        print(f"{BLUE} OK{RESET}")
+
+
+
+    # -----------------------
     # Test next_pile_list()
     # -----------------------
     # Cases are (current, increment, expected).
     # Expected is a list of ints or an exception.
 
     next_pile_list_cases = [
-        # Routine changes
-        ([3, 4, 5], 1, [3, 4, 5, 10]),
-        ([3, 4, 5], -1, [3, 4]),
-        ([3, 4], -1, [3]),
-        ([3], 1, [3, 10]),
-        ([40, 40], 1, [40, 40, 10]),
-        ([3, 4, 5, 6, 7], 1, [3, 4, 5, 6, 7, 10]),
-        ([3, 4, 5, 6, 7, 8], -1, [3, 4, 5, 6, 7]),
+        # Growing: new piles are DEFAULT_PILE_SIZE (10) and go at the end; existing piles keep their sizes
+        ([3], 2, [3, 10]),
+        ([3, 4, 5], 4, [3, 4, 5, 10]),
+        ([40, 1], 3, [40, 1, 10]),
+        ([3], 4, [3, 10, 10, 10]),
+        ([40, 1], 6, [40, 1, 10, 10, 10, 10]),
+        ([3, 4, 5, 6, 7], 6, [3, 4, 5, 6, 7, 10]),
 
-        # Testing clamp at pile count extremes
-        ([3, 4, 5, 6, 7, 8], 1, [3, 4, 5, 6, 7, 8]),
-        ([10], -1, [10]),
+        # Shrinking: piles come off the end
+        ([3, 4, 5], 2, [3, 4]),
+        ([3, 4], 1, [3]),
+        ([3, 4, 5, 6, 7, 8], 5, [3, 4, 5, 6, 7]),
+        ([3, 4, 5, 6, 7, 8], 3, [3, 4, 5]),
+        ([3, 4, 5, 6, 7, 8], 1, [3]),
 
-        # Testing that decrement always removes the pile with the highest index
-        ([9, 7, 5, 3], -1, [9, 7, 5]),
-        ([1, 9, 2, 8], -1, [1, 9, 2]),
-        ([2, 2, 8, 2], -1, [2, 2, 8]),
-        ([9, 7, 7, 9], -1, [9, 7, 7]),
+        # Which pile is removed: first, last, largest and smallest all differ, and duplicates
+        ([9, 7, 5, 3], 3, [9, 7, 5]),
+        ([1, 9, 2, 8], 3, [1, 9, 2]),
+        ([2, 2, 8, 2], 3, [2, 2, 8]),
+        ([9, 7, 7, 9], 3, [9, 7, 7]),
+        ([9, 7, 5, 3], 2, [9, 7]),
 
-        # Testing exception handling (bad increment)
-        ([3, 4, 5], 2, ValueError),
-        ([3, 4, 5], 100, ValueError),
-        ([3, 4, 5], 0, ValueError),
-        ([3, 4, 5], -2, ValueError),
-        ([3, 4, 5], -75, ValueError),
+        # Target equals the current count: an equal list comes back
+        ([3, 4, 5], 3, [3, 4, 5]),
+        ([10], 1, [10]),
+        ([3, 4, 5, 6, 7, 8], 6, [3, 4, 5, 6, 7, 8]),
+
+        # Clamp at the top: a target above the cap behaves like the cap
+        ([3, 4, 5], 7, [3, 4, 5, 10, 10, 10]),
+        ([3, 4, 5], 100, [3, 4, 5, 10, 10, 10]),
+        ([3, 4, 5, 6, 7, 8], 7, [3, 4, 5, 6, 7, 8]),
+        ([3, 4, 5, 6, 7, 8], 1000, [3, 4, 5, 6, 7, 8]),
+        ([3, 4, 5, 6, 7], 9, [3, 4, 5, 6, 7, 10]),
+
+        # Clamp at the bottom: a target below 1 behaves like 1
+        ([3, 4, 5], 0, [3]),
+        ([3, 4, 5], -1, [3]),
+        ([3, 4, 5], -100, [3]),
+        ([10], 0, [10]),
+        ([10], -5, [10]),
+
+        # Bad target types. A bool is rejected even though True == 1
         ([3, 4, 5], True, TypeError),
         ([3, 4, 5], False, TypeError),
         ([3, 4, 5], 1.0, TypeError),
+        ([3, 4, 5], 2.5, TypeError),
+        ([3, 4, 5], "3", TypeError),
+        ([3, 4, 5], None, TypeError),
     ]
 
-    for current, increment, expected in next_pile_list_cases:
+    for current, target, expected in next_pile_list_cases:
         previous_list = current.copy()
-        print(f"Testing current: {current}, increment: {increment} | ", end="")
+        print(f"Testing current: {current}, target: {target} | ", end="")
         if isinstance(expected, type):
             try:
-                result = controls.next_pile_list(current, increment)
+                result = controls.next_pile_list(current, target)
             except expected as e:
                 print(f"{RED} ** {expected.__name__}: {e}{RESET}")
             else:
                 raise AssertionError(f"Expected {expected.__name__}, but got {result}")
         else:
-            output_list = controls.next_pile_list(current, increment)
+            output_list = controls.next_pile_list(current, target)
             assert output_list == expected, f"next_pile_list should return {expected}, got {output_list}"
             print(f"{BLUE} OK{RESET}")
 
@@ -806,22 +847,22 @@ def main():
             assert output_list is not current, "next_pile_list returns the original object instead of a new list"
             print(f"{BLUE} OK{RESET}")
 
-    # Test chaining the increment and decrement past the clamp values
-    print("Testing chain increment and decrement past extremes | ", end="")
+    # Test chaining target values incrementally past the clamp values
+    print("Testing chain target values past extremes | ", end="")
     min_to_max = [5]
     max_to_min = [9, 8, 7, 6, 5, 4]
-    for _ in range(7):  # Intentionally going past the extremes twice
-        min_to_max = controls.next_pile_list(min_to_max, 1)
-        max_to_min = controls.next_pile_list(max_to_min, -1)
-    assert min_to_max == [5, 10, 10, 10, 10, 10], "Increment past the cap does not clamp properly"
-    assert max_to_min == [9], "Decrement below 1 pile does not clamp properly"
+    for target in range(1, 11):  # Intentionally going past the extremes more than once
+        min_to_max = controls.next_pile_list(min_to_max, target)
+        max_to_min = controls.next_pile_list(max_to_min, 7-target)  # Target values will range from 6 down to -3
+    assert min_to_max == [5, 10, 10, 10, 10, 10], "Target value past the cap does not clamp properly"
+    assert max_to_min == [9], "Target value below 1 pile does not clamp properly"
     print(f"{BLUE} OK{RESET}")
 
     # Test remove-then-add to ensure new pile is default value of 10
     print("Testing remove-then-add to ensure new pile is default | ", end="")
     test_pile = [3, 4, 5]
-    test_pile = controls.next_pile_list(test_pile, -1)
-    test_pile = controls.next_pile_list(test_pile, 1)
+    test_pile = controls.next_pile_list(test_pile, 2)
+    test_pile = controls.next_pile_list(test_pile, 3)
     assert test_pile == [3, 4, 10], f"Remove-then-add: expected [3, 4, 10], got {test_pile}"
     print(f"{BLUE} OK{RESET}")
 
