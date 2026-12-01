@@ -105,6 +105,7 @@ def mark_take_checkboxes() -> None:
 def sync_pile_count() -> None:
     count = len(game.start_piles)
     page.pile_count_input.value = str(count)
+    page.pile_count_input.setAttribute("aria-valuetext", f"{count} {rules.pluralize(count, 'pile')}")
     page.pile_count_decrease.disabled = count == 1
     page.pile_count_increase.disabled = count == limits.PILE_COUNT_MAX
 
@@ -563,6 +564,21 @@ def take_set_clicked(event) -> None:
         say("Tap a number to set a specific take limit.", page.status)
 
 
+def update_pile_list(target: int) -> None:
+    new_pile_list = controls.next_pile_list(game.start_piles, target)
+    cap_violations = rules.validate_rules(new_pile_list, game.allowed_takes, game.misere)
+    if not cap_violations:
+        game.reset(game.player_names, new_pile_list, game.allowed_takes, game.misere)
+        game_setup()
+        count = len(game.start_piles)
+        message = f"{count} {rules.pluralize(count, "pile")}"
+        page.pile_count_input.setAttribute("aria-valuetext", message)
+        say(f"Now playing with {count} {rules.pluralize(count, 'pile')}.", page.announcements)
+    else:
+        formatted_error = ", ".join(map(str, cap_violations))
+        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+
+
 @when("click", "#pile-count")
 def pile_count_clicked(event) -> None:
     # Do not modify pile count after the game starts
@@ -574,16 +590,19 @@ def pile_count_clicked(event) -> None:
     if event.target.matches("button"):
         # Button value will be either +1 or -1
         target = len(game.start_piles) + int(event.target.value)
-        new_pile_list = controls.next_pile_list(game.start_piles, target)
-        cap_violations = rules.validate_rules(new_pile_list, game.allowed_takes, game.misere)
-        if not cap_violations:
-            game.reset(game.player_names, new_pile_list, game.allowed_takes, game.misere)
-            game_setup()
-            count = len(game.start_piles)
-            say(f"Now playing with {count} {rules.pluralize(count, "pile")}.", page.announcements)
-        else:
-            formatted_error = ", ".join(map(str, cap_violations))
-            raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+        update_pile_list(target)
+
+
+@when("change", "#pile-count")
+def pile_count_changed(event) -> None:
+    target = controls.try_parse_int(event.target.value)
+    # If not a valid integer, or game has already started, don't change the pile count
+    if target is None or rules.game_started(game.gameboard):
+        sync_pile_count()
+        return
+
+    # Pile count is valid, so update the board
+    update_pile_list(target)
 
 
 # Build the board
