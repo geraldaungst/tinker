@@ -571,8 +571,6 @@ def update_pile_list(target: int) -> None:
         game.reset(game.player_names, new_pile_list, game.allowed_takes, game.misere)
         game_setup()
         count = len(game.start_piles)
-        message = f"{count} {rules.pluralize(count, "pile")}"
-        page.pile_count_input.setAttribute("aria-valuetext", message)
         say(f"Now playing with {count} {rules.pluralize(count, 'pile')}.", page.announcements)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
