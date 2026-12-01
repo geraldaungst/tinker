@@ -5,6 +5,7 @@ controls.py
 Description: Contains the code and presets for Nim rules control panel
 """
 from collections import namedtuple, OrderedDict
+import limits
 
 # Preset Table
 TAKE_1_2: str = "take_1_or_2"
@@ -41,11 +42,18 @@ CUSTOM_LABEL = "Custom Rules"   # User-facing label for the custom tile
 NO_LIMIT = "no_limit"   # tile ID for the No Limit button
 NO_LIMIT_LABEL = "No Limit"  # User-facing label for the No Limit button
 
-# Define the default preset
+# Define the defaults
 DEFAULT_PRESET = TAKE_1_2
-
-# Default player names
+DEFAULT_PILE_SIZE = 10
 PLAYER_NAMES: tuple[str, str] = ("Player 1", "Player 2")
+
+
+def try_parse_int(text: str) -> int | None:
+    # Converts a string into an int; returns None if the string cannot be converted
+    try:
+        return int(text)
+    except ValueError:
+        return None
 
 
 def matching_preset(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> str | None:
@@ -74,3 +82,33 @@ def next_take_set(current: set[int] | None, tapped: int | None) -> set[int] | No
         new_takes = current - {tapped}
         return new_takes if new_takes else None
     return current | {tapped}
+
+
+def next_pile_list(current: list[int], target: int) -> list[int]:
+    """Builds a new pile list: a list of ints defining pile sizes given a new target pile count.
+
+    Parameters:
+        current: list of pile sizes from the current game state.
+        target: target number of piles to return.
+
+    Minimum pile count is always 1, maximum is defined in limits.py by PILE_COUNT_MAX.
+    Target pile count outside of this range is clamped. Target value that is not an int raises a TypeError.
+    All modifications are made on a copy of the current list.
+    The modified list is returned, the original is untouched.
+    When the target increases the pile count, new piles (size = DEFAULT_PILE_SIZE) are added at the end of the list
+    When the target decreases the pile count, piles are removed from the end of the list.
+    """
+    pile_list = current.copy()
+    if type(target) is not int:
+        raise TypeError("target pile count must be an integer")
+    # Clamp target value within bounds set by limits.py
+    target = max(1, min(target, limits.PILE_COUNT_MAX))
+
+    # Create the new list by extending with default pile size, or stripping the end of the list
+    # diff == 0 means the target size is the current size, so the list is left untouched
+    diff = target - len(pile_list)
+    if diff > 0:
+        pile_list.extend([DEFAULT_PILE_SIZE] * diff)
+    elif diff < 0:
+        del pile_list[diff:]
+    return pile_list

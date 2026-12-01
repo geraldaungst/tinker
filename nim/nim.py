@@ -18,6 +18,8 @@ import rules
 import gamedata
 import controls
 
+MINUS_SIGN = "\u2212"   # Needed for stepper button labels
+
 
 # Helper function to catch a missing element id.
 def _get_element(element_id: str):
@@ -49,11 +51,16 @@ class PageElements:
         self.custom_rule_controls = _get_element("custom-rule-controls")
         self.take_set = _get_element("take-set")
         self.take_tiles = _get_element("take-tiles")
+        self.pile_count = _get_element("pile-count")
+
         # The attributes below will hold the relevant page elements once they are created
         self.board_piles: list = []
         self.board_buttons: list[list] = []
         self.preset_buttons: list = []
         self.take_checkboxes: dict = {}
+        self.pile_count_input = None
+        self.pile_count_decrease = None
+        self.pile_count_increase = None
 
 
 def say(message: str, box) -> None:
@@ -93,6 +100,14 @@ def mark_take_checkboxes() -> None:
             checkbox.checked = take is None
         else:
             checkbox.checked = take in game.allowed_takes
+
+
+def sync_pile_count() -> None:
+    count = len(game.start_piles)
+    page.pile_count_input.value = str(count)
+    page.pile_count_input.setAttribute("aria-valuetext", f"{count} {rules.pluralize(count, 'pile')}")
+    page.pile_count_decrease.disabled = count == 1
+    page.pile_count_increase.disabled = count == limits.PILE_COUNT_MAX
 
 
 def display_board(board_to_display: list[list[str]]) -> tuple[list, list[list]]:
@@ -156,6 +171,65 @@ def new_input(input_code: str, input_class: str, input_type: str, label_text: st
     input_label.textContent = label_text
     return this_input, input_label
 
+def new_stepper(id_base: str, decrease_name: str, increase_name: str, stepper_max: int, label_text: str) -> tuple:
+    """Builds a stepper: a labeled number input between a decrease and an increase button.
+
+     The input's id is "stepper-" plus id_base with underscores changed to hyphens, and the
+     label points to it. The minimum is always 1 (see limits.py) and the step is 1. This
+     function does not add anything to the page; the caller appends the wrapper.
+
+     Parameters:
+         id_base: Distinguishes this stepper's input id from every other stepper's.
+         decrease_name: The decrease button's accessible name.
+         increase_name: The increase button's accessible name.
+         stepper_max: The largest value the input allows.
+         label_text: The visible label.
+
+     Returns a tuple, in this order: the wrapper div (which holds the label and the
+     other three elements), the input, the decrease button, the increase button. The
+     caller keeps the last three so the sync step and the listeners can reach them.
+     """
+    # Container for the whole stepper
+    this_stepper = document.createElement("div")
+    this_stepper.classList.add("stepper")
+
+    # Label element
+    stepper_label = document.createElement("label")
+    stepper_id = f"stepper-{id_base.replace('_', '-')}"
+    stepper_label.setAttribute("for", stepper_id)
+    stepper_label.textContent = label_text
+
+    # Text input and display to show the current stepper value
+    number_input = document.createElement("input")
+    number_input.setAttribute("type", "number")
+    number_input.setAttribute("id", stepper_id)
+    # Minimum is always 1: see note in limits.py
+    number_input.setAttribute("min", "1")
+    number_input.setAttribute("max", str(stepper_max))
+    number_input.setAttribute("step", "1")
+    number_input.setAttribute("inputmode", "numeric")
+
+    # Buttons to decrease or increase the stepper value
+    decrease_button = document.createElement("button")
+    decrease_button.setAttribute("type", "button")
+    decrease_button.setAttribute("aria-label", decrease_name)
+    decrease_button.textContent = MINUS_SIGN    # Defined above at \u2212; true mathematical minus
+    decrease_button.setAttribute("value", "-1")
+    increase_button = document.createElement("button")
+    increase_button.setAttribute("type", "button")
+    increase_button.setAttribute("aria-label", increase_name)
+    increase_button.textContent = "+"
+    increase_button.setAttribute("value", "+1")
+
+    # Assemble the whole stepper
+    this_stepper.appendChild(stepper_label)
+    this_stepper.appendChild(decrease_button)
+    this_stepper.appendChild(number_input)
+    this_stepper.appendChild(increase_button)
+
+    # Return all elements
+    return this_stepper, number_input, decrease_button, increase_button
+
 
 def generate_preset_buttons(preset_list: dict) -> list:
     # Confirm all presets have a label
@@ -194,6 +268,21 @@ def generate_take_checkboxes(max_takes: int) -> dict:
     return checkboxes_to_return
 
 
+def generate_pile_count_stepper() -> None:
+    """Builds the pile-count stepper, adds it to the page, and stores its input and buttons on page."""
+    stepper_wrapper, pile_input, decrease, increase = new_stepper(
+        "pile_count",
+        "Remove a pile",
+        "Add a pile",
+        limits.PILE_COUNT_MAX,
+        "How many piles"
+    )
+    page.pile_count.appendChild(stepper_wrapper)
+    page.pile_count_input = pile_input
+    page.pile_count_decrease = decrease
+    page.pile_count_increase = increase
+
+
 def game_setup() -> None:
     """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
     # Get page elements for the board pile <div>s and board counter buttons
@@ -210,6 +299,7 @@ def game_setup() -> None:
     # Display the rules for the players
     mark_current_preset_selected()
     mark_take_checkboxes()
+    sync_pile_count()
     display_rules(rules.generate_goal_text(game.misere),
                   rules.RULES_INTRO_TEXT,
                   rules.generate_rules_list(game.start_piles, game.allowed_takes))
@@ -459,7 +549,7 @@ def take_set_changed(event) -> None:
                 f"{rules.pluralize(sum(take_set), "counter")} on your turn.", page.announcements)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
-        raise ValueError(f"next_take_set returned the following errors: {formatted_error}.")
+        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
 
 
 @when("click", "#take-set")
@@ -474,6 +564,45 @@ def take_set_clicked(event) -> None:
         say("Tap a number to set a specific take limit.", page.status)
 
 
+def update_pile_list(target: int) -> None:
+    new_pile_list = controls.next_pile_list(game.start_piles, target)
+    cap_violations = rules.validate_rules(new_pile_list, game.allowed_takes, game.misere)
+    if not cap_violations:
+        game.reset(game.player_names, new_pile_list, game.allowed_takes, game.misere)
+        game_setup()
+        count = len(game.start_piles)
+        say(f"Now playing with {count} {rules.pluralize(count, 'pile')}.", page.announcements)
+    else:
+        formatted_error = ", ".join(map(str, cap_violations))
+        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+
+
+@when("click", "#pile-count")
+def pile_count_clicked(event) -> None:
+    # Do not modify pile count after the game starts
+    if rules.game_started(game.gameboard):
+        sync_pile_count()
+        return
+
+    # Only act on a click if the click is one of the two buttons in the stepper
+    if event.target.matches("button"):
+        # Button value will be either +1 or -1
+        target = len(game.start_piles) + int(event.target.value)
+        update_pile_list(target)
+
+
+@when("change", "#pile-count")
+def pile_count_changed(event) -> None:
+    target = controls.try_parse_int(event.target.value)
+    # If not a valid integer, or game has already started, don't change the pile count
+    if target is None or rules.game_started(game.gameboard):
+        sync_pile_count()
+        return
+
+    # Pile count is valid, so update the board
+    update_pile_list(target)
+
+
 # Build the board
 initial_piles, initial_takes, initial_misere = controls.PRESETS[controls.DEFAULT_PRESET]
 initial_piles = list(initial_piles)
@@ -484,9 +613,12 @@ rules_errors = rules.validate_rules(initial_piles, initial_takes, initial_misere
 if not rules_errors:
     game = gamedata.GameData(controls.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
     page = PageElements()
+
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
     page.take_checkboxes = generate_take_checkboxes(limits.TAKE_SIZE_MAX)
+    generate_pile_count_stepper()
+
     game_setup()
 else:
     formatted_errors = ', '.join(map(str, rules_errors))
