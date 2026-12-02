@@ -283,6 +283,19 @@ def generate_pile_count_stepper() -> None:
     page.pile_count_increase = increase
 
 
+def refresh_after_draw() -> None:
+    """Refreshes common page elements after a full-page or counter-only redraw:
+        1. Clear page status panel
+        2. Light correct preset tile or custom tile
+        3. Sync pile size steppers from game state (future feature)
+        4. Set pile size stepper visibility based on game state and custom panel visibility (future feature)
+    """
+    say("", page.status)   # Clears the page status panel
+    mark_current_preset_selected()
+    # TODO Sync pile size stepper will go here
+    # TODO Pile size stepper visibility check will go here
+
+
 def game_setup() -> None:
     """Reads game (instance of GameData) and writes to page (instance of PageElements)."""
     # Get page elements for the board pile <div>s and board counter buttons
@@ -294,10 +307,9 @@ def game_setup() -> None:
     page.new_game_button.hidden = True
     page.board_display.inert = False
 
-    say("", page.status)   # Clears the page status panel
+    refresh_after_draw()
 
-    # Display the rules for the players
-    mark_current_preset_selected()
+    # Refresh rules control panel and display the rules for the players
     mark_take_checkboxes()
     sync_pile_count()
     display_rules(rules.generate_goal_text(game.misere),
