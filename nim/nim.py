@@ -125,9 +125,21 @@ def generate_pile_mats() -> list:
         pile_header_group = document.createElement("div")
         pile_header_group.classList.add("pile-label")
         pile_header = document.createElement("h3")
+        pile_id = f"pile-{pile_index + 1}"
         pile_header.textContent = f"Pile {pile_index + 1}"
+        pile_header.setAttribute("id", f"{pile_id}-header")
         pile_header_group.appendChild(pile_header)
         this_pile.appendChild(pile_header_group)
+
+        # Add pile stepper (TEMPORARILY hardcoded for pile 2 only)
+        if pile_index == 1:
+            stepper, input_field, decrease, increase = new_stepper(pile_id, "Make pile smaller", "Make pile bigger",
+                                                                   limits.PILE_COUNT_MAX, "TEMP")
+            # Remove TEMP label since the <h3> provides the accessible name
+            if label := stepper.querySelector("label"):
+                label.remove()
+            stepper.setAttribute("aria-labelledby", f"{pile_id}-header")
+            pile_header_group.appendChild(stepper)
 
         # Add a button group for the counters, which will be filled by generate_pile_counters
         button_group = document.createElement("div")
