@@ -27,6 +27,11 @@ main {
 
 }
 
+/* PROTOTYPE CSS - just for testing purposes - may be modified or removed before deployment */
+#board:not([data-size-steppers="shown"]) .stepper {
+  visibility: hidden;
+}
+
 #action-button-row {
   display: flex;
   justify-content: space-between;
