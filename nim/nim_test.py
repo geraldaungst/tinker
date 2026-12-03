@@ -868,6 +868,37 @@ def main():
 
 
     # -----------------------
+    # Test pile_size_visible()
+    # -----------------------
+    # Cases are (game_started, panel_open, preset_code, expected).
+    # preset_code is a preset's code, or None when the rules match no preset.
+    # All eight combinations of the three facts are listed.
+
+    pile_size_visible_cases = [
+        # Game in progress: hidden no matter what else is true
+        (True, True, TAKE_1_2, False),
+        (True, True, None, False),
+        (True, False, TAKE_1_2, False),
+        (True, False, None, False),
+
+        # No game in progress, panel open: visible whether or not a preset matches
+        (False, True, TAKE_1_2, True),
+        (False, True, None, True),
+
+        # No game in progress, panel closed: visible only when no preset matches
+        (False, False, None, True),
+        (False, False, TAKE_1_2, False),
+    ]
+
+    for game_started, panel_open, preset_code, expected in pile_size_visible_cases:
+        print(f"Testing started: {game_started}, panel open: {panel_open}, preset: {preset_code} | ", end="")
+        result = controls.pile_size_visible(game_started, panel_open, preset_code)
+        assert result is expected, \
+            f"pile_size_visible({game_started}, {panel_open}, {preset_code}) should return {expected}, got {result}"
+        print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
     # End of tests
     # If we arrive here, all tests passed without raising
     # -----------------------

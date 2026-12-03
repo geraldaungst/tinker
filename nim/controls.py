@@ -112,3 +112,13 @@ def next_pile_list(current: list[int], target: int) -> list[int]:
     elif diff < 0:
         del pile_list[diff:]
     return pile_list
+
+
+def pile_size_visible(game_started: bool, panel_open: bool, preset_code: str | None) -> bool:
+    if game_started:
+        return False
+    if panel_open:
+        return True
+    if preset_code is None:
+        return True
+    return False
