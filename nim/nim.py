@@ -495,6 +495,7 @@ def take_button_clicked() -> None:
             announce_msg += f" It is now {game.whose_turn()}'s turn."
             status_msg = ""
         game.gameboard = updated_board
+        set_pile_size_stepper_visibility()
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
@@ -531,6 +532,11 @@ def read_rules_link_clicked() -> None:
 def how_to_play_link_clicked() -> None:
     if not page.rules_details.open:
         say("", page.announcements)
+
+
+@when("toggle", "#custom-rule-controls")
+def custom_rules_panel_toggled() -> None:
+    set_pile_size_stepper_visibility()
 
 
 # Closes the refusal popup when clicking directly on it.
