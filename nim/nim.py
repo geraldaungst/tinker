@@ -328,17 +328,26 @@ def generate_pile_count_stepper() -> None:
     page.pile_count_increase = increase
 
 
+def set_pile_size_stepper_visibility() -> None:
+    """Determines whether pile size steppers should be visible, then sets data- attribute on #board for css"""
+    current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
+    if controls.pile_size_visible(rules.game_started(game.gameboard), page.custom_rule_controls.open, current_preset):
+        page.board_display.setAttribute("data-size-steppers", "shown")
+    else:
+        page.board_display.setAttribute("data-size-steppers", "hidden")
+
+
 def refresh_after_draw() -> None:
     """Refreshes common page elements after a full-page or counter-only redraw:
         1. Clear page status panel
         2. Light correct preset tile or custom tile
         3. Sync pile size steppers from game state
-        4. Set pile size stepper visibility based on game state and custom panel visibility (future feature)
+        4. Set pile size stepper visibility based on game state and custom panel visibility
     """
     say("", page.status)   # Clears the page status panel
     mark_current_preset_selected()
     sync_pile_size()
-    # TODO Pile size stepper visibility check will go here
+    set_pile_size_stepper_visibility()
 
 
 def game_setup() -> None:
