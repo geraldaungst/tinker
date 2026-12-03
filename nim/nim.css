@@ -32,6 +32,38 @@ main {
   visibility: hidden;
 }
 
+#board .stepper {
+  --stepper-size: clamp(2.25rem, 0.75rem + 2.5vw, 3rem);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+#board .stepper button,
+#board .stepper input {
+  box-sizing: border-box;
+  height: var(--stepper-size);
+  font-size: calc(var(--stepper-size) * 0.5);
+}
+
+#board .stepper button {
+  width: var(--stepper-size);
+  padding: 0;
+}
+
+#board .stepper input {
+  width: calc(var(--stepper-size) * 1.5);
+  text-align: center;
+  appearance: textfield;   /* hides the spinner arrows in Firefox */
+}
+
+/* Hides the spinner arrows in Chrome and Safari */
+#board .stepper input::-webkit-inner-spin-button,
+#board .stepper input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
 #action-button-row {
   display: flex;
   justify-content: space-between;
@@ -87,9 +119,10 @@ main {
   display: flex;
   justify-content: center;
   justify-self: center;
+  align-content: flex-start;
   flex-wrap: wrap;
   max-width: 45rem;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-6) var(--space-4);
   background: var(--color-surface);
   border-radius: var(--radius-control);
   border: var(--border-raised);
@@ -97,7 +130,12 @@ main {
 }
 
 .pile-label {
-  flex: 0 0 4.5rem;
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
   align-self: flex-start;
   text-align: center;
 }
@@ -107,6 +145,7 @@ main {
 .counter-cluster {
   justify-content: center;
   display: flex;
+  align-content: flex-start;
   flex-wrap: wrap;
   flex-wrap: balance;
   gap: var(--space-2);
