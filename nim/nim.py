@@ -61,6 +61,10 @@ class PageElements:
         self.pile_count_input = None
         self.pile_count_decrease = None
         self.pile_count_increase = None
+        # Pre-fill lists so we can assign directly by index
+        self.pile_size_inputs: list = [None] * limits.PILE_COUNT_MAX
+        self.pile_size_decreases: list = [None] * limits.PILE_COUNT_MAX
+        self.pile_size_increases: list = [None] * limits.PILE_COUNT_MAX
 
 
 def say(message: str, box) -> None:
@@ -103,11 +107,26 @@ def mark_take_checkboxes() -> None:
 
 
 def sync_pile_count() -> None:
-    count = len(game.start_piles)
+    count = len(game.gameboard)
     page.pile_count_input.value = str(count)
     page.pile_count_input.setAttribute("aria-valuetext", f"{count} {rules.pluralize(count, 'pile')}")
     page.pile_count_decrease.disabled = count == 1
     page.pile_count_increase.disabled = count == limits.PILE_COUNT_MAX
+
+
+def sync_pile_size() -> None:
+    # Will eventually loop through all piles. Hardcoded pile 2 while testing
+    # for pile_index, pile in enumerate(game.gameboard):
+    if len(game.gameboard) > 1:
+        pile_index = 1  # Pile 2
+        pile = game.gameboard[pile_index]
+
+        pile_size = len(pile)
+        page.pile_size_inputs[pile_index].value = str(pile_size)
+        page.pile_size_inputs[pile_index].setAttribute("aria-valuetext", f"{pile_size}"
+                                                                      f" {rules.pluralize(pile_size, 'counter')}")
+        page.pile_size_decreases[pile_index].disabled = pile_size == 1
+        page.pile_size_increases[pile_index].disabled = pile_size == limits.PILE_SIZE_MAX
 
 
 def generate_pile_mats() -> list:
@@ -134,11 +153,15 @@ def generate_pile_mats() -> list:
         # Add pile stepper (TEMPORARILY hardcoded for pile 2 only)
         if pile_index == 1:
             stepper, input_field, decrease, increase = new_stepper(pile_id, "Make pile smaller", "Make pile bigger",
-                                                                   limits.PILE_COUNT_MAX, "TEMP")
+                                                                   limits.PILE_SIZE_MAX, "TEMP")
+            page.pile_size_inputs[pile_index] = input_field
+            page.pile_size_decreases[pile_index] = decrease
+            page.pile_size_increases[pile_index] = increase
+
             # Remove TEMP label since the <h3> provides the accessible name
             if label := stepper.querySelector("label"):
                 label.remove()
-            stepper.setAttribute("aria-labelledby", f"{pile_id}-header")
+            input_field.setAttribute("aria-labelledby", f"{pile_id}-header")
             pile_header_group.appendChild(stepper)
 
         # Add a button group for the counters, which will be filled by generate_pile_counters
@@ -309,12 +332,12 @@ def refresh_after_draw() -> None:
     """Refreshes common page elements after a full-page or counter-only redraw:
         1. Clear page status panel
         2. Light correct preset tile or custom tile
-        3. Sync pile size steppers from game state (future feature)
+        3. Sync pile size steppers from game state
         4. Set pile size stepper visibility based on game state and custom panel visibility (future feature)
     """
     say("", page.status)   # Clears the page status panel
     mark_current_preset_selected()
-    # TODO Sync pile size stepper will go here
+    sync_pile_size()
     # TODO Pile size stepper visibility check will go here
 
 
