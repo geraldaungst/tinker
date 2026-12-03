@@ -677,6 +677,50 @@ def pile_count_changed(event) -> None:
     update_pile_list(target)
 
 
+def update_pile_size(target: int) -> None:
+    if target < 1: target = 1
+    if target > limits.PILE_SIZE_MAX: target = limits.PILE_SIZE_MAX
+    updated_piles = game.start_piles.copy()
+    updated_piles[1] = target
+    cap_violations = rules.validate_rules(updated_piles, game.allowed_takes, game.misere)
+    if not cap_violations:
+        game.reset(game.player_names, updated_piles, game.allowed_takes, game.misere)
+        page.custom_rule_controls.open = True
+        page.board_buttons = generate_pile_counters()
+        refresh_after_draw()
+        count = game.start_piles[1]
+        say(f"Pile now has {count} {rules.pluralize(count, 'counter')}.", page.announcements)
+    else:
+        formatted_error = ", ".join(map(str, cap_violations))
+        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+
+
+@when("click", "#board")
+def pile_size_clicked(event) -> None:
+    # Do not modify pile sizes after the game starts
+    if rules.game_started(game.gameboard):
+        sync_pile_size()
+        return
+
+    # Only act on a click if the click is on a stepper button
+    if event.target.matches(".stepper button"):
+        # Hardcode pile 2 for now since this is just a prototype and the only pile with a stepper
+        target = len(game.gameboard[1]) + int(event.target.value)
+        update_pile_size(target)
+
+
+@when("change", "#board")
+def pile_size_changed(event) -> None:
+    target = controls.try_parse_int(event.target.value)
+    # If not a valid integer, or game has already started, don't change the pile count
+    if target is None or rules.game_started(game.gameboard):
+        sync_pile_size()
+        return
+
+    # Pile size is valid so update the board
+    update_pile_size(target)
+
+
 # Build the board
 initial_piles, initial_takes, initial_misere = controls.PRESETS[controls.DEFAULT_PRESET]
 initial_piles = list(initial_piles)
