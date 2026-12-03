@@ -696,11 +696,8 @@ def pile_count_changed(event) -> None:
     update_pile_list(target)
 
 
-def update_pile_size(target: int) -> None:
-    if target < 1: target = 1
-    if target > limits.PILE_SIZE_MAX: target = limits.PILE_SIZE_MAX
-    updated_piles = game.start_piles.copy()
-    updated_piles[1] = target
+def update_pile_size(which_pile: int, target: int) -> None:
+    updated_piles = controls.replace_pile_size(game.start_piles, which_pile, target)
     cap_violations = rules.validate_rules(updated_piles, game.allowed_takes, game.misere)
     if not cap_violations:
         game.reset(game.player_names, updated_piles, game.allowed_takes, game.misere)
@@ -725,7 +722,7 @@ def pile_size_clicked(event) -> None:
     if event.target.matches(".stepper button"):
         # Hardcode pile 2 for now since this is just a prototype and the only pile with a stepper
         target = len(game.gameboard[1]) + int(event.target.value)
-        update_pile_size(target)
+        update_pile_size(1, target)
 
 
 @when("change", "#board")
@@ -736,8 +733,8 @@ def pile_size_changed(event) -> None:
         sync_pile_size()
         return
 
-    # Pile size is valid so update the board
-    update_pile_size(target)
+    # Pile size is valid so update the board; pile index 1 is hardcoded for now
+    update_pile_size(1, target)
 
 
 # Build the board
