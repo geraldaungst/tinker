@@ -142,25 +142,28 @@ def generate_pile_mats() -> list:
         this_pile = document.createElement("div")
         this_pile.classList.add("pile")
         this_pile.setAttribute("role", "group")
+        this_pile.setAttribute("data-pile-index", str(pile_index))
         piles_to_return.append(this_pile)
 
-        # Add pile header
+        # Add pile heading
         pile_header_group = document.createElement("div")
         pile_header_group.classList.add("pile-label")
-        pile_header = document.createElement("h3")
+        pile_heading = document.createElement("h3")
         pile_id = f"pile-{pile_index + 1}"
-        pile_header.textContent = f"Pile {pile_index + 1}"
-        pile_header.setAttribute("id", f"{pile_id}-header")
-        pile_header_group.appendChild(pile_header)
+        pile_heading.textContent = f"Pile {pile_index + 1}"
+        pile_heading.setAttribute("id", f"{pile_id}-heading")
+        pile_header_group.appendChild(pile_heading)
         this_pile.appendChild(pile_header_group)
 
-        # Add pile stepper (TEMPORARILY hardcoded for pile 2 only)
-        if pile_index == 1:
-            pile_stepper = new_stepper("Make pile 2 smaller", "Make pile 2 bigger", limits.PILE_SIZE_MAX)
-            page.pile_size_inputs[pile_index] = pile_stepper.input_field
-            page.pile_size_decreases[pile_index] = pile_stepper.decrease
-            page.pile_size_increases[pile_index] = pile_stepper.increase
-            pile_header_group.appendChild(pile_stepper.element)
+        # Add pile stepper
+        pile_stepper = new_stepper(f"Make pile {pile_index + 1} smaller",
+                                   f"Make pile {pile_index + 1} bigger",
+                                   limits.PILE_SIZE_MAX)
+        page.pile_size_inputs[pile_index] = pile_stepper.input_field
+        pile_stepper.input_field.setAttribute("aria-labelledby", f"{pile_id}-heading")
+        page.pile_size_decreases[pile_index] = pile_stepper.decrease
+        page.pile_size_increases[pile_index] = pile_stepper.increase
+        pile_header_group.appendChild(pile_stepper.element)
 
         # Add a button group for the counters, which will be filled by generate_pile_counters
         button_group = document.createElement("div")
