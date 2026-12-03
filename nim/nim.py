@@ -10,6 +10,7 @@ starter file Claude wrote; a few of its lines remain. See "Who wrote the code" i
 # to something happening on the page, like a tap.
 # noinspection unresolved-references
 from pyscript import document, when
+from collections import namedtuple
 import asyncio
 
 import board
@@ -19,6 +20,9 @@ import gamedata
 import controls
 
 MINUS_SIGN = "\u2212"   # Needed for stepper button labels
+
+# Stepper is a namedtuple to hold elements returned by the new_stepper function
+Stepper = namedtuple("Stepper", ["element", "input_field", "decrease", "increase"])
 
 
 # Helper function to catch a missing element id.
@@ -152,17 +156,11 @@ def generate_pile_mats() -> list:
 
         # Add pile stepper (TEMPORARILY hardcoded for pile 2 only)
         if pile_index == 1:
-            stepper, input_field, decrease, increase = new_stepper(pile_id, "Make pile smaller", "Make pile bigger",
-                                                                   limits.PILE_SIZE_MAX, "TEMP")
-            page.pile_size_inputs[pile_index] = input_field
-            page.pile_size_decreases[pile_index] = decrease
-            page.pile_size_increases[pile_index] = increase
-
-            # Remove TEMP label since the <h3> provides the accessible name
-            if label := stepper.querySelector("label"):
-                label.remove()
-            input_field.setAttribute("aria-labelledby", f"{pile_id}-header")
-            pile_header_group.appendChild(stepper)
+            pile_stepper = new_stepper("Make pile 2 smaller", "Make pile 2 bigger", limits.PILE_SIZE_MAX)
+            page.pile_size_inputs[pile_index] = pile_stepper.input_field
+            page.pile_size_decreases[pile_index] = pile_stepper.decrease
+            page.pile_size_increases[pile_index] = pile_stepper.increase
+            pile_header_group.appendChild(pile_stepper.element)
 
         # Add a button group for the counters, which will be filled by generate_pile_counters
         button_group = document.createElement("div")
@@ -216,43 +214,60 @@ def new_input(input_code: str, input_class: str, input_type: str, label_text: st
     return this_input, input_label
 
 
-def new_stepper(id_base: str, decrease_name: str, increase_name: str, stepper_max: int, label_text: str) -> tuple:
+def new_stepper(decrease_name: str, increase_name: str, stepper_max: int,
+                id_base: str | None = None, label_text: str | None = None) -> Stepper:
     """Builds a stepper: a labeled number input between a decrease and an increase button.
 
-     The input's id is "stepper-" plus id_base with underscores changed to hyphens, and the
-     label points to it. The minimum is always 1 (see limits.py) and the step is 1. This
-     function does not add anything to the page; the caller appends the wrapper.
+    The input's id and label are only built when sent by the caller. When used, the
+    input id is id_base with underscores changed to hyphens followed by "-input", and the
+    label points to it. The minimum is always 1 (see limits.py) and the step is 1. This
+    function does not add anything to the page; the caller appends the wrapper.
 
-     Parameters:
-         id_base: Distinguishes this stepper's input id from every other stepper's.
-         decrease_name: The decrease button's accessible name.
-         increase_name: The increase button's accessible name.
-         stepper_max: The largest value the input allows.
-         label_text: The visible label.
+    Parameters:
+        decrease_name: The decrease button's accessible name.
+        increase_name: The increase button's accessible name.
+        stepper_max: The largest value the input allows.
+        *Optional parameters:*
+           Caller requests no id or label by omitting the parameters, or setting them to None or ""
+           id_base: Distinguishes this stepper's input id from every other stepper's.
+           label_text: The visible label.
 
-     Returns a tuple, in this order: the wrapper div (which holds the label and the
-     other three elements), the input, the decrease button, the increase button. The
-     caller keeps the last three so the sync step and the listeners can reach them.
-     """
+    Returns a tuple, in this order: the wrapper div (which holds the label and the
+    other three elements), the input, the decrease button, the increase button. The
+    caller may keep the last three if the sync step and the listeners must reach them.
+    """
+    if not all(param is None or isinstance(param, str) for param in [id_base, label_text]):
+        raise TypeError("id_base and label_text must be of type str or None")
+    id_base = id_base.strip() if id_base else None
+    label_text = label_text.strip() if label_text else None
+    if bool(id_base) != bool(label_text):
+        raise ValueError("id_base and label_text must both be provided or both be empty")
+    if not all(isinstance(param, str) for param in [decrease_name, increase_name]):
+        raise TypeError("decrease_name and increase_name must be of type str")
+    if not isinstance(stepper_max, int):
+        raise TypeError("stepper_max must be an integer")
+
     # Container for the whole stepper
     this_stepper = document.createElement("div")
     this_stepper.classList.add("stepper")
 
-    # Label element
-    stepper_label = document.createElement("label")
-    stepper_id = f"stepper-{id_base.replace('_', '-')}"
-    stepper_label.setAttribute("for", stepper_id)
-    stepper_label.textContent = label_text
-
     # Text input and display to show the current stepper value
     number_input = document.createElement("input")
     number_input.setAttribute("type", "number")
-    number_input.setAttribute("id", stepper_id)
     # Minimum is always 1: see note in limits.py
     number_input.setAttribute("min", "1")
     number_input.setAttribute("max", str(stepper_max))
     number_input.setAttribute("step", "1")
     number_input.setAttribute("inputmode", "numeric")
+
+    # Label element (if requested)
+    if id_base and label_text:
+        stepper_label = document.createElement("label")
+        stepper_id = f"{id_base.replace('_', '-')}-input"
+        stepper_label.setAttribute("for", stepper_id)
+        stepper_label.textContent = label_text
+        number_input.setAttribute("id", stepper_id)
+        this_stepper.appendChild(stepper_label)
 
     # Buttons to decrease or increase the stepper value
     decrease_button = document.createElement("button")
@@ -267,13 +282,17 @@ def new_stepper(id_base: str, decrease_name: str, increase_name: str, stepper_ma
     increase_button.setAttribute("value", "+1")
 
     # Assemble the whole stepper
-    this_stepper.appendChild(stepper_label)
     this_stepper.appendChild(decrease_button)
     this_stepper.appendChild(number_input)
     this_stepper.appendChild(increase_button)
 
     # Return all elements
-    return this_stepper, number_input, decrease_button, increase_button
+    return Stepper(
+        element=this_stepper,
+        input_field=number_input,
+        decrease=decrease_button,
+        increase=increase_button
+    )
 
 
 def generate_preset_buttons(preset_list: dict) -> list:
@@ -315,17 +334,17 @@ def generate_take_checkboxes(max_takes: int) -> dict:
 
 def generate_pile_count_stepper() -> None:
     """Builds the pile-count stepper, adds it to the page, and stores its input and buttons on page."""
-    stepper_wrapper, pile_input, decrease, increase = new_stepper(
-        "pile_count",
+    pile_count_stepper = new_stepper(
         "Remove a pile",
         "Add a pile",
         limits.PILE_COUNT_MAX,
+        "pile_count",
         "How many piles"
     )
-    page.pile_count.appendChild(stepper_wrapper)
-    page.pile_count_input = pile_input
-    page.pile_count_decrease = decrease
-    page.pile_count_increase = increase
+    page.pile_count.appendChild(pile_count_stepper.element)
+    page.pile_count_input = pile_count_stepper.input_field
+    page.pile_count_decrease = pile_count_stepper.decrease
+    page.pile_count_increase = pile_count_stepper.increase
 
 
 def set_pile_size_stepper_visibility() -> None:
