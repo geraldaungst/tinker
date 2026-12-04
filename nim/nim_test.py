@@ -15,7 +15,7 @@ from board import ON_BOARD, SELECTED, TAKEN
 from rules import (PILE_COUNT_TOO_LARGE, PILE_COUNT_TOO_SMALL, PILE_SIZE_TOO_LARGE, PILE_SIZE_TOO_SMALL,
                    REFUSAL_CODES, REFUSAL_DISALLOWED, REFUSAL_MESSAGE, REFUSAL_TOO_MANY, REFUSAL_WRONG_PILE,
                    REFUSAL_ZERO, TAKE_SET_EMPTY, TAKE_TOO_LARGE, TAKE_TOO_SMALL)
-from controls import (TAKE_1_2, TAKE_1_2_3, THREE_PILES, LAST_LOSES)
+from controls import (TAKE_1_2, TAKE_1_2_3, THREE_PILES, LAST_LOSES, ENDINGS)
 
 # Define ANSI color codes
 RED = "\033[91m"
@@ -978,6 +978,31 @@ def main():
         assert result is expected, \
             f"pile_size_visible({game_started}, {panel_open}, {preset_code}) should return {expected}, got {result}"
         print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
+    # Test ENDINGS
+    # -----------------------
+    # Check all values in the constant OrderedDict ENDINGS. All of the following must be true:
+    #     - Exactly one False and one True among the bools
+    #     - Normal is the first key and has the misere value of False
+    #     - Every label contains a non-empty value
+
+    print("Testing ENDINGS | ", end="")
+    misere_values = []
+    first_ending = next(iter(ENDINGS.keys()))
+    empty_labels = []
+    for ending_type, ending in ENDINGS.items():
+        assert isinstance(ending.label, str), f"Label for ending type {ending_type} is not a string."
+        if not ending.label.strip():
+            empty_labels.append(ending_type)
+        misere_values.append(ending.misere)
+
+    assert len(misere_values) == 2 and misere_values[0] is False and misere_values[1] is True, (
+        f"Misere contains unexpected values: {misere_values}")
+    assert first_ending == "normal", f"First ending is '{first_ending}', expected 'normal'."
+    assert not empty_labels, f"Labels for these endings are empty: {empty_labels}"
+    print(f"{BLUE} OK{RESET}")
 
 
     # -----------------------
