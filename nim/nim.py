@@ -700,8 +700,8 @@ def update_pile_size(which_pile: int, target: int) -> None:
         page.custom_rule_controls.open = True
         page.board_buttons = generate_pile_counters()
         refresh_after_draw()
-        count = game.start_piles[1]
-        say(f"Pile now has {count} {rules.pluralize(count, 'counter')}.", page.announcements)
+        count = game.start_piles[which_pile]
+        say(f"Pile {which_pile + 1} now has {count} {rules.pluralize(count, 'counter')}.", page.announcements)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
         raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
@@ -716,9 +716,10 @@ def pile_size_clicked(event) -> None:
 
     # Only act on a click if the click is on a stepper button
     if event.target.matches(".stepper button"):
-        # Hardcode pile 2 for now since this is just a prototype and the only pile with a stepper
-        target = len(game.gameboard[1]) + int(event.target.value)
-        update_pile_size(1, target)
+        mat = event.target.closest("[data-pile-index]")
+        pile_index = int(mat.getAttribute("data-pile-index"))
+        target = len(game.gameboard[pile_index]) + int(event.target.value)
+        update_pile_size(pile_index, target)
 
 
 @when("change", "#board")
@@ -729,8 +730,10 @@ def pile_size_changed(event) -> None:
         sync_pile_size()
         return
 
-    # Pile size is valid so update the board; pile index 1 is hardcoded for now
-    update_pile_size(1, target)
+    # Pile size is valid so update the board
+    mat = event.target.closest("[data-pile-index]")
+    pile_index = int(mat.getAttribute("data-pile-index"))
+    update_pile_size(pile_index, target)
 
 
 # Build the board
