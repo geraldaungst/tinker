@@ -868,6 +868,119 @@ def main():
 
 
     # -----------------------
+    # Test replace_pile_size()
+    # -----------------------
+    # Cases are (current, pile_index, target, expected).
+    # Expected is a list of ints or an exception.
+
+    replace_pile_size_cases = [
+        # Replacing: only the pile at pile_index changes. First, middle and last are all covered, and the
+        # piles have distinct sizes so a pile changed by mistake cannot be mistaken for an untouched one
+        ([3, 4, 5], 0, 9, [9, 4, 5]),
+        ([3, 4, 5], 1, 9, [3, 9, 5]),
+        ([3, 4, 5], 2, 9, [3, 4, 9]),
+        ([10], 0, 7, [7]),
+        ([3, 4, 5, 6, 7, 8], 4, 1, [3, 4, 5, 6, 1, 8]),
+        ([2, 2, 2], 1, 6, [2, 6, 2]),
+
+        # Target equals the current size: an equal list comes back
+        ([3, 4, 5], 1, 4, [3, 4, 5]),
+        ([10], 0, 10, [10]),
+
+        # Limits: 1 and the cap (40) are valid as they are
+        ([3, 4, 5], 1, 1, [3, 1, 5]),
+        ([3, 4, 5], 1, 40, [3, 40, 5]),
+
+        # Clamp at the top: a target above the cap behaves like the cap
+        ([3, 4, 5], 1, 41, [3, 40, 5]),
+        ([3, 4, 5], 1, 1000, [3, 40, 5]),
+        ([40, 4, 5], 0, 41, [40, 4, 5]),
+
+        # Clamp at the bottom: a target below 1 behaves like 1
+        ([3, 4, 5], 1, 0, [3, 1, 5]),
+        ([3, 4, 5], 1, -1, [3, 1, 5]),
+        ([3, 4, 5], 1, -100, [3, 1, 5]),
+        ([1, 4, 5], 0, 0, [1, 4, 5]),
+
+        # Bad target types. A bool is rejected even though True == 1
+        ([3, 4, 5], 1, True, TypeError),
+        ([3, 4, 5], 1, False, TypeError),
+        ([3, 4, 5], 1, 2.0, TypeError),
+        ([3, 4, 5], 1, 2.5, TypeError),
+        ([3, 4, 5], 1, "2", TypeError),
+        ([3, 4, 5], 1, None, TypeError),
+
+        # Bad index types, with a valid target
+        ([3, 4, 5], True, 9, TypeError),
+        ([3, 4, 5], False, 9, TypeError),
+        ([3, 4, 5], 1.0, 9, TypeError),
+        ([3, 4, 5], "1", 9, TypeError),
+        ([3, 4, 5], None, 9, TypeError),
+    ]
+
+    for current, pile_index, target, expected in replace_pile_size_cases:
+        previous_list = current.copy()
+        print(f"Testing current: {current}, pile_index: {pile_index}, target: {target} | ", end="")
+        if isinstance(expected, type):
+            try:
+                result = controls.replace_pile_size(current, pile_index, target)
+            except expected as e:
+                print(f"{RED} ** {expected.__name__}: {e}{RESET}")
+            else:
+                raise AssertionError(f"Expected {expected.__name__}, but got {result}")
+            assert current == previous_list, f"replace_pile_size mutates {previous_list} into {current} before raising"
+        else:
+            output_list = controls.replace_pile_size(current, pile_index, target)
+            assert output_list == expected, f"replace_pile_size should return {expected}, got {output_list}"
+            print(f"{BLUE} OK{RESET}")
+
+            print(f"Testing mutations in {current} | ", end="")
+            assert current == previous_list, f"replace_pile_size mutates {previous_list} into {current}"
+            assert output_list is not current, "replace_pile_size returns the original object instead of a new list"
+            print(f"{BLUE} OK{RESET}")
+
+    # Test chaining replacements across piles, including targets past both caps
+    print("Testing chain of replacements | ", end="")
+    chained = [3, 4, 5]
+    chained = controls.replace_pile_size(chained, 0, 100)
+    chained = controls.replace_pile_size(chained, 2, -3)
+    chained = controls.replace_pile_size(chained, 1, 12)
+    assert chained == [40, 12, 1], f"Chain of replacements: expected [40, 12, 1], got {chained}"
+    print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
+    # Test pile_size_visible()
+    # -----------------------
+    # Cases are (game_started, panel_open, preset_code, expected).
+    # preset_code is a preset's code, or None when the rules match no preset.
+    # All eight combinations of the three facts are listed.
+
+    pile_size_visible_cases = [
+        # Game in progress: hidden no matter what else is true
+        (True, True, TAKE_1_2, False),
+        (True, True, None, False),
+        (True, False, TAKE_1_2, False),
+        (True, False, None, False),
+
+        # No game in progress, panel open: visible whether or not a preset matches
+        (False, True, TAKE_1_2, True),
+        (False, True, None, True),
+
+        # No game in progress, panel closed: visible only when no preset matches
+        (False, False, None, True),
+        (False, False, TAKE_1_2, False),
+    ]
+
+    for game_started, panel_open, preset_code, expected in pile_size_visible_cases:
+        print(f"Testing started: {game_started}, panel open: {panel_open}, preset: {preset_code} | ", end="")
+        result = controls.pile_size_visible(game_started, panel_open, preset_code)
+        assert result is expected, \
+            f"pile_size_visible({game_started}, {panel_open}, {preset_code}) should return {expected}, got {result}"
+        print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
     # End of tests
     # If we arrive here, all tests passed without raising
     # -----------------------

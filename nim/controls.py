@@ -112,3 +112,37 @@ def next_pile_list(current: list[int], target: int) -> list[int]:
     elif diff < 0:
         del pile_list[diff:]
     return pile_list
+
+
+def replace_pile_size(current: list[int], pile_index: int, target: int) -> list[int]:
+    """Builds a new pile list: a list of ints defining pile sizes given a new target pile count.
+
+        Parameters:
+            current: list of pile sizes from the current game state.
+            pile_index: target pile to update.
+            target: new pile size.
+
+    Minimum pile size is always 1, maximum is defined in limits.py by PILE_SIZE_MAX.
+    Target pile size outside of this range is clamped. Target value that is not an int raises a TypeError.
+    All modifications are made on a copy of the current list.
+    The modified list is returned, the original is untouched.
+    """
+    pile_list = current.copy()
+    if any(type(param) is not int for param in (pile_index, target)):
+        raise TypeError("pile index and pile size must be integers")
+
+    # Create the new list by updating the relevant pile list size
+    if target < 1: target = 1
+    if target > limits.PILE_SIZE_MAX: target = limits.PILE_SIZE_MAX
+    pile_list[pile_index] = target
+    return pile_list
+
+
+def pile_size_visible(game_started: bool, panel_open: bool, preset_code: str | None) -> bool:
+    if game_started:
+        return False
+    if panel_open:
+        return True
+    if preset_code is None:
+        return True
+    return False
