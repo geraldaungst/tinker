@@ -65,10 +65,6 @@ class PageElements:
         self.pile_count_input = None
         self.pile_count_decrease = None
         self.pile_count_increase = None
-        # Pre-fill lists so we can assign directly by index
-        self.pile_size_inputs: list = [None] * limits.PILE_COUNT_MAX
-        self.pile_size_decreases: list = [None] * limits.PILE_COUNT_MAX
-        self.pile_size_increases: list = [None] * limits.PILE_COUNT_MAX
 
 
 def say(message: str, box) -> None:
@@ -119,18 +115,18 @@ def sync_pile_count() -> None:
 
 
 def sync_pile_size() -> None:
-    # Will eventually loop through all piles. Hardcoded pile 2 while testing
-    # for pile_index, pile in enumerate(game.gameboard):
-    if len(game.gameboard) > 1:
-        pile_index = 1  # Pile 2
+    # Loops through all piles to sync pile size stepper inputs
+    for pile_index, pile in enumerate(game.gameboard):
         pile = game.gameboard[pile_index]
 
         pile_size = len(pile)
-        page.pile_size_inputs[pile_index].value = str(pile_size)
-        page.pile_size_inputs[pile_index].setAttribute("aria-valuetext", f"{pile_size}"
+        mat = page.board_piles[pile_index]
+        input_field = mat.querySelector("input")
+        input_field.value = str(pile_size)
+        input_field.setAttribute("aria-valuetext", f"{pile_size}"
                                                                       f" {rules.pluralize(pile_size, 'counter')}")
-        page.pile_size_decreases[pile_index].disabled = pile_size == 1
-        page.pile_size_increases[pile_index].disabled = pile_size == limits.PILE_SIZE_MAX
+        mat.querySelector('[value="-1"]').disabled = pile_size == 1
+        mat.querySelector('[value="+1"]').disabled = pile_size == limits.PILE_SIZE_MAX
 
 
 def generate_pile_mats() -> list:
@@ -159,10 +155,7 @@ def generate_pile_mats() -> list:
         pile_stepper = new_stepper(f"Make pile {pile_index + 1} smaller",
                                    f"Make pile {pile_index + 1} bigger",
                                    limits.PILE_SIZE_MAX)
-        page.pile_size_inputs[pile_index] = pile_stepper.input_field
         pile_stepper.input_field.setAttribute("aria-labelledby", f"{pile_id}-heading")
-        page.pile_size_decreases[pile_index] = pile_stepper.decrease
-        page.pile_size_increases[pile_index] = pile_stepper.increase
         pile_header_group.appendChild(pile_stepper.element)
 
         # Add a button group for the counters, which will be filled by generate_pile_counters
