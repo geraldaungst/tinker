@@ -428,11 +428,11 @@ def main():
     # Check goal text is accurate
     # -----------------------
     # Cases are (misere, phrases that must appear, phrases that must not appear).
-    # Normal play: taking the last counter wins. Misère: the player who takes it loses, so the goal is to make the
-    # other player take it. "Take the last counter" is capitalized so it matches only the normal-play sentence.
+    # Normal play: making the last move wins. Misère: the player who makes the last move loses, so the goal is to make
+    # the other player move last.
     goal_cases = [
-        (False, ["To win:", "Take the last counter"], ["other player"]),
-        (True, ["To win:", "other player", "last counter"], ["Take the last counter"]),
+        (False, ["To win:", "Make the last move"], ["other player"]),
+        (True, ["To win:", "other player", "move last"], ["Make the last move"]),
     ]
 
     for misere, present, absent in goal_cases:

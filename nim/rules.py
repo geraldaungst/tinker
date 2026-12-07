@@ -62,8 +62,8 @@ def pluralize(number: int, word: str) -> str:
 
 def generate_goal_text(misere: bool) -> str:
     if misere:
-        return "To win: Make the other player take the last counter."
-    return "To win: Take the last counter."
+        return "To win: Make the other player move last."
+    return "To win: Make the last move."
 
 
 def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None) -> list[str]:
