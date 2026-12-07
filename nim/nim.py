@@ -753,6 +753,18 @@ def pile_size_changed(event) -> None:
     update_pile_size(pile_index, target)
 
 
+@when("change", "#misere-switch")
+def misere_switch_changed(event) -> None:
+    # As with other rule controls, the misere rule cannot be changed mid-game
+    if rules.game_started(game.gameboard):
+        sync_misere_switch()
+        return
+    game_ending = controls.ENDINGS[event.target.value]
+    game.reset(game.player_names, game.start_piles, game.allowed_takes, game_ending.misere)
+    game_setup()
+    say(f"Now the {game_ending.label}.", page.announcements)
+
+
 # Build the board
 initial_piles, initial_takes, initial_misere = controls.PRESETS[controls.DEFAULT_PRESET]
 initial_piles = list(initial_piles)
