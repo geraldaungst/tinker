@@ -10,7 +10,7 @@ starter file Claude wrote; a few of its lines remain. See "Who wrote the code" i
 # to something happening on the page, like a tap.
 # noinspection unresolved-references
 from pyscript import document, when
-from collections import namedtuple
+from collections import namedtuple, OrderedDict
 import asyncio
 
 import board
@@ -53,6 +53,7 @@ class PageElements:
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
         self.custom_rule_controls = _get_element("custom-rule-controls")
+        self.misere_switch = _get_element("misere-switch")
         self.take_set = _get_element("take-set")
         self.take_tiles = _get_element("take-tiles")
         self.pile_count = _get_element("pile-count")
@@ -291,7 +292,7 @@ def new_stepper(decrease_name: str, increase_name: str, stepper_max: int,
     )
 
 
-def generate_preset_buttons(preset_list: dict) -> list:
+def generate_preset_buttons(preset_list: OrderedDict[str, controls.Rules]) -> list:
     # Confirm all presets have a label
     if set(preset_list) != set(controls.PRESET_BUTTON_LABELS):
         raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
@@ -326,6 +327,15 @@ def generate_take_checkboxes(max_takes: int) -> dict:
     page.take_set.appendChild(no_limit_label)
 
     return checkboxes_to_return
+
+
+def generate_misere_switch(endings: OrderedDict[str, controls.Ending]) -> None:
+    """Builds the misere switch, adds its elements to the page."""
+    for input_code, ending in endings.items():
+        ending_element, ending_label = new_input(input_code, "misere-switch", "radio", ending.label)
+        page.misere_switch.appendChild(ending_element)
+        page.misere_switch.appendChild(ending_label)
+        page.misere_switch.appendChild(document.createElement("br"))
 
 
 def generate_pile_count_stepper() -> None:
@@ -750,6 +760,7 @@ if not rules_errors:
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
     page.take_checkboxes = generate_take_checkboxes(limits.TAKE_SIZE_MAX)
+    generate_misere_switch(controls.ENDINGS)
     generate_pile_count_stepper()
 
     game_setup()

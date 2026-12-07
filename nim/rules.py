@@ -44,7 +44,7 @@ RULES_INTRO_TEXT: str = ('On your turn, select counters by clicking on them. Eac
                          'You may not skip your turn.')
 
 
-def format_with_or(numbers: list[int], joint_str: str) -> str:
+def format_with_or(numbers: list[int] | set[int], joint_str: str) -> str:
     if not numbers:
         return ""
 
