@@ -54,3 +54,17 @@ class GameData:
             # Forfeiting player loses, but also gives up the right to go first in the next game
             return [self.player_names[1 - self.current_player], self.player_names[self.current_player]]
         return [self.player_names[1 - the_winner], self.player_names[the_winner]]
+
+    def is_stuck(self) -> bool:
+        # Checks for a stuck game state where counters remain but no player can make a move.
+        # Specifically: checks for a state where the largest pile is smaller than the smallest allowed take
+        piles: list[int] = []
+        for pile in self.gameboard:
+            piles.append(pile.count(board.SELECTED) + pile.count(board.ON_BOARD))
+        largest_pile = max(piles)
+        if largest_pile == 0:
+            return False    # Game is not stuck when no counters remain; game is over instead
+        # self.allowed_takes == None means no limit, so any number is a valid take.
+        # 0 is always smaller than any positive pile size in that case.
+        smallest_take = min(self.allowed_takes) if self.allowed_takes else 0
+        return largest_pile < smallest_take

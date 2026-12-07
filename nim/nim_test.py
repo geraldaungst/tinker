@@ -1006,6 +1006,54 @@ def main():
 
 
     # -----------------------
+    # Test is_stuck() in GameData
+    # -----------------------
+    # Check whether is_stuck correctly evaluates whether a specific board position has no legal moves
+
+    # Cases are (start_piles, allowed_takes, board, expected is_stuck()).
+    stuck_cases = [
+        # Stuck, counters left
+        ([3], {5}, [[ON_BOARD, ON_BOARD, ON_BOARD]], True),                          # stuck start
+        ([2, 3, 1], {4}, [[ON_BOARD] * 2, [ON_BOARD] * 3, [ON_BOARD]], True),        # stuck start, several piles
+        ([3], {2}, [[TAKEN, TAKEN, ON_BOARD]], True),                                # stuck after a move
+        ([3, 1], {2}, [[TAKEN, TAKEN, ON_BOARD], [ON_BOARD]], True),                 # every pile too small
+        ([4, 4], {2}, [[TAKEN, TAKEN, TAKEN, ON_BOARD], [TAKEN, ON_BOARD, TAKEN, TAKEN]], True),
+        ([3], {4, 9}, [[ON_BOARD, ON_BOARD, ON_BOARD]], True),                       # the smallest take is what counts
+        # Not stuck: a pile reaches the smallest take
+        ([2], {2}, [[ON_BOARD, ON_BOARD]], False),                                   # exactly equal
+        ([3, 1], {2}, [[ON_BOARD, ON_BOARD, ON_BOARD], [ON_BOARD]], False),          # one pile is enough
+        ([4, 4], {2}, [[TAKEN, TAKEN, TAKEN, ON_BOARD], [TAKEN, ON_BOARD, ON_BOARD, TAKEN]], False),
+        ([3], {2, 9}, [[ON_BOARD, ON_BOARD, ON_BOARD]], False),                      # the largest take is too big, the smallest fits
+        ([3], {2}, [[TAKEN, ON_BOARD, ON_BOARD]], False),
+        # SELECTED counts as on the board
+        ([3], {2}, [[TAKEN, SELECTED, TAKEN]], True),                                # one counter left, and it is selected
+        ([3], {3}, [[SELECTED, SELECTED, TAKEN]], True),                             # selected, still short of the take
+        ([3], {3}, [[SELECTED, SELECTED, ON_BOARD]], False),                         # selected plus on board reach it
+        ([3], {2}, [[SELECTED, ON_BOARD, TAKEN]], False),
+        # Empty board is game over, not stuck
+        ([3], {5}, [[TAKEN, TAKEN, TAKEN]], False),
+        ([3, 2], {2, 3}, [[TAKEN, TAKEN, TAKEN], [TAKEN, TAKEN]], False),
+        ([3], None, [[TAKEN, TAKEN, TAKEN]], False),
+        # No Limit with counters left
+        ([3], None, [[ON_BOARD, ON_BOARD, ON_BOARD]], False),
+        ([3], None, [[TAKEN, TAKEN, ON_BOARD]], False),
+        # A take set containing 1 is never stuck
+        ([1], {1, 3}, [[ON_BOARD]], False),
+        ([3], {1, 2}, [[TAKEN, TAKEN, ON_BOARD]], False),
+        ([3], {1}, [[TAKEN, TAKEN, SELECTED]], False),
+    ]
+
+    player_names = ("Player 1", "Player 2")
+    misere_value = False
+    for stuck_piles, stuck_takes, stuck_board, expected in stuck_cases:
+        print(f"Testing stuck case ({stuck_piles}, {stuck_takes}, {stuck_board}) | ", end="")
+        test_game = gamedata.GameData(player_names, stuck_piles, stuck_takes, misere_value)
+        test_game.gameboard = stuck_board.copy()
+        assert test_game.is_stuck() == expected, f"is_stuck() returned {test_game.is_stuck()}, expected {expected}"
+        print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
     # End of tests
     # If we arrive here, all tests passed without raising
     # -----------------------
