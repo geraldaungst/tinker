@@ -36,6 +36,17 @@ PRESET_BUTTON_LABELS = OrderedDict((
 
 PRESET_INDICES = {key: i for i, key in enumerate(PRESET_BUTTON_LABELS, 1)}
 
+# This namedtuple provides a structure for the misère controls stored in ENDINGS
+# Expected types are:
+#     misere: bool
+#     label: str
+Ending = namedtuple("Ending", ['misere', 'label'])
+
+ENDINGS = OrderedDict((
+    ("normal", Ending(False, "Last move wins")),
+    ("misere", Ending(True, "Last move loses")),
+))
+
 CUSTOM = "custom"   # tile ID for the custom button
 CUSTOM_LABEL = "Custom Rules"   # User-facing label for the custom tile
 

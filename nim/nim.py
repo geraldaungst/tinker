@@ -10,7 +10,7 @@ starter file Claude wrote; a few of its lines remain. See "Who wrote the code" i
 # to something happening on the page, like a tap.
 # noinspection unresolved-references
 from pyscript import document, when
-from collections import namedtuple
+from collections import namedtuple, OrderedDict
 import asyncio
 
 import board
@@ -53,6 +53,7 @@ class PageElements:
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
         self.custom_rule_controls = _get_element("custom-rule-controls")
+        self.misere_switch = _get_element("misere-switch")
         self.take_set = _get_element("take-set")
         self.take_tiles = _get_element("take-tiles")
         self.pile_count = _get_element("pile-count")
@@ -127,6 +128,12 @@ def sync_pile_size() -> None:
                                                                       f" {rules.pluralize(pile_size, 'counter')}")
         mat.querySelector('[value="-1"]').disabled = pile_size == 1
         mat.querySelector('[value="+1"]').disabled = pile_size == limits.PILE_SIZE_MAX
+
+
+def sync_misere_switch() -> None:
+    misere_tiles = page.misere_switch.querySelectorAll("input")
+    for tile in misere_tiles:
+        tile.checked = game.misere == controls.ENDINGS[tile.value].misere
 
 
 def generate_pile_mats() -> list:
@@ -291,7 +298,7 @@ def new_stepper(decrease_name: str, increase_name: str, stepper_max: int,
     )
 
 
-def generate_preset_buttons(preset_list: dict) -> list:
+def generate_preset_buttons(preset_list: OrderedDict[str, controls.Rules]) -> list:
     # Confirm all presets have a label
     if set(preset_list) != set(controls.PRESET_BUTTON_LABELS):
         raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
@@ -326,6 +333,15 @@ def generate_take_checkboxes(max_takes: int) -> dict:
     page.take_set.appendChild(no_limit_label)
 
     return checkboxes_to_return
+
+
+def generate_misere_switch(endings: OrderedDict[str, controls.Ending]) -> None:
+    """Builds the misere switch, adds its elements to the page."""
+    for input_code, ending in endings.items():
+        ending_element, ending_label = new_input(input_code, "misere-switch", "radio", ending.label)
+        page.misere_switch.appendChild(ending_element)
+        page.misere_switch.appendChild(ending_label)
+        page.misere_switch.appendChild(document.createElement("br"))
 
 
 def generate_pile_count_stepper() -> None:
@@ -382,6 +398,7 @@ def game_setup() -> None:
 
     # Refresh rules control panel and display the rules for the players
     mark_take_checkboxes()
+    sync_misere_switch()
     sync_pile_count()
     display_rules(rules.generate_goal_text(game.misere),
                   rules.RULES_INTRO_TEXT,
@@ -736,6 +753,18 @@ def pile_size_changed(event) -> None:
     update_pile_size(pile_index, target)
 
 
+@when("change", "#misere-switch")
+def misere_switch_changed(event) -> None:
+    # As with other rule controls, the misere rule cannot be changed mid-game
+    if rules.game_started(game.gameboard):
+        sync_misere_switch()
+        return
+    game_ending = controls.ENDINGS[event.target.value]
+    game.reset(game.player_names, game.start_piles, game.allowed_takes, game_ending.misere)
+    game_setup()
+    say(f"Now the {game_ending.label}.", page.announcements)
+
+
 # Build the board
 initial_piles, initial_takes, initial_misere = controls.PRESETS[controls.DEFAULT_PRESET]
 initial_piles = list(initial_piles)
@@ -750,6 +779,7 @@ if not rules_errors:
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
     page.take_checkboxes = generate_take_checkboxes(limits.TAKE_SIZE_MAX)
+    generate_misere_switch(controls.ENDINGS)
     generate_pile_count_stepper()
 
     game_setup()
