@@ -216,6 +216,7 @@ def check_reset(constructor_args: tuple, reset_args: tuple, expected: tuple | ob
     # Leave stale state behind: a selected counter and a changed turn
     game.gameboard = board.change_state(game.gameboard, 0, 0, SELECTED)
     game.current_player = 1
+    game.ending = gamedata.GameEnding(winner=1, forfeited=True)
 
     game.reset(*reset_args)
     attribute_names = ("player_names", "start_piles", "allowed_takes", "misere", "gameboard")
@@ -223,6 +224,7 @@ def check_reset(constructor_args: tuple, reset_args: tuple, expected: tuple | ob
         actual = getattr(game, attribute_name)
         assert actual == wanted, f"{attribute_name} after reset is {actual}, expected {wanted}"
     assert game.current_player == 0, f"current_player after reset is {game.current_player}, expected 0"
+    assert game.ending is None, f"ending after reset is {game.ending}, expected None"
 
     # whose_turn() names the player at current_player: the first name after a reset, the second after the turn flips
     assert game.whose_turn() == expected[0][0], \
@@ -233,29 +235,87 @@ def check_reset(constructor_args: tuple, reset_args: tuple, expected: tuple | ob
     print(f"{BLUE}  OK{RESET}")
 
 
-def check_player_order(player_names: tuple[str, str] | list[str], board_to_check: list[list[str]],
-                       current_player: int, misere: bool, expected: list[str] | object) -> None:
-    """Put a GameData in an end state, ask who starts the next game, and compare with `expected`.
+def check_player_order(player_names: tuple[str, str] | list[str], winner: int, forfeited: bool,
+                       expected: list[str] | object) -> None:
+    """Record an ending by hand, ask who starts the next game, and compare with `expected`.
 
-    The board and `current_player` describe the game as it stands when New Game or Forfeit is pressed. A finished
-    board (every counter TAKEN) has `current_player` as the last mover, because the turn is not flipped at game over.
-    Any other board is a forfeit by `current_player`. The method must only read the game: the board, the turn and
-    the names must be unchanged afterward, and the list it returns must not be the object's own `player_names` list.
+    This tests only the order rule: the loser starts after a played game, and after a forfeit the winner starts
+    (the forfeiter gives up the right to go first). The method must only read the game: the board, the turn, the
+    names and the record must be unchanged afterward, and the list it returns must not be the object's own
+    `player_names` list.
     """
-    print(f"Next game order | names {player_names}, board {board_to_check}, current_player {current_player}, "
-          f"misere {misere} | ", end="")
+    print(f"Next game order | names {player_names}, winner {winner}, forfeited {forfeited} | ", end="")
     assert expected is not FILL_IN, "The expected player order for this case has not been filled in"
-    game = gamedata.GameData(player_names, [len(pile) for pile in board_to_check], frozenset({1, 2}), misere)
-    game.gameboard = [pile.copy() for pile in board_to_check]
-    game.current_player = current_player
-    before = (list(game.player_names), [pile.copy() for pile in game.gameboard], game.current_player)
+    game = gamedata.GameData(player_names, [3], frozenset({1, 2}), False)
+    game.ending = gamedata.GameEnding(winner=winner, forfeited=forfeited)
+    before = (list(game.player_names), [pile.copy() for pile in game.gameboard], game.current_player, game.ending)
 
     result = game.new_game_player_list()
 
     assert result == expected, f"new_game_player_list() returned {result}, expected {expected}"
     assert result is not game.player_names, "new_game_player_list() returned the object's own player_names list"
-    after = (game.player_names, game.gameboard, game.current_player)
+    after = (game.player_names, game.gameboard, game.current_player, game.ending)
     assert after == before, f"new_game_player_list() changed the game: {before} -> {after}"
+    print(f"{BLUE}  Result -> {result}{RESET}")
+
+
+def check_order_without_ending() -> None:
+    """A game with no ending recorded has no next-game order: new_game_player_list() must raise."""
+    print("Next game order with no ending recorded | ", end="")
+    game = gamedata.GameData(("Ann", "Raj"), [3], frozenset({1, 2}), False)
+    assert game.ending is None, f"A new game should have no ending recorded, found {game.ending}"
+    try:
+        game.new_game_player_list()
+    except ValueError as e:
+        print(f"{RED}  ** {e}{RESET}")
+    else:
+        raise AssertionError("new_game_player_list() should raise when no ending is recorded")
+
+
+def check_ending(method_name: str, start_piles: list[int], allowed_takes: set[int] | None, misere: bool,
+                 board_to_check: list[list[str]], current_player: int, expected: object,
+                 existing: object = None) -> None:
+    """Put a GameData in a position, call one ending method, and compare the record with `expected`.
+
+    `expected` is the GameEnding the method must record, None when it must record nothing, or an exception class
+    when it must raise (the record must then stay as it was). `existing` is a record already in place before the
+    call. Whatever happens, the method must not change the board or the turn.
+    """
+    print(f"{method_name} | piles {start_piles}, takes {allowed_takes}, misere {misere}, board {board_to_check}, "
+          f"current_player {current_player}, existing {existing} | ", end="")
+    game = gamedata.GameData(("Ann", "Raj"), start_piles, allowed_takes, misere)
+    game.gameboard = [pile.copy() for pile in board_to_check]
+    game.current_player = current_player
+    game.ending = existing
+    method = getattr(game, method_name)
+
+    if isinstance(expected, type):
+        try:
+            method()
+        except expected as e:
+            print(f"{RED}  ** {e}{RESET}")
+        else:
+            raise AssertionError(f"{method_name}() should have raised {expected.__name__}")
+        assert game.ending == existing, f"{method_name}() changed the record while raising: {game.ending}"
+    else:
+        method()
+        assert game.ending == expected, f"{method_name}() recorded {game.ending}, expected {expected}"
+        print(f"{BLUE}  OK{RESET}")
+    assert game.gameboard == board_to_check, f"{method_name}() changed the board: {game.gameboard}"
+    assert game.current_player == current_player, f"{method_name}() changed the turn: {game.current_player}"
+
+
+def check_ending_then_order(method_name: str, start_piles: list[int], allowed_takes: set[int] | None, misere: bool,
+                            board_to_check: list[list[str]], current_player: int, expected: list[str]) -> None:
+    """End-to-end: an ending method records the ending, then new_game_player_list() reads it."""
+    print(f"{method_name} then next game order | piles {start_piles}, takes {allowed_takes}, misere {misere}, "
+          f"board {board_to_check}, current_player {current_player} | ", end="")
+    game = gamedata.GameData(("Ann", "Raj"), start_piles, allowed_takes, misere)
+    game.gameboard = [pile.copy() for pile in board_to_check]
+    game.current_player = current_player
+    getattr(game, method_name)()
+    result = game.new_game_player_list()
+    assert result == expected, f"The next game order is {result}, expected {expected} (record: {game.ending})"
     print(f"{BLUE}  Result -> {result}{RESET}")
 
 
@@ -486,35 +546,129 @@ def main():
     # -----------------------
     # Test GameData.new_game_player_list
     # -----------------------
-    # Cases are (player_names, board, current_player, misere, expected order of names for the next game).
-    # Player 1 is index 0, so "Ann" is the player whose turn it is when current_player is 0.
-    # A board of all TAKEN counters is a finished game, and current_player is then the last mover.
-    # Any other board is a forfeit by current_player (the player whose turn it is when the button is pressed).
-    # Fill in each expected order from the rules: the loser starts after a finished game; after a forfeit the
-    # player who forfeited does not start.
+    # Cases are (player_names, winner, forfeited, expected order of names for the next game).
+    # The ending is recorded by hand here. After a played game the loser starts. After a forfeit the winner starts,
+    # because the forfeiter gives up the right to go first. Player 1 is index 0 ("Ann" in these cases).
     names = ("Ann", "Raj")
     order_cases = [
-        # Finished game, normal play (last mover wins)
-        (names, [[TAKEN, TAKEN, TAKEN]], 0, False, ["Raj", "Ann"]),
-        (names, [[TAKEN, TAKEN, TAKEN]], 1, False, ["Ann", "Raj"]),
-        # Finished game, misere play (last mover loses)
-        (names, [[TAKEN, TAKEN, TAKEN]], 0, True, ["Ann", "Raj"]),
-        (names, [[TAKEN, TAKEN, TAKEN]], 1, True, ["Raj", "Ann"]),
-        # Finished game on a multi-pile board
-        (names, [[TAKEN, TAKEN], [TAKEN], [TAKEN, TAKEN, TAKEN]], 0, False, ["Raj", "Ann"]),
-        # Forfeit with nothing selected, each player forfeiting
-        (names, [[TAKEN, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0, False, ["Raj", "Ann"]),
-        (names, [[TAKEN, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 1, False, ["Ann", "Raj"]),
-        # Forfeit before anyone has taken a counter
-        (names, [[ON_BOARD, ON_BOARD, ON_BOARD]], 1, False, ["Ann", "Raj"]),
-        # Forfeit with a pending selection (winner() refuses a board with SELECTED counters in it)
-        (names, [[SELECTED, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0, False, ["Raj", "Ann"]),
-        (names, [[ON_BOARD, ON_BOARD], [TAKEN, SELECTED]], 1, True, ["Ann", "Raj"]),
-        # Forfeit with every remaining counter selected: looks finished if SELECTED is treated as TAKEN
-        (names, [[TAKEN, SELECTED, SELECTED]], 0, True, ["Raj", "Ann"]),
+        # Played game, each player winning
+        (names, 0, False, ["Raj", "Ann"]),
+        (names, 1, False, ["Ann", "Raj"]),
+        # Forfeit, each player winning
+        (names, 0, True, ["Ann", "Raj"]),
+        (names, 1, True, ["Raj", "Ann"]),
     ]
-    for player_names, board_to_check, current_player, misere, expected in order_cases:
-        check_player_order(player_names, board_to_check, current_player, misere, expected)
+    for player_names, winner, forfeited, expected in order_cases:
+        check_player_order(player_names, winner, forfeited, expected)
+
+    # No record means no order
+    check_order_without_ending()
+
+    # -----------------------
+    # Test the GameData ending methods
+    # -----------------------
+    # Cases are (start_piles, allowed_takes, misere, board, current_player, expected).
+    # `expected` is the GameEnding the method must record, None when it must record nothing, or an exception class
+    # when it must raise. Who is `current_player` depends on the ending:
+    #   cleared board: the last mover (the turn is not flipped at game over); the Take's counters are already TAKEN
+    #   stuck: the player who is stuck; forfeit: the player who forfeits.
+    GameEnding = gamedata.GameEnding
+
+    # Cleared-board Take: ends the game only on an empty board (the last mover wins, or loses under misere)
+    cleared_cases = [
+        # Empty board, normal play
+        ([3], {1, 2}, False, [[TAKEN, TAKEN, TAKEN]], 0, GameEnding(winner=0, forfeited=False)),
+        ([3], {1, 2}, False, [[TAKEN, TAKEN, TAKEN]], 1, GameEnding(winner=1, forfeited=False)),
+        # Empty board, misere
+        ([3], {1, 2}, True, [[TAKEN, TAKEN, TAKEN]], 0, GameEnding(winner=1, forfeited=False)),
+        ([3], {1, 2}, True, [[TAKEN, TAKEN, TAKEN]], 1, GameEnding(winner=0, forfeited=False)),
+        # Several piles, and No Limit
+        ([2, 1, 3], {1, 2, 3}, False, [[TAKEN] * 2, [TAKEN], [TAKEN] * 3], 0, GameEnding(winner=0, forfeited=False)),
+        ([3], None, False, [[TAKEN, TAKEN, TAKEN]], 1, GameEnding(winner=1, forfeited=False)),
+        # Counters left: the game goes on and nothing is recorded
+        ([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, None),
+        ([3, 2], {1, 2}, True, [[TAKEN, TAKEN, TAKEN], [ON_BOARD, ON_BOARD]], 1, None),
+        # A board left stuck is not a cleared board: nothing is recorded (the stuck ending is a separate method)
+        ([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, None),
+        ([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 1, None),
+    ]
+    for start_piles, allowed_takes, misere, board_to_check, current_player, expected in cleared_cases:
+        check_ending("log_cleared_take_ending", start_piles, allowed_takes, misere, board_to_check, current_player,
+                     expected)
+
+    # Stuck ending: the stuck player loses under normal play and wins under misere
+    stuck_ending_cases = [
+        # Normal play, each player stuck
+        ([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, GameEnding(winner=1, forfeited=False)),
+        ([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 1, GameEnding(winner=0, forfeited=False)),
+        # Misere, each player stuck
+        ([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 0, GameEnding(winner=0, forfeited=False)),
+        ([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 1, GameEnding(winner=1, forfeited=False)),
+        # Several piles, every pile too small
+        ([3, 1], {2}, False, [[TAKEN, TAKEN, ON_BOARD], [ON_BOARD]], 1, GameEnding(winner=0, forfeited=False)),
+        # The stuck player has a selection pending (a refused Take with something selected)
+        ([3], {2}, False, [[TAKEN, SELECTED, TAKEN]], 0, GameEnding(winner=1, forfeited=False)),
+        ([3], {2}, True, [[TAKEN, SELECTED, TAKEN]], 0, GameEnding(winner=0, forfeited=False)),
+        # Not a stuck position: the method must raise
+        ([3], {2}, False, [[ON_BOARD, ON_BOARD, ON_BOARD]], 0, ValueError),
+        ([3], {1, 2}, True, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError),
+        ([3], None, False, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError),
+        ([3], {2}, False, [[TAKEN, TAKEN, TAKEN]], 0, ValueError),
+    ]
+    for start_piles, allowed_takes, misere, board_to_check, current_player, expected in stuck_ending_cases:
+        check_ending("log_stuck_ending", start_piles, allowed_takes, misere, board_to_check, current_player, expected)
+
+    # Forfeit ending: the other player wins, under either ending and at any position
+    forfeit_cases = [
+        ([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, GameEnding(winner=1, forfeited=True)),
+        ([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 1, GameEnding(winner=0, forfeited=True)),
+        ([3], {1, 2}, True, [[TAKEN, ON_BOARD, ON_BOARD]], 0, GameEnding(winner=1, forfeited=True)),
+        ([3], {1, 2}, True, [[TAKEN, ON_BOARD, ON_BOARD]], 1, GameEnding(winner=0, forfeited=True)),
+        # A pending selection
+        ([3, 2], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0,
+         GameEnding(winner=1, forfeited=True)),
+        # Before anyone has taken a counter: legal under the rules (only the interface hides the button)
+        ([3], {1, 2}, False, [[ON_BOARD, ON_BOARD, ON_BOARD]], 1, GameEnding(winner=0, forfeited=True)),
+        # A board left stuck
+        ([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, GameEnding(winner=1, forfeited=True)),
+    ]
+    for start_piles, allowed_takes, misere, board_to_check, current_player, expected in forfeit_cases:
+        check_ending("log_forfeit_ending", start_piles, allowed_takes, misere, board_to_check, current_player,
+                     expected)
+
+    # An ending that is already recorded makes every ending method raise, and the record stays as it was.
+    # Each position is one where the method would otherwise record. The cleared-board method also raises on a Take
+    # that would end nothing, because it checks first.
+    for already in (GameEnding(winner=0, forfeited=False), GameEnding(winner=1, forfeited=True)):
+        check_ending("log_cleared_take_ending", [3], {1, 2}, False, [[TAKEN, TAKEN, TAKEN]], 0, ValueError, already)
+        check_ending("log_cleared_take_ending", [3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ValueError,
+                     already)
+        check_ending("log_stuck_ending", [3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError, already)
+        check_ending("log_forfeit_ending", [3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ValueError, already)
+
+    # End to end: an ending method records, then new_game_player_list() reads the record.
+    # Cases are (method, start_piles, allowed_takes, misere, board, current_player, expected order of names).
+    # The loser starts after a played game; after a forfeit the winner starts.
+    end_to_end_cases = [
+        # Cleared board, normal play (last mover wins) and misere (last mover loses)
+        ("log_cleared_take_ending", [3], {1, 2}, False, [[TAKEN] * 3], 0, ["Raj", "Ann"]),
+        ("log_cleared_take_ending", [3], {1, 2}, False, [[TAKEN] * 3], 1, ["Ann", "Raj"]),
+        ("log_cleared_take_ending", [3], {1, 2}, True, [[TAKEN] * 3], 0, ["Ann", "Raj"]),
+        ("log_cleared_take_ending", [3], {1, 2}, True, [[TAKEN] * 3], 1, ["Raj", "Ann"]),
+        # Stuck, normal play and misere, each player stuck
+        ("log_stuck_ending", [3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, ["Ann", "Raj"]),
+        ("log_stuck_ending", [3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 1, ["Raj", "Ann"]),
+        ("log_stuck_ending", [3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 0, ["Raj", "Ann"]),
+        ("log_stuck_ending", [3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 1, ["Ann", "Raj"]),
+        # Forfeit, each player forfeiting, under either ending: the forfeiter does not start
+        ("log_forfeit_ending", [3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ["Raj", "Ann"]),
+        ("log_forfeit_ending", [3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 1, ["Ann", "Raj"]),
+        ("log_forfeit_ending", [3], {1, 2}, True, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ["Raj", "Ann"]),
+        ("log_forfeit_ending", [3], {1, 2}, True, [[TAKEN, ON_BOARD, ON_BOARD]], 1, ["Ann", "Raj"]),
+    ]
+    for method_name, start_piles, allowed_takes, misere, board_to_check, current_player, expected in end_to_end_cases:
+        check_ending_then_order(method_name, start_piles, allowed_takes, misere, board_to_check, current_player,
+                                expected)
 
 
     # -----------------------
