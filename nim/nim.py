@@ -589,6 +589,11 @@ def refusal_popup_clicked() -> None:
 @when("click", "#forfeit")
 def forfeit_button_clicked() -> None:
     hide_refusal()  # Forfeit dialog should not layer on top of a refusal alert
+    if game.is_stuck():
+        stuck_message_text = f"{game.whose_turn()}, you don't need to forfeit. You have no legal moves."
+        say(stuck_message_text, page.stuck_message)
+        page.stuck_dialog.showModal()
+        return
     page.forfeit_dialog.returnValue = ""    # Clears any leftover return value that may exist
     forfeit_message_text = (f"{game.whose_turn()}, if you forfeit, the game ends and "
                             f"{game.player_names[1 - game.current_player]} wins.")
