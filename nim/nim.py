@@ -547,11 +547,9 @@ def take_button_clicked() -> None:
 
 @when("click", "#new-game")
 def new_game_button_clicked() -> None:
-    # Get new game player names
-    new_player_names = game.new_game_player_list()
-
-    # Reset the game state with new name list and current rules settings
-    game.reset(new_player_names, game.start_piles, game.allowed_takes, game.misere)
+    # Reset the game state with new starting player and current rules settings
+    game.new_game_starter()
+    game.reset(game.start_piles, game.allowed_takes, game.misere)
 
     # Set up new game in browser
     game_setup()
@@ -653,7 +651,7 @@ def preset_changed(event) -> None:
 
     page.custom_rule_controls.open = False  # Close the custom panel details if a preset is in effect
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
-    game.reset(game.player_names, start_piles, allowed_takes, misere)
+    game.reset(start_piles, allowed_takes, misere)
     game_setup()
 
     which_preset = controls.PRESET_INDICES.get(preset_id)
@@ -674,7 +672,7 @@ def take_set_changed(event) -> None:
 
     cap_violations = rules.validate_rules(game.start_piles, take_set, game.misere)
     if not cap_violations:
-        game.reset(game.player_names, game.start_piles, take_set, game.misere)
+        game.reset(game.start_piles, take_set, game.misere)
         game_setup()
         if take_set is None:
             say("You may now take any number of counters, up to a whole pile.", page.announcements)
@@ -702,7 +700,7 @@ def update_pile_list(target: int) -> None:
     new_pile_list = controls.next_pile_list(game.start_piles, target)
     cap_violations = rules.validate_rules(new_pile_list, game.allowed_takes, game.misere)
     if not cap_violations:
-        game.reset(game.player_names, new_pile_list, game.allowed_takes, game.misere)
+        game.reset(new_pile_list, game.allowed_takes, game.misere)
         game_setup()
         count = len(game.start_piles)
         say(f"Now playing with {count} {rules.pluralize(count, 'pile')}.", page.announcements)
@@ -741,7 +739,7 @@ def update_pile_size(which_pile: int, target: int) -> None:
     updated_piles = controls.replace_pile_size(game.start_piles, which_pile, target)
     cap_violations = rules.validate_rules(updated_piles, game.allowed_takes, game.misere)
     if not cap_violations:
-        game.reset(game.player_names, updated_piles, game.allowed_takes, game.misere)
+        game.reset(updated_piles, game.allowed_takes, game.misere)
         page.custom_rule_controls.open = True
         page.board_buttons = generate_pile_counters()
         refresh_after_draw()
@@ -788,7 +786,7 @@ def misere_switch_changed(event) -> None:
         sync_misere_switch()
         return
     game_ending = controls.ENDINGS[event.target.value]
-    game.reset(game.player_names, game.start_piles, game.allowed_takes, game_ending.misere)
+    game.reset(game.start_piles, game.allowed_takes, game_ending.misere)
     game_setup()
     say(f"Now the {game_ending.label}.", page.announcements)
 
