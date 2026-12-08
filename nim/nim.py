@@ -20,6 +20,7 @@ import gamedata
 import controls
 
 MINUS_SIGN = "\u2212"   # Needed for stepper button labels
+ANNOUNCEMENT_PAUSE = 0.5    # Time delay to ensure screen reader does not skip an announcement due to focus change
 
 # Stepper is a namedtuple to hold elements returned by the new_stepper function
 Stepper = namedtuple("Stepper", ["element", "input_field", "decrease", "increase"])
@@ -50,6 +51,8 @@ class PageElements:
         self.forfeit_button = _get_element("forfeit")
         self.forfeit_dialog = _get_element("forfeit-dialog")
         self.forfeit_message = _get_element("forfeit-message")
+        self.stuck_dialog = _get_element("stuck-dialog")
+        self.stuck_message = _get_element("stuck-message")
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
         self.custom_rule_controls = _get_element("custom-rule-controls")
@@ -514,11 +517,12 @@ def take_button_clicked() -> None:
                         f"{announce_piles}.")
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]
-        winning_player = rules.winner(updated_board, game.current_player, game.misere)
         page.rule_settings.disabled = True  # ensure players cannot change rules before new game starts
-        if winning_player is not None:
-            say(f"{game.player_names[winning_player]} won the game!", page.turns)
-            announce_msg += f" {game.player_names[winning_player]} won the game!"
+        game.gameboard = updated_board
+        game.log_cleared_take_ending()
+        if game.ending is not None:
+            say(f"{game.player_names[game.ending.winner]} won the game!", page.turns)
+            announce_msg += f" {game.player_names[game.ending.winner]} won the game!"
             status_msg = "Game over!"
             end_game()
         else:
@@ -526,11 +530,17 @@ def take_button_clicked() -> None:
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
             status_msg = ""
-        game.gameboard = updated_board
         set_pile_size_stepper_visibility()
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    elif game.is_stuck():
+        if rules.game_started(game.gameboard):
+            stuck_message_text = f"That's not allowed. {game.whose_turn()}, you have no legal moves."
+            say(stuck_message_text, page.stuck_message)
+            page.stuck_dialog.showModal()
+        else:
+            show_refusal(rules.STUCK_START_NOTICE)
     else:
         show_refusal(rules.REFUSAL_MESSAGE[refusal])
 
@@ -580,6 +590,11 @@ def refusal_popup_clicked() -> None:
 @when("click", "#forfeit")
 def forfeit_button_clicked() -> None:
     hide_refusal()  # Forfeit dialog should not layer on top of a refusal alert
+    if game.is_stuck():
+        stuck_message_text = f"{game.whose_turn()}, you don't need to forfeit. You have no legal moves."
+        say(stuck_message_text, page.stuck_message)
+        page.stuck_dialog.showModal()
+        return
     page.forfeit_dialog.returnValue = ""    # Clears any leftover return value that may exist
     forfeit_message_text = (f"{game.whose_turn()}, if you forfeit, the game ends and "
                             f"{game.player_names[1 - game.current_player]} wins.")
@@ -595,16 +610,29 @@ async def forfeit_dialog_closed() -> None:
         return
     if return_value == "forfeit":
         # User clicked the Forfeit button to confirm
+        game.log_forfeit_ending()
         end_game()
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
-        winning_player = 1 - game.current_player
-        game_over_msg = f"{game.player_names[game.current_player]} has forfeited. {game.player_names[winning_player]} wins."
+        game_over_msg = (f"{game.player_names[game.current_player]} has forfeited. "
+                         f"{game.player_names[game.ending.winner]} wins.")
         say(game_over_msg, page.turns)
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(ANNOUNCEMENT_PAUSE)
         say(game_over_msg, page.announcements)
         say("Game over.", page.status)
         return
     raise ValueError("An invalid value was returned from the Forfeit dialog.")
+
+
+@when("close", "#stuck-dialog")
+async def stuck_dialog_closed() -> None:
+    game.log_stuck_ending()
+    end_game()
+    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    game_over_msg = f"{game.player_names[game.ending.winner]} won the game!"
+    say(game_over_msg, page.turns)
+    await asyncio.sleep(ANNOUNCEMENT_PAUSE)
+    say(game_over_msg, page.announcements)
+    say("Game over!", page.status)
 
 
 @when("change", "#rule-presets")

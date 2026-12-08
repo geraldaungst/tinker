@@ -73,6 +73,15 @@
       </form>
     </dialog>
 
+    <!-- Stuck game dialog: a modal alert to notify users the game has become stuck -->
+    <dialog id="stuck-dialog" role="alertdialog" aria-labelledby="stuck-heading" aria-describedby="stuck-message">
+      <h2 id="stuck-heading">No legal moves</h2>
+      <p id="stuck-message">Stuck game.</p>
+      <form method="dialog">
+        <button class="button" autofocus>See who won</button>
+      </form>
+    </dialog>
+
     <!-- Rules control panel section -->
     <section aria-labelledby="rule-settings-heading">
       <h2 id="rule-settings-heading">Set the game rules</h2>
@@ -82,7 +91,7 @@
         <details id="custom-rule-controls">
           <summary>Build your own rules</summary>
           <fieldset id="misere-switch">
-            <legend>How the game ends</legend>
+            <legend>Who wins</legend>
           </fieldset>
           <div id="pile-count"></div>
           <fieldset id="take-set">
