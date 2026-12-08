@@ -20,6 +20,7 @@ import gamedata
 import controls
 
 MINUS_SIGN = "\u2212"   # Needed for stepper button labels
+ANNOUNCEMENT_PAUSE = 0.5    # Time delay to ensure screen reader does not skip an announcement due to focus change
 
 # Stepper is a namedtuple to hold elements returned by the new_stepper function
 Stepper = namedtuple("Stepper", ["element", "input_field", "decrease", "increase"])
@@ -615,11 +616,23 @@ async def forfeit_dialog_closed() -> None:
         game_over_msg = (f"{game.player_names[game.current_player]} has forfeited. "
                          f"{game.player_names[game.ending.winner]} wins.")
         say(game_over_msg, page.turns)
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(ANNOUNCEMENT_PAUSE)
         say(game_over_msg, page.announcements)
         say("Game over.", page.status)
         return
     raise ValueError("An invalid value was returned from the Forfeit dialog.")
+
+
+@when("close", "#stuck-dialog")
+async def stuck_dialog_closed() -> None:
+    game.log_stuck_ending()
+    end_game()
+    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    game_over_msg = f"{game.player_names[game.ending.winner]} won the game!"
+    say(game_over_msg, page.turns)
+    await asyncio.sleep(ANNOUNCEMENT_PAUSE)
+    say(game_over_msg, page.announcements)
+    say("Game over!", page.status)
 
 
 @when("change", "#rule-presets")
