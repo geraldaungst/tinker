@@ -533,8 +533,13 @@ def take_button_clicked() -> None:
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
-    elif game.is_stuck() and not rules.game_started(game.gameboard):
-        show_refusal(rules.STUCK_START_NOTICE)
+    elif game.is_stuck():
+        if rules.game_started(game.gameboard):
+            stuck_message_text = f"That's not allowed. {game.whose_turn()}, you have no legal moves."
+            say(stuck_message_text, page.stuck_message)
+            page.stuck_dialog.showModal()
+        else:
+            show_refusal(rules.STUCK_START_NOTICE)
     else:
         show_refusal(rules.REFUSAL_MESSAGE[refusal])
 
