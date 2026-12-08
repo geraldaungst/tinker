@@ -88,7 +88,8 @@ main {
   box-shadow: var(--shadow-raised);
 }
 
-#forfeit-dialog {
+#forfeit-dialog,
+#stuck-dialog {
   max-width: min(30rem, calc(100% - 2 * var(--space-4)));
   font-size: var(--text-body);
   color: var(--color-text);
@@ -99,11 +100,13 @@ main {
   box-shadow: var(--shadow-raised);
 }
 
-#forfeit-dialog h2 {
+#forfeit-dialog h2,
+#stuck-dialog h2 {
   margin-top: 0;
 }
 
-#forfeit-dialog form {
+#forfeit-dialog form,
+#stuck-dialog form {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;

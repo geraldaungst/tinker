@@ -50,6 +50,8 @@ class PageElements:
         self.forfeit_button = _get_element("forfeit")
         self.forfeit_dialog = _get_element("forfeit-dialog")
         self.forfeit_message = _get_element("forfeit-message")
+        self.stuck_dialog = _get_element("stuck-dialog")
+        self.stuck_message = _get_element("stuck-message")
         self.rule_settings = _get_element("rule-settings")
         self.rule_presets = _get_element("rule-presets")
         self.custom_rule_controls = _get_element("custom-rule-controls")
