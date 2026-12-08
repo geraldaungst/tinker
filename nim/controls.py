@@ -157,3 +157,13 @@ def pile_size_visible(game_started: bool, panel_open: bool, preset_code: str | N
     if preset_code is None:
         return True
     return False
+
+
+def clean_player_name(name_text: str, player_index: int) -> str:
+    if not (0 <= player_index < len(PLAYER_NAMES)):
+        raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and {len(PLAYER_NAMES)-1}")
+    name_text = " ".join(name_text.split())  # strips leading and trailing whitespace, collapses consecutive spaces
+    if not name_text:
+        # Replace an empty field with the default name for that slot
+        name_text = PLAYER_NAMES[player_index]
+    return name_text
