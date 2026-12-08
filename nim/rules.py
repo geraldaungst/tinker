@@ -27,6 +27,8 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_DISALLOWED: 'Wrong number of counters. Open "How to play" to see how many counters you may take.'
 }
 
+STUCK_START_NOTICE: str = "Neither player has a legal move with these rules. Try different rules."
+
 # CAP SIZE VALIDATION CODES
 PILE_COUNT_TOO_SMALL: str = "pile_count_too_small"
 PILE_COUNT_TOO_LARGE: str = "pile_count_too_large"

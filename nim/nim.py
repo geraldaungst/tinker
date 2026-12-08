@@ -531,6 +531,8 @@ def take_button_clicked() -> None:
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    elif game.is_stuck() and not rules.game_started(game.gameboard):
+        show_refusal(rules.STUCK_START_NOTICE)
     else:
         show_refusal(rules.REFUSAL_MESSAGE[refusal])
 
