@@ -514,11 +514,12 @@ def take_button_clicked() -> None:
                         f"{announce_piles}.")
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]
-        winning_player = rules.winner(updated_board, game.current_player, game.misere)
         page.rule_settings.disabled = True  # ensure players cannot change rules before new game starts
-        if winning_player is not None:
-            say(f"{game.player_names[winning_player]} won the game!", page.turns)
-            announce_msg += f" {game.player_names[winning_player]} won the game!"
+        game.gameboard = updated_board
+        game.log_cleared_take_ending()
+        if game.ending is not None:
+            say(f"{game.player_names[game.ending.winner]} won the game!", page.turns)
+            announce_msg += f" {game.player_names[game.ending.winner]} won the game!"
             status_msg = "Game over!"
             end_game()
         else:
@@ -526,7 +527,6 @@ def take_button_clicked() -> None:
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
             status_msg = ""
-        game.gameboard = updated_board
         set_pile_size_stepper_visibility()
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
@@ -595,10 +595,11 @@ async def forfeit_dialog_closed() -> None:
         return
     if return_value == "forfeit":
         # User clicked the Forfeit button to confirm
+        game.log_forfeit_ending()
         end_game()
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
-        winning_player = 1 - game.current_player
-        game_over_msg = f"{game.player_names[game.current_player]} has forfeited. {game.player_names[winning_player]} wins."
+        game_over_msg = (f"{game.player_names[game.current_player]} has forfeited. "
+                         f"{game.player_names[game.ending.winner]} wins.")
         say(game_over_msg, page.turns)
         await asyncio.sleep(0.5)
         say(game_over_msg, page.announcements)
