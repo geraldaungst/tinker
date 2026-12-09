@@ -274,6 +274,135 @@ def check_starter_without_ending() -> None:
     assert game.starter_index == 0, f"starter_index changed while raising: {game.starter_index}"
 
 
+def check_initial_starter() -> None:
+    """A new game starts with player index 0 as the starter, and the first turn belongs to the starter."""
+    print("Initial starter | ", end="")
+    game = gamedata.GameData(("Ann", "Raj"), [3], frozenset({1, 2}), False)
+    assert game.starter_index == 0, f"starter_index of a new game is {game.starter_index}, expected 0"
+    assert game.current_player == 0, f"current_player of a new game is {game.current_player}, expected 0"
+    print(f"{BLUE}  OK{RESET}")
+
+
+def check_reset_starter(starter_index: int) -> None:
+    """Set the starter by hand, dirty the game, reset it with new rules, and check what the reset reads and keeps.
+
+    The turn must come from the starter. The names and the starter must survive the reset, since reset() takes only
+    the rules. (check_reset() covers the rules and the board, with the starter at its default.)
+    """
+    print(f"Reset reads the starter | starter_index {starter_index} | ", end="")
+    names = ["Ann", "Raj"]
+    game = gamedata.GameData(names, [3], frozenset({1, 2}), False)
+    game.starter_index = starter_index
+    game.current_player = 1 - starter_index
+    game.ending = gamedata.GameEnding(winner=0, forfeited=False)
+
+    game.reset([4, 2], None, True)
+
+    assert game.current_player == starter_index, \
+        f"current_player after reset is {game.current_player}, expected the starter ({starter_index})"
+    assert game.starter_index == starter_index, f"reset changed starter_index to {game.starter_index}"
+    assert game.player_names == names, f"reset changed the names to {game.player_names}"
+    assert game.ending is None, f"ending after reset is {game.ending}, expected None"
+    assert game.whose_turn() == names[starter_index], \
+        f"whose_turn() after reset is {game.whose_turn()}, expected {names[starter_index]}"
+    print(f"{BLUE}  OK{RESET}")
+
+
+def check_new_game_flow(player_names: tuple[str, str] | list[str], winner: int, forfeited: bool,
+                        expected_starter: int) -> None:
+    """The New Game sequence in nim.py: an ending is recorded, the next starter is set, then the game is reset.
+
+    The first turn of the new game must belong to the expected starter, whose name whose_turn() must return. The
+    names stay in their seats, and the new game has no ending.
+    """
+    print(f"New game flow | names {player_names}, winner {winner}, forfeited {forfeited} | ", end="")
+    game = gamedata.GameData(player_names, [3, 2], frozenset({1, 2}), False)
+    game.ending = gamedata.GameEnding(winner=winner, forfeited=forfeited)
+
+    game.new_game_starter()
+    game.reset(game.start_piles, game.allowed_takes, game.misere)
+
+    assert game.current_player == expected_starter, \
+        f"current_player of the new game is {game.current_player}, expected {expected_starter}"
+    assert game.whose_turn() == player_names[expected_starter], \
+        f"whose_turn() is {game.whose_turn()}, expected {player_names[expected_starter]}"
+    assert game.player_names == list(player_names), f"The names changed seats: {game.player_names}"
+    assert game.ending is None, f"The new game has an ending: {game.ending}"
+    print(f"{BLUE}  Starter -> {game.starter_index}{RESET}")
+
+
+def check_starter_sequence(endings: list[tuple[int, bool]], expected_starters: list[int]) -> None:
+    """Play out a series of endings by hand: each one sets the starter of the game that follows.
+
+    `endings` are (winner, forfeited) pairs, one for each game in turn. `expected_starters` has the starter
+    index of the game that follows each ending.
+    """
+    print(f"Starter sequence | endings {endings} | ", end="")
+    game = gamedata.GameData(("Ann", "Raj"), [3], frozenset({1, 2}), False)
+    starters = []
+    for winner, forfeited in endings:
+        game.ending = gamedata.GameEnding(winner=winner, forfeited=forfeited)
+        game.new_game_starter()
+        game.reset(game.start_piles, game.allowed_takes, game.misere)
+        starters.append(game.current_player)
+    assert starters == expected_starters, f"The starters were {starters}, expected {expected_starters}"
+    print(f"{BLUE}  Starters -> {starters}{RESET}")
+
+
+def check_set_player_name(player_index: int, name: str, expected: list[str] | type) -> None:
+    """Call set_player_name() on a game with the names ("Ann", "Raj") and compare the names with `expected`.
+
+    `expected` is the list of names afterward, or an exception class when the call must raise (the names must
+    then be unchanged). The setter stores exactly what it is given: cleaning happens before it, in
+    controls.clean_player_name(). Nothing else about the game may change, including a counter selection.
+    """
+    print(f"set_player_name | index {player_index!r}, name {name!r} | ", end="")
+    game = gamedata.GameData(("Ann", "Raj"), [3, 2], frozenset({1, 2}), False)
+    game.gameboard = board.change_state(game.gameboard, 0, 0, SELECTED)
+    game.starter_index = 1
+    game.current_player = 1
+
+    def snapshot() -> tuple:
+        return (game.starter_index, game.current_player, game.ending, list(game.start_piles), set(game.allowed_takes),
+                game.misere, [pile.copy() for pile in game.gameboard])
+
+    before = snapshot()
+
+    if isinstance(expected, type):
+        try:
+            game.set_player_name(player_index, name)
+        except expected as e:
+            print(f"{RED}  ** {expected.__name__}: {e}{RESET}")
+        else:
+            raise AssertionError(f"set_player_name() should have raised {expected.__name__}")
+        assert game.player_names == ["Ann", "Raj"], f"The names changed while raising: {game.player_names}"
+    else:
+        game.set_player_name(player_index, name)
+        assert game.player_names == expected, f"The names are {game.player_names}, expected {expected}"
+        print(f"{BLUE}  OK{RESET}")
+    assert snapshot() == before, f"set_player_name() changed more than a name: {before} -> {snapshot()}"
+
+
+def check_clean_player_name(player_index: int, name_text: str, expected: str | type) -> None:
+    """Call controls.clean_player_name() and compare the result with `expected`.
+
+    `expected` is the cleaned name, or an exception class when the call must raise.
+    """
+    print(f"clean_player_name | index {player_index!r}, text {name_text!r} | ", end="")
+    if isinstance(expected, type):
+        try:
+            result = controls.clean_player_name(player_index, name_text)
+        except expected as e:
+            print(f"{RED}  ** {expected.__name__}: {e}{RESET}")
+        else:
+            raise AssertionError(f"clean_player_name() should have raised {expected.__name__}, but got {result!r}")
+    else:
+        result = controls.clean_player_name(player_index, name_text)
+        assert result == expected, f"clean_player_name({player_index}, {name_text!r}) returned {result!r}, " \
+                                   f"expected {expected!r}"
+        print(f"{BLUE}  OK{RESET}")
+
+
 def check_ending(method_name: str, start_piles: list[int], allowed_takes: set[int] | None, misere: bool,
                  board_to_check: list[list[str]], current_player: int, expected: object,
                  existing: object = None) -> None:
@@ -539,7 +668,8 @@ def main():
          (["Ann", "Raj"], [2, 2], {2}, False, [[ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]])),
         # Reset handed mutable containers, as live data will be
         (first, ([1, 2, 3], {3}, False),
-         (["Player 1", "Player 2"], [1, 2, 3], {3}, False, [[ON_BOARD], [ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD, ON_BOARD]])),
+         (["Player 1", "Player 2"], [1, 2, 3], {3}, False,
+          [[ON_BOARD], [ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD, ON_BOARD]])),
     ]
     for constructor_args, reset_args, expected in reset_cases:
         check_reset(constructor_args, reset_args, expected)
@@ -564,6 +694,53 @@ def main():
 
     # No record means no starter
     check_starter_without_ending()
+
+    # -----------------------
+    # Test the starter in GameData.__init__, reset() and the New Game sequence
+    # -----------------------
+    # A new game starts with player 0. reset() reads the starter and keeps the names and the starter.
+    check_initial_starter()
+    for starter_index in (0, 1):
+        check_reset_starter(starter_index)
+
+    # The New Game sequence (starter method, then reset): cases are (names, winner, forfeited, expected starter),
+    # the same rule as the starter cases above, now checked through the turn of the new game.
+    for player_names, winner, forfeited, expected in starter_cases:
+        check_new_game_flow(player_names, winner, forfeited, expected)
+
+    # A series of games. Cases are (endings as (winner, forfeited) pairs, expected starter of each game that follows).
+    starter_sequence_cases = [
+        # Played games: the loser starts, so the starter alternates when the same player keeps winning
+        ([(0, False), (0, False), (0, False)], [1, 1, 1]),
+        # Played games, winners alternating with the starters: the loser starts each time
+        ([(0, False), (1, False), (0, False)], [1, 0, 1]),
+        # A forfeit by the player who started puts the winner first; a played game then puts the loser first
+        ([(0, True), (0, False)], [0, 1]),
+        ([(1, False), (1, True), (0, False)], [0, 1, 1]),
+    ]
+    for endings, expected_starters in starter_sequence_cases:
+        check_starter_sequence(endings, expected_starters)
+
+    # -----------------------
+    # Test GameData.set_player_name
+    # -----------------------
+    # Cases are (player_index, name, expected). Expected is the names afterward, or an exception class.
+    # The setter stores exactly what it is given, so even an empty or untrimmed name is stored as it is.
+    set_name_cases = [
+        # Each seat, and the other seat is untouched
+        (0, "Zed", ["Zed", "Raj"]),
+        (1, "Zed", ["Ann", "Zed"]),
+        # Stored as given: no trimming, no default for an empty name, duplicates allowed
+        (0, "  Zed  ", ["  Zed  ", "Raj"]),
+        (1, "", ["Ann", ""]),
+        (1, "Ann", ["Ann", "Ann"]),
+        # Seats that do not exist, including a negative index that a list would otherwise accept
+        (-1, "Zed", ValueError),
+        (2, "Zed", ValueError),
+        (5, "Zed", ValueError),
+    ]
+    for player_index, name, expected in set_name_cases:
+        check_set_player_name(player_index, name, expected)
 
     # -----------------------
     # Test the GameData ending methods
@@ -1133,6 +1310,39 @@ def main():
         assert result is expected, \
             f"pile_size_visible({game_started}, {panel_open}, {preset_code}) should return {expected}, got {result}"
         print(f"{BLUE} OK{RESET}")
+
+
+    # -----------------------
+    # Test clean_player_name()
+    # -----------------------
+    # Cases are (player_index, text, expected). Expected is the cleaned name, or an exception class.
+    # Cleaning trims the ends, collapses any run of whitespace to one space, and replaces an empty result with
+    # the default name for that seat. It does not check the length: the browser's maxlength does that.
+
+    clean_name_cases = [
+        # Nothing to clean
+        (0, "Ann", "Ann"), (1, "Raj", "Raj"), (0, "A", "A"),
+        # Spaces at the ends
+        (0, "  Ann", "Ann"), (0, "Ann  ", "Ann"), (1, "   Raj   ", "Raj"),
+        # Runs of spaces inside the name
+        (0, "Mary  Jane", "Mary Jane"), (0, "Mary     Jane", "Mary Jane"),
+        (1, "  Mary   Jane   Doe  ", "Mary Jane Doe"),
+        # Other whitespace becomes a single space
+        (0, "Mary\tJane", "Mary Jane"), (0, "Mary\nJane", "Mary Jane"), (1, "\tMary \t Jane\n", "Mary Jane"),
+        # An empty or blank field gives the default for that seat
+        (0, "", "Player 1"), (1, "", "Player 2"),
+        (0, "   ", "Player 1"), (1, "   ", "Player 2"), (1, " \t\n ", "Player 2"),
+        # Punctuation, accents and symbols are kept as typed
+        (0, "O'Brien-Smith", "O'Brien-Smith"), (1, "Jos\u00e9", "Jos\u00e9"), (0, "Dr. Who?", "Dr. Who?"),
+        # Typing another seat's default name is allowed
+        (1, "Player 1", "Player 1"), (0, "Player 2", "Player 2"),
+        # A long name is not cut: the browser limits the length, not this function
+        (0, "x" * 30, "x" * 30),
+        # Seats that do not exist, including a negative index that a tuple would otherwise accept
+        (-1, "Ann", ValueError), (2, "Ann", ValueError), (-1, "", ValueError),
+    ]
+    for player_index, name_text, expected in clean_name_cases:
+        check_clean_player_name(player_index, name_text, expected)
 
 
     # -----------------------
