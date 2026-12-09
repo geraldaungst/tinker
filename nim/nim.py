@@ -344,7 +344,6 @@ def generate_preset_buttons(preset_list: OrderedDict[str, controls.Rules]) -> li
         button_list.append(button_element)
         page.rule_presets.appendChild(button_element)
         page.rule_presets.appendChild(label_element)
-        page.rule_presets.appendChild(document.createElement("br"))
 
     return button_list
 
@@ -374,7 +373,6 @@ def generate_misere_switch(endings: OrderedDict[str, controls.Ending]) -> None:
         ending_element, ending_label = new_input(input_code, "misere-switch", "radio", ending.label)
         page.misere_switch.appendChild(ending_element)
         page.misere_switch.appendChild(ending_label)
-        page.misere_switch.appendChild(document.createElement("br"))
 
 
 def generate_pile_count_stepper() -> None:

@@ -510,7 +510,186 @@ main {
   visibility: hidden;
 }
 
-.screen-reader-only {
+/* How much of the selected green tints a hovered tile. Navy tiles in dark
+   mode need much more for the tint to show. Set on the whole rules fieldset
+   so the take-set tiles and the misere switch can use it too. */
+#rule-settings {
+  --tile-hover-mix: 25%;
+}
+
+@media (prefers-color-scheme: dark) {
+  #rule-settings {
+    --tile-hover-mix: 40%;
+  }
+}
+
+/* Preset tiles: a 2x2 block of equal tiles, with the Custom tile across the
+   row below. Capped near the sidebar's width so the tiles stay compact when
+   the panel sits under the board on medium screens. */
+#rule-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;          /* every row as tall as the tallest tile */
+  gap: var(--space-3);          /* wider than the 4px shadow, so tiles never touch */
+  max-width: 24rem;
+}
+
+#preset-custom + label {
+  grid-column: 1 / -1;          /* spans from the first column line to the last */
+}
+
+/* Take-set tiles: 1 to 9 in a 3x3 grid, read left to right from the top,
+   with No Limit as a full-width bar below. No Limit sits outside
+   #take-tiles in the markup, so it is sized to match the grid. */
+#take-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-3);
+  max-width: 24rem;
+}
+
+#take-no-limit + label {
+  display: flex;                 /* a block-level bar instead of an inline tile */
+  max-width: 24rem;              /* the same cap as the grid above, so their widths match */
+  margin-top: var(--space-3);    /* the same space as the grid's gaps */
+}
+
+/* Misere switch: two halves joined into one rocker. Each half presses in like
+   the other tiles. The raised half is always in front: a pressed left half
+   slides behind the right half, and a raised half's shadow falls on its
+   pressed neighbor. */
+#misere-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 24rem;
+}
+
+/* Round only the outer corners, as on the stepper. */
+#misere-switch label:first-of-type {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+#misere-switch label:last-of-type {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  margin-inline-start: calc(-1 * var(--outline-width));   /* overlaps the left half's border, so the divider is one line */
+}
+
+.misere-switch:not(:checked) + label {
+  z-index: 1;   /* the raised half is in front */
+}
+
+.misere-switch:focus-visible + label {
+  z-index: 2;   /* the focus ring is never hidden behind the other half */
+}
+
+/* Rule tiles. Each tile is the <label> right after its hidden radio or
+   checkbox; clicking the label checks the input. Unselected tiles are raised
+   like the site's buttons; a selected tile stays pressed in. */
+.preset + label,
+.take + label,
+.misere-switch + label {
+  display: inline-flex;
+  align-items: center;         /* centers the text vertically within min-height */
+  position: relative;          /* anchors the corner mark in the next step */
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--outline-width) solid var(--color-outline);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-touch);
+  font-size: var(--text-body);
+  cursor: pointer;
+  transition: background var(--motion-quick), color var(--motion-quick),
+              transform var(--motion-quick), box-shadow var(--motion-quick);
+}
+
+.preset:checked + label,
+.take:checked + label,
+.misere-switch:checked + label {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--color-outline);   /* a zero shadow, not "none", so the press animates */
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+/* Corner mark, round for radio tiles: an empty ring when off, a ring with a
+   center dot when on. Drawn in the tile's text color, so it follows the
+   selected look and both themes. */
+.preset + label::before,
+.misere-switch + label::before {
+  content: "";                 /* a pseudo-element only appears if it has content, even empty */
+  position: absolute;          /* placed against the tile (position: relative), outside the flex layout */
+  top: var(--space-2);
+  left: var(--space-2);
+  width: 1rem;
+  height: 1rem;
+  box-sizing: border-box;      /* the site's * rule doesn't reach pseudo-elements */
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.preset:checked + label::before,
+.misere-switch:checked + label::before {
+  background: var(--color-highlight);                /* solid gold: the lit LED */
+  box-shadow: 0 0 6px 2px var(--color-highlight);    /* gold glow outside the white ring */
+}
+
+/* Corner notch, square for checkbox tiles: it shares the tile's top and left
+   border. Off, it is a solid tab in the border color, like an unlit LED;
+   on, it lights gold. */
+.take + label {
+  --tile-radius: 0.5rem;               /* smaller tiles get smaller corners; the notch follows */
+  border-radius: var(--tile-radius);
+  overflow: hidden;                    /* keeps the notch's glow inside the tile */
+}
+
+.take + label::before {
+  content: "";
+  position: absolute;
+  top: calc(-0.75 * var(--outline-width));     /* up and left by 75% of the tile's border width, onto the border */
+  left: calc(-0.75 * var(--outline-width));
+  width: calc(1.25rem + var(--outline-width));    /* grown so the visible notch keeps its size */
+  height: calc(1.25rem + var(--outline-width));
+  box-sizing: border-box;
+  background: var(--color-outline);
+  border: 2px solid var(--color-outline);   /* even on all sides, so the gold sits centered in its line */
+  border-radius: var(--tile-radius) 0.375rem 0.375rem 0.375rem;
+}
+
+.take:checked + label::before {
+  background: var(--color-highlight);
+  box-shadow: 0 0 6px 2px var(--color-highlight);
+}
+
+/* Tile hover, on mouse and trackpad devices only: a tap on a touch screen
+   can leave :hover stuck on. Unselected tiles take a light green tint that
+   hints at the selected color; selected tiles don't react. */
+@media (hover: hover) {
+  .preset:not(:checked) + label:hover,
+  .take:not(:checked) + label:hover,
+  .misere-switch:not(:checked) + label:hover {
+    background: color-mix(in srgb, var(--color-accent) var(--tile-hover-mix), var(--color-surface));
+  }
+}
+
+.preset:focus-visible + label,
+.take:focus-visible + label,
+.misere-switch:focus-visible + label {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(var(--focus-offset) + 4px);   /* clears the drop shadow, as on .button */
+}
+
+.screen-reader-only,
+.preset,
+.take,
+.misere-switch {
   width: 1px;
   height: 1px;
   position: absolute;
