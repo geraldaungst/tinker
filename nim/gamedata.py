@@ -12,6 +12,7 @@ model made by Anthropic). See "Who wrote the code" in README.md.
 from collections import namedtuple
 import board
 import rules
+import controls
 
 # The namedtuple is so that game end state can be referenced by name
 # Expected types are:
@@ -23,44 +24,43 @@ GameEnding = namedtuple("GameEnding", ["winner", "forfeited"])
 class GameData:
     def __init__(self, player_names: tuple[str, str] | list[str], start_piles: tuple[int, ...] | list[int],
                  allowed_takes: frozenset[int] | set[int] | None, misere: bool) -> None:
-        # All initial values are set by the self.reset method
-        self.player_names: list[str]
+        self.player_names: list[str] = list(player_names)
+        # Initial game starts with player index 0
+        self.starter_index: int = 0
+        # All remaining initial values are set by the self.reset method
         self.start_piles: list[int]
         self.allowed_takes: set[int] | None
         self.misere: bool
         self.current_player: int
         self.gameboard: list[list[str]]
         self.ending: GameEnding | None
-        self.reset(player_names, start_piles, allowed_takes, misere)
+        self.reset(start_piles, allowed_takes, misere)
 
-    def reset(self, player_names: tuple[str, str] | list[str], start_piles: tuple[int, ...] | list[int],
+    def reset(self, start_piles: tuple[int, ...] | list[int],
               allowed_takes: frozenset[int] | set[int] | None, misere: bool) -> None:
         """
         Resets the game state. This method is also called by __init__ since instantiation requires
         the same assignments as a reset.
         """
-        self.player_names = list(player_names)
         self.start_piles = list(start_piles)
         # allowed_takes is set to None for Nim variations where players may take any number of counters in a pile
         # The guard here is because set(None) will raise a TypeError
         self.allowed_takes = set(allowed_takes) if allowed_takes is not None else None
         self.misere = misere
-        self.current_player = 0
+        self.current_player = self.starter_index
         self.ending = None
         self.gameboard = board.construct_board(self.start_piles)
 
     def whose_turn(self) -> str:
         return self.player_names[self.current_player]
 
-    def new_game_player_list(self) -> list[str]:
+    def new_game_starter(self) -> None:
         # Currently, the loser of the previous game starts the next game
         # Future iterations of this game may have other options for who starts
         if self.ending is None:
             # This means the method was called before a winner was determined
-            raise ValueError("new_game_player_list method called when game had no winner")
-        if self.ending.forfeited:
-            return [self.player_names[self.ending.winner], self.player_names[1 - self.ending.winner]]
-        return [self.player_names[1 - self.ending.winner], self.player_names[self.ending.winner]]
+            raise ValueError("new_game_starter method called when game had no winner")
+        self.starter_index = self.ending.winner if self.ending.forfeited else 1 - self.ending.winner
 
     def is_stuck(self) -> bool:
         # Checks for a stuck game state where counters remain but no player can make a move.
@@ -97,3 +97,9 @@ class GameData:
         if self.ending is not None:
             raise ValueError("Game ending should not yet be set when log_forfeit_ending is called")
         self.ending = GameEnding(winner=(1 - self.current_player), forfeited=True)
+
+    def set_player_name(self, player_index: int, player_name: str) -> None:
+        if not (0 <= player_index < len(self.player_names)):
+            raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and "
+                             f"{len(controls.PLAYER_NAMES) - 1}")
+        self.player_names[player_index] = player_name

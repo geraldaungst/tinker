@@ -38,6 +38,27 @@
         <p id="turns">No players yet...</p>
       </div>
 
+      <!-- Player name panel, includes static text display and name fields for renaming players
+           The data-highlight attribute can contain one of three values, set by nim.py:
+              none: no highlight
+              current-turn: highlights the player who is taking their turn now
+              winner: highlights the winning player when the game has ended. -->
+      <div class="panel" id="player-name-panel">
+        <div id="name-panel">
+          <ul id="player-names" role="list" aria-label="Player names">
+            <li id="player-name-0" data-highlight="none">Player 1</li>
+            <li id="player-name-1" data-highlight="none">Player 2</li>
+          </ul>
+        </div>
+        <div id="name-entry" hidden>
+          <fieldset id="name-fields">
+            <legend>Type your names:</legend>
+            <div id="name-field-0" data-highlight="none"></div>
+            <div id="name-field-1" data-highlight="none"></div>
+          </fieldset>
+        </div>
+      </div>
+
       <!-- Accessibility announcements, not visible on screen -->
       <p id="accessibility-announcements" class="screen-reader-only" role="status"></p>
 
