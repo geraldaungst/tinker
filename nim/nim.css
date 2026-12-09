@@ -12,6 +12,109 @@ main {
   background: var(--color-tint-gold);
 }
 
+/* Player names row. Seat 0 (Player 1) on the left, seat 1 (Player 2) on the
+   right; stacked and centered when the panel is too narrow for about 12
+   characters per side. Two views share one grid cell: the name list during a
+   game, the name fields between games. The panel is always as tall as the
+   taller view, so swapping views never moves the board. */
+#player-name-panel {
+  container: names / inline-size;   /* rules below test this panel's width; cqi units measure it */
+  display: grid;
+}
+
+#name-panel,
+#name-entry {
+  grid-area: 1 / 1;   /* both views in the same cell, one on top of the other */
+  align-self: center;   /* the shorter view (the name list) sits midway, with equal space above and below */
+}
+
+/* The browser hides [hidden] with display: none, which gives up the space.
+   visibility: hidden keeps the space but still removes the view from sight,
+   the Tab order and screen readers. */
+#player-name-panel > [hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* Narrow (default): one name per line, centered. */
+#player-names,
+#name-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+#player-names {
+  list-style: none;   /* role="list" in the HTML keeps VoiceOver announcing a list */
+}
+
+#name-fields {
+  border: none;
+  min-inline-size: 0;   /* a fieldset won't shrink below its contents unless told to */
+}
+
+#name-fields legend {
+  padding: 0;
+  font-size: var(--text-small);
+}
+
+/* One name box, in either view. The transparent border is room for the turn
+   and winner highlight, so adding it changes no sizes. */
+#player-names li,
+#name-fields > div {
+  min-width: 0;   /* lets a long name shrink so the ellipsis can show */
+  justify-items: center;   /* narrow: each box centered on its own line */
+  padding: var(--space-1);
+  border: var(--outline-width) solid transparent;
+  border-radius: var(--radius-control);
+  font-size: clamp(1.25rem, 5cqi, 2rem);   /* 20 to 32 px, growing with the panel's width */
+}
+
+#name-fields > div {
+  width: min(100%, 15em);   /* fields: room for about 20 characters, never wider than their half */
+}
+
+#player-names li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;   /* a name too long for its space ends in … */
+}
+
+#name-fields input {
+  width: 100%;
+  font: inherit;   /* form fields don't inherit the page font or size by default */
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--outline-width) solid var(--color-outline);
+  border-radius: var(--radius-control);
+  text-align: inherit;
+}
+
+/* Wide: two equal halves, one name at each edge. */
+@container names (min-width: 23rem) {
+  #player-names,
+  #name-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    text-align: start;
+  }
+
+  /* Each box pinned to its player's edge; text inside both starts at the left. */
+  #player-name-0,
+  #name-field-0 {
+    justify-self: start;
+  }
+
+  #player-name-1,
+  #name-field-1 {
+    justify-self: end;
+  }
+}
+
 /* Counter size will dynamically range from about 48-72px, comfortably larger than the
    44px minimum recommended for touch targets. */
 #board {
