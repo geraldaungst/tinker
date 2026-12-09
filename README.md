@@ -94,13 +94,33 @@ The licenses above apply to the extent copyright exists in each file.
 
 ## Run locally
 
+Commands below are written for macOS and Linux. On Windows, use `py` (or
+`python`) where they say `python3`.
+
 Browsers won't load the Python runtime from a `file://` address, so serve
 the folder over HTTP from the repository root (pages use root-absolute
-paths such as `/css/tinker.css`):
+paths such as `/css/tinker.css`). Either server below works; then open
+http://localhost:8000/
+
+**With Python (nothing extra to install):**
 
     python3 -m http.server 8000
 
-Then open http://localhost:8000/
+This server doesn't tell the browser how long it may keep a file, so the
+browser keeps copies and decides on its own when to ask for a new one.
+After you edit a file, the page may still use the old copy, even after a
+forced reload. PyScript fetches the `.py` modules with its own requests
+after the page loads, and a reload doesn't always refresh those. If a
+change doesn't show up, empty the browser's cache (in Safari: Develop >
+Empty Caches).
+
+**With Node.js (recommended while editing):**
+
+    npx http-server -c-1 -p 8000
+
+`-c-1` tells the browser not to keep any copies, so every reload fetches
+every file fresh, the Python modules included. The first run asks to
+download the `http-server` package; it is not added to `package.json`.
 
 ## Test
 
@@ -134,6 +154,9 @@ Python files with a version string, for example `tinker.css?v=1`.
   `no-cache` rule.
 
 ## Deploy
+
+Deployment instructions are written for macOS. Other systems will need
+different procedures.
 
 1. Work on a branch, started before the first edit. Merge into `main`
    only after testing; `main` is what is on the live site.
