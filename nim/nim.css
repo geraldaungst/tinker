@@ -267,9 +267,15 @@ main {
   align-items: center;
 }
 
-/* The pile-count stepper has a visible label before the joined control. */
-.stepper label {
-  margin-inline-end: var(--space-3);
+/* The pile-count stepper's label sits above the control, as a group heading
+   like the legends. Wrapping lets it take a row of its own. */
+#pile-count .stepper {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+#pile-count .stepper label {
+  flex-basis: 100%;   /* a full row, so the buttons and field wrap below it */
 }
 
 .stepper button,
@@ -510,6 +516,91 @@ main {
   visibility: hidden;
 }
 
+/* Rules panel groups: no boxes. The fieldsets stay in the markup, so screen
+   readers still announce each group by its legend; only the browser's
+   default border and padding go. */
+#rule-settings,
+#misere-switch,
+#take-set {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;   /* a fieldset won't shrink below its contents unless told to */
+}
+
+/* Space between groups: 24px, against 8px under each heading, so each
+   heading reads as part of the control below it. */
+#custom-rule-controls {
+  margin-top: var(--space-5);
+}
+
+#custom-rule-controls > * + * {
+  margin-top: var(--space-5);
+}
+
+/* Center the capped groups, so they stay under their centered headings when
+   the panel is wider than 24rem (below the board). */
+#rule-presets,
+#misere-switch,
+#take-tiles,
+#take-no-limit + label {
+  margin-inline: auto;
+}
+
+/* Group headings: the legends and the pile-count label, in the site's heading style. */
+#rule-settings legend,
+#pile-count label {
+  padding: 0 0 var(--space-2);   /* padding, not margin: the reliable way to space below a legend */
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: var(--text-label);
+  line-height: 1.15;
+  width: 100%;          /* a legend is only as wide as its text unless told otherwise */
+  text-align: center;
+  text-wrap: balance;   /* two even lines instead of one stray word */
+}
+
+/* "Build your own rules": the panel's title, one level above the group
+   headings. Link green (from the site's summary rule) marks it as tappable;
+   a chevron replaces the browser's triangle and turns up when open. */
+#custom-rule-controls > summary {
+  list-style: none;              /* removes the triangle in Chrome and Firefox */
+  text-align: center;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+#custom-rule-controls > summary::-webkit-details-marker {
+  display: none;                 /* Safari draws its triangle here instead */
+}
+
+#custom-rule-controls[open] > summary {
+  padding-block-end: var(--space-3);
+  border-bottom: 2px solid var(--color-link);   /* only when there is something under it */
+}
+
+/* The chevron: a small square with two borders, turned 45 degrees so its
+   corner points down. */
+#custom-rule-controls > summary::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-inline-start: 0.5em;
+  border-right: 0.12em solid currentColor;
+  border-bottom: 0.12em solid currentColor;
+  transform: translateY(-0.2em) rotate(45deg);
+  transition: transform var(--motion-quick);
+}
+
+#custom-rule-controls[open] > summary::after {
+  transform: translateY(0.05em) rotate(-135deg);   /* the same corner, now pointing up */
+}
+
 /* How much of the selected green tints a hovered tile. Navy tiles in dark
    mode need much more for the tint to show. Set on the whole rules fieldset
    so the take-set tiles and the misere switch can use it too. */
@@ -598,7 +689,7 @@ main {
   text-align: center;
   text-wrap: balance;
   min-height: 3rem;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-6);
   background: var(--color-surface);
   color: var(--color-text);
   border: var(--outline-width) solid var(--color-outline);
@@ -672,9 +763,9 @@ main {
    can leave :hover stuck on. Unselected tiles take a light green tint that
    hints at the selected color; selected tiles don't react. */
 @media (hover: hover) {
-  .preset:not(:checked) + label:hover,
-  .take:not(:checked) + label:hover,
-  .misere-switch:not(:checked) + label:hover {
+  .preset:enabled:not(:checked) + label:hover,
+  .take:enabled:not(:checked) + label:hover,
+  .misere-switch:enabled:not(:checked) + label:hover {
     background: color-mix(in srgb, var(--color-accent) var(--tile-hover-mix), var(--color-surface));
   }
 }
@@ -684,6 +775,51 @@ main {
 .misere-switch:focus-visible + label {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: calc(var(--focus-offset) + 4px);   /* clears the drop shadow, as on .button */
+}
+
+/* Locked rules (from the first Take until New Game). Tiles go flat: no
+   shadow, no press, no pointer, so nothing looks pressable. Unselected
+   tiles take the site's disabled gray; selected tiles keep a faded green
+   and an LED that's lit but not glowing, so the rules in effect stay easy
+   to read. */
+.preset:disabled + label,
+.take:disabled + label,
+.misere-switch:disabled + label {
+  transform: none;
+  box-shadow: none;
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.preset:disabled:checked + label,
+.take:disabled:checked + label,
+.misere-switch:disabled:checked + label {
+  background: color-mix(in srgb, var(--color-accent) 60%, var(--color-surface));
+  color: var(--color-heading);   /* dark on the pale green, light on the dark green */
+}
+
+.preset:disabled:checked + label::before,
+.take:disabled:checked + label::before,
+.misere-switch:disabled:checked + label::before {
+  box-shadow: none;   /* lit, no glow */
+}
+
+/* The note shows only while the rules are locked. */
+.lock-note {
+  display: none;
+  font-size: var(--text-small);
+}
+
+/* The rules panel's heading and lock note, centered over the groups. */
+#rule-settings-heading,
+.lock-note {
+  text-align: center;
+  text-wrap: balance;   /* even lines if either wraps on a narrow screen */
+}
+
+section:has(#rule-settings:disabled) > .lock-note {
+  display: block;
 }
 
 .screen-reader-only,
