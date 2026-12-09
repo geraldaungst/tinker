@@ -33,32 +33,60 @@ main {
   visibility: hidden;
 }
 
-/* Steppers (pile count and pile sizes): a fixed 48 px, the same height as
-   the site's .button. Large enough to tap on any screen, and about 184 px
-   wide in all, which fits the narrowest pile mat. */
+/* Steppers (pile count and pile sizes): minus button, number field and plus
+   button joined into one outlined control. 48 px tall, the same height as the
+   site's .button, and 168 px wide, which fits the narrowest pile mat. Quieter
+   than .button (pale fill, no shadow) because up to six are on screen at once. */
 .stepper {
   --stepper-size: 3rem;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+}
+
+/* The pile-count stepper has a visible label before the joined control. */
+.stepper label {
+  margin-inline-end: var(--space-3);
 }
 
 .stepper button,
 .stepper input {
-  box-sizing: border-box;
   height: var(--stepper-size);
+  margin: 0;
+  font-family: inherit;   /* form controls don't inherit the page font by default */
   font-size: calc(var(--stepper-size) * 0.5);
+  font-weight: 700;
+  border: var(--outline-width) solid var(--color-outline);
+  border-radius: 0;       /* removes Safari's default rounding; the outer corners are set below */
 }
 
 .stepper button {
   width: var(--stepper-size);
   padding: 0;
+  background: var(--color-tint-blue);
+  color: var(--color-heading);
+  cursor: pointer;
+  transition: background var(--motion-quick), color var(--motion-quick);
+  touch-action: manipulation;   /* quick repeated taps count up instead of zooming the page */
+}
+
+/* Round only the outer corners, so the three parts read as one control. */
+.stepper button:first-of-type {
+  border-start-start-radius: var(--radius-control);
+  border-end-start-radius: var(--radius-control);
+}
+
+.stepper button:last-of-type {
+  border-start-end-radius: var(--radius-control);
+  border-end-end-radius: var(--radius-control);
 }
 
 .stepper input {
   width: calc(var(--stepper-size) * 1.5);
+  border-inline: none;    /* the buttons' borders are the dividers */
+  background: var(--color-surface);
+  color: var(--color-text);
   text-align: center;
-  appearance: textfield;   /* hides the spinner arrows in Firefox */
+  appearance: textfield;  /* hides the spinner arrows in Firefox */
 }
 
 /* Hides the spinner arrows in Chrome and Safari */
@@ -66,6 +94,33 @@ main {
 .stepper input::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
+}
+
+/* Gold on hover, as on the site's buttons; only where there is a mouse, so it
+   doesn't stick after a tap. */
+@media (hover: hover) {
+  .stepper button:enabled:hover {
+    background: var(--color-highlight);
+    color: var(--color-highlight-text);
+  }
+}
+
+.stepper button:enabled:active {
+  background: var(--color-action);
+  color: var(--color-action-text);
+}
+
+/* A disabled button must look unavailable, as on the rest of the site. */
+.stepper button:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* Lifts the focused part above its neighbors so its focus ring isn't covered. */
+.stepper :focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 #action-button-row {
@@ -136,7 +191,13 @@ main {
   box-shadow: var(--shadow-raised);
 }
 
+/* Pile header: the pile's heading and its size stepper. The header measures its
+   own width, so the arrangement depends only on the mat's width, never on whether
+   the stepper is shown. Narrow: stacked and centered. Wide: heading at the left,
+   stepper at the right. */
 .pile-label {
+  container-type: inline-size;   /* lets the @container rule below read this header's width */
+  min-width: 12rem;              /* measuring itself stops the header from widening its mat; this keeps room for the stepper */
   flex: 0 0 100%;
   display: flex;
   flex-wrap: wrap;
@@ -147,7 +208,18 @@ main {
   text-align: center;
 }
 
-.pile-label h3 { margin: 0; }
+.pile-label h3 {
+  margin: 0;
+  flex-basis: 100%;   /* narrow headers: the heading fills the first line, so the stepper goes below it */
+}
+
+@container (min-width: 18rem) {
+  .pile-label h3 {
+    flex-basis: auto;
+    margin-inline-end: auto;   /* an auto margin takes all the free space, pushing the stepper to the right edge */
+    text-align: start;
+  }
+}
 
 .counter-cluster {
   justify-content: center;
