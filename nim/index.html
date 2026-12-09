@@ -38,6 +38,23 @@
         <p id="turns">No players yet...</p>
       </div>
 
+      <!-- Player name panel, includes static text display and name fields for renaming players -->
+      <div class="panel" id="player-name-panel">
+        <div class="name-panel">
+          <ul id="player-names" role="list" aria-label="Player names">
+            <li id="player-name-0">Player 1</li>
+            <li id="player-name-1">Player 2</li>
+          </ul>
+        </div>
+        <div class="name-entry" hidden>
+          <fieldset id="name-fields">
+            <legend>Type your names:</legend>
+            <div id="name-field-0"></div>
+            <div id="name-field-1"></div>
+          </fieldset>
+        </div>
+      </div>
+
       <!-- Accessibility announcements, not visible on screen -->
       <p id="accessibility-announcements" class="screen-reader-only" role="status"></p>
 
