@@ -9,6 +9,7 @@ model made by Anthropic). See "Who wrote the code" in README.md.
 """
 
 from board import SELECTED, TAKEN, get_this_counter
+from limits import PILE_COUNT_MAX, PILE_SIZE_MAX, TAKE_SIZE_MAX
 
 # GLOBAL CONSTANTS
 # Global refusal reason codes
@@ -26,16 +27,45 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_DISALLOWED: 'Wrong number of counters. Open "How to play" to see how many counters you may take.'
 }
 
+STUCK_START_NOTICE: str = "Neither player has a legal move with these rules. Try different rules."
+
+# CAP SIZE VALIDATION CODES
+PILE_COUNT_TOO_SMALL: str = "pile_count_too_small"
+PILE_COUNT_TOO_LARGE: str = "pile_count_too_large"
+PILE_SIZE_TOO_SMALL: str = "pile_size_too_small"
+PILE_SIZE_TOO_LARGE: str = "pile_size_too_large"
+TAKE_TOO_SMALL: str = "take_too_small"
+TAKE_TOO_LARGE: str = "take_too_large"
+TAKE_SET_EMPTY: str = "take_set_empty"
+CAP_CODES: set[str] = {PILE_COUNT_TOO_SMALL, PILE_COUNT_TOO_LARGE, PILE_SIZE_TOO_SMALL, PILE_SIZE_TOO_LARGE,
+                       TAKE_TOO_SMALL, TAKE_TOO_LARGE, TAKE_SET_EMPTY}
+
 # RULES INTRODUCTION TEXT
 RULES_INTRO_TEXT: str = ('On your turn, select counters by clicking on them. Each group of counters is a pile. '
                          'Click or tap the "Take counters" button to take them off the board. '
                          'You may not skip your turn.')
 
 
+def format_with_or(numbers: list[int] | set[int], joint_str: str) -> str:
+    if not numbers:
+        return ""
+
+    items = sorted(numbers)
+    if len(items) == 1:
+        return str(items[0])
+
+    head = joint_str.join(str(item) for item in items[:-1])
+    return f"{head} or {items[-1]}"
+
+
+def pluralize(number: int, word: str) -> str:
+    return f"{word}{'' if number == 1 else 's'}"
+
+
 def generate_goal_text(misere: bool) -> str:
     if misere:
-        return "To win: Make the other player take the last counter."
-    return "To win: Take the last counter."
+        return "To win: Make the other player move last."
+    return "To win: Make the last move."
 
 
 def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None) -> list[str]:
@@ -46,15 +76,10 @@ def generate_rules_list(start_piles: list[int], allowed_takes: set[int] | None) 
         rules_list.append("You must take 1 or more counters from a pile, including the whole pile.")
     else:
         sorted_takes = sorted(allowed_takes)
-        takes_numbers = (
-            ", ".join(map(str, sorted_takes[:-1])) +
-            f" or {sorted_takes[-1]}"
-            if len(sorted_takes) > 1
-            else str(sorted_takes[0])
-        )
-        rules_list.append(f"You must take {takes_numbers} "
-                          f"{'counter' if allowed_takes == {1} else 'counters'} "
-                          f"on your turn.")
+        # Using sum(allowed_takes) as the quantity value is a concise way to isolate {1} for
+        # singular and all other sets for plural of "counter".
+        rules_list.append(f"You must take {format_with_or(sorted_takes, ', ')} "
+                          f"{pluralize(sum(allowed_takes), 'counter')}.")
     pile_count: int = len(start_piles)
     rules_list.append(f"This game has {pile_count} {'pile' if pile_count == 1 else 'piles'}.")
     if pile_count > 1:
@@ -122,3 +147,44 @@ def winner(board: list[list[str]], last_mover: int, misere: bool) -> int | None:
         # Only 2-player versions of Nim are supported in this implementation
         return 1 - last_mover if misere else last_mover
     return None  # Game is not yet over, there is no winner
+
+
+def game_started(board: list[list[str]]) -> bool:
+    """game_started returns True if any counters have been taken from the board."""
+    return any(TAKEN in pile for pile in board)
+
+
+def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> list[str]:
+    # First check that all inputs are the correct type
+    if not isinstance(start_piles, list):
+        raise TypeError("start_piles must be a list")
+    # type(pile) is required here to reject a bool, because isinstance(True, int) would return True
+    if any(type(pile) is not int for pile in start_piles):
+        raise TypeError("start_piles must be a list of integers")
+    if allowed_takes is not None and not isinstance(allowed_takes, set):
+        raise TypeError("allowed_takes must be a set or None")
+    # type(take) is required here to reject a bool
+    if allowed_takes is not None and any(type(take) is not int for take in allowed_takes):
+        raise TypeError("allowed_takes must be a set of integers")
+    if not isinstance(misere, bool):
+        raise TypeError("misere must be a boolean")
+
+    # Now check that values of rules are within the cap set in limits.py
+    cap_violations = []
+    if len(start_piles) < 1:
+        cap_violations.append(PILE_COUNT_TOO_SMALL)
+    if len(start_piles) > PILE_COUNT_MAX:
+        cap_violations.append(PILE_COUNT_TOO_LARGE)
+    if allowed_takes is not None:
+        if len(allowed_takes) == 0:
+            cap_violations.append(TAKE_SET_EMPTY)
+        if any(take < 1 for take in allowed_takes):
+            cap_violations.append(TAKE_TOO_SMALL)
+        if any(take > TAKE_SIZE_MAX for take in allowed_takes):
+            cap_violations.append(TAKE_TOO_LARGE)
+    if any(pile < 1 for pile in start_piles):
+        cap_violations.append(PILE_SIZE_TOO_SMALL)
+    if any(pile > PILE_SIZE_MAX for pile in start_piles):
+        cap_violations.append(PILE_SIZE_TOO_LARGE)
+
+    return cap_violations

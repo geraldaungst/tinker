@@ -38,6 +38,27 @@
         <p id="turns">No players yet...</p>
       </div>
 
+      <!-- Player name panel, includes static text display and name fields for renaming players
+           The data-highlight attribute can contain one of three values, set by nim.py:
+              none: no highlight
+              current-turn: highlights the player who is taking their turn now
+              winner: highlights the winning player when the game has ended. -->
+      <div class="panel" id="player-name-panel">
+        <div id="name-panel">
+          <ul id="player-names" role="list" aria-label="Player names">
+            <li id="player-name-0" data-highlight="none">Player 1</li>
+            <li id="player-name-1" data-highlight="none">Player 2</li>
+          </ul>
+        </div>
+        <div id="name-entry" hidden>
+          <fieldset id="name-fields">
+            <legend>Type your names:</legend>
+            <div id="name-field-0" data-highlight="none"></div>
+            <div id="name-field-1" data-highlight="none"></div>
+          </fieldset>
+        </div>
+      </div>
+
       <!-- Accessibility announcements, not visible on screen -->
       <p id="accessibility-announcements" class="screen-reader-only" role="status"></p>
 
@@ -45,9 +66,12 @@
       <div id="board"></div>
 
       <!-- Button row -->
-      <div id="control-row">
+      <div id="action-button-row">
         <div><button id="take" class="button" disabled>Take counters</button></div>
-        <div><button id="new-game" class="button button-secondary" hidden>New Game</button></div>
+        <div>
+          <button id="forfeit" class="button button-secondary" hidden>Forfeit Game</button>
+          <button id="new-game" class="button button-secondary" hidden>New Game</button>
+        </div>
       </div>
 
       <!-- Status panel -->
@@ -59,6 +83,46 @@
     <!-- Refusal pop-up: a visual copy of the status message, so it shows even when the status panel is off screen.
      Hidden from screen readers because the status panel already announces the message. -->
     <div id="refusal-popup" popover aria-hidden="true"></div>
+
+    <!-- Forfeit dialog: a modal pop up to confirm the user wants to forfeit the game. -->
+    <dialog id="forfeit-dialog" aria-labelledby="forfeit-heading" role="alertdialog" aria-describedby="forfeit-message">
+      <h2 id="forfeit-heading">Forfeit this game?</h2>
+      <p id="forfeit-message">Player 1, if you forfeit, the game ends and Player 2 wins.</p>
+      <form method="dialog">
+        <button value="cancel" class="button" autofocus>Keep playing</button>
+        <button value="forfeit" class="button button-danger">Forfeit</button>
+      </form>
+    </dialog>
+
+    <!-- Stuck game dialog: a modal alert to notify users the game has become stuck -->
+    <dialog id="stuck-dialog" role="alertdialog" aria-labelledby="stuck-heading" aria-describedby="stuck-message">
+      <h2 id="stuck-heading">No legal moves</h2>
+      <p id="stuck-message">Stuck game.</p>
+      <form method="dialog">
+        <button class="button" autofocus>See who won</button>
+      </form>
+    </dialog>
+
+    <!-- Rules control panel section -->
+    <section aria-labelledby="rule-settings-heading">
+      <h2 id="rule-settings-heading">Set the game rules</h2>
+      <p class="lock-note">The rules are locked once a game starts.<br />You can change the rules when a new game starts.</p>
+      <fieldset id="rule-settings">
+        <legend>Choose a setup</legend>
+        <div id="rule-presets"></div>
+        <details id="custom-rule-controls" class="panel">
+          <summary>Build your own rules</summary>
+          <fieldset id="misere-switch">
+            <legend>Who wins</legend>
+          </fieldset>
+          <div id="pile-count"></div>
+          <fieldset id="take-set">
+            <legend>How many counters you may take</legend>
+            <div id="take-tiles"></div>
+          </fieldset>
+        </details>
+      </fieldset>
+    </section>
 
     <!-- Rules section -->
     <section aria-labelledby="rules-heading">
@@ -83,7 +147,8 @@
           config='{"interpreter": "/vendor/micropython/micropython.mjs",
           "files": {"./board.py?v=1.1": "./board.py",
                     "./rules.py?v=1.1": "./rules.py",
-                    "./defaults.py?v=1.1": "./defaults.py",
-                    "./gamedata.py?v=1.1": "./gamedata.py"}}'></script>
+                    "./limits.py?v=1.1": "./limits.py",
+                    "./gamedata.py?v=1.1": "./gamedata.py",
+                    "./controls.py?v=1.1": "./controls.py"}}'></script>
 </body>
 </html>
