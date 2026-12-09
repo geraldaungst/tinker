@@ -39,6 +39,8 @@ class PageElements:
     def __init__(self) -> None:
         self.status = _get_element("status")
         self.turns = _get_element("turns")
+        self.name_panel = _get_element("name-panel")
+        self.name_entry = _get_element("name-entry")
         self.board_display = _get_element("board")
         self.take_button = _get_element("take")
         self.new_game_button = _get_element("new-game")
@@ -209,10 +211,13 @@ def new_input(input_code: str, input_class: str, input_type: str, label_text: st
     this_input = document.createElement("input")
     this_input.classList.add(input_class)
     this_input.setAttribute("type", input_type)
-    this_input.setAttribute("value", input_code)
     this_input.setAttribute("name", input_class)
     input_id = f"{input_class}-{input_code.replace('_', '-')}"
     this_input.setAttribute("id", input_id)
+
+    # Only set the value attribute for inputs that are not text fields
+    if input_type != "text":
+        this_input.setAttribute("value", input_code)
 
     input_label = document.createElement("label")
     input_label.setAttribute("for", input_id)
@@ -360,6 +365,19 @@ def generate_pile_count_stepper() -> None:
     page.pile_count_input = pile_count_stepper.input_field
     page.pile_count_decrease = pile_count_stepper.decrease
     page.pile_count_increase = pile_count_stepper.increase
+
+
+def generate_player_name_inputs(player_names: tuple[str]) -> None:
+    """Builds the two player name input fields inside #name-entry."""
+    for player_index in range(len(player_names)):
+        name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
+        name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
+        name_element.setAttribute("autocomplete", "off")
+        name_label.classList.add("screen-reader-only")
+        name_field_id = f"#name-field-{player_index}"
+        name_field = page.name_entry.querySelector(name_field_id)
+        name_field.appendChild(name_element)
+        name_field.appendChild(name_label)
 
 
 def set_pile_size_stepper_visibility() -> None:
@@ -805,6 +823,7 @@ if not rules_errors:
     # Generate and display the rules control panel
     page.preset_buttons = generate_preset_buttons(controls.PRESETS)
     page.take_checkboxes = generate_take_checkboxes(limits.TAKE_SIZE_MAX)
+    generate_player_name_inputs(controls.PLAYER_NAMES)
     generate_misere_switch(controls.ENDINGS)
     generate_pile_count_stepper()
 
