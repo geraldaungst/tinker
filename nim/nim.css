@@ -27,39 +27,43 @@ main {
 
 }
 
-/* PROTOTYPE CSS - just for testing purposes - may be modified or removed before deployment */
+/* Pile size steppers stay hidden until pile sizes can change.
+   visibility: hidden keeps their space, so showing them never moves the board. */
 #board:not([data-size-steppers="shown"]) .stepper {
   visibility: hidden;
 }
 
-#board .stepper {
-  --stepper-size: clamp(2.25rem, 0.75rem + 2.5vw, 3rem);
+/* Steppers (pile count and pile sizes): a fixed 48 px, the same height as
+   the site's .button. Large enough to tap on any screen, and about 184 px
+   wide in all, which fits the narrowest pile mat. */
+.stepper {
+  --stepper-size: 3rem;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-#board .stepper button,
-#board .stepper input {
+.stepper button,
+.stepper input {
   box-sizing: border-box;
   height: var(--stepper-size);
   font-size: calc(var(--stepper-size) * 0.5);
 }
 
-#board .stepper button {
+.stepper button {
   width: var(--stepper-size);
   padding: 0;
 }
 
-#board .stepper input {
+.stepper input {
   width: calc(var(--stepper-size) * 1.5);
   text-align: center;
   appearance: textfield;   /* hides the spinner arrows in Firefox */
 }
 
 /* Hides the spinner arrows in Chrome and Safari */
-#board .stepper input::-webkit-inner-spin-button,
-#board .stepper input::-webkit-outer-spin-button {
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
 }
