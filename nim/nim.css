@@ -17,14 +17,60 @@ main {
 #board {
   --counter-size: clamp(3rem, 1.5rem + 2.5vw, 4.5rem);
   --pile-gap: clamp(var(--space-4), 0.5rem + 1.25vw, var(--space-7));
+  container: board / inline-size;   /* names the board as a container, so rules below can test its width */
   background: var(--color-tint-blue);
   border-radius: var(--radius-panel);
   padding: var(--pile-gap);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));   /* 12 divides by 1, 2, 3, 4 and 6; each pile spans some of them */
   gap: var(--pile-gap);
   margin-block: var(--space-5);
+}
 
+/* Balanced pile rows: each pile spans 12, 6, 4 or 3 of the board's 12 columns,
+   giving 1, 2, 3 or 4 piles per row. The :has() tests count the piles
+   ("the 5th pile is the last one" means exactly 5). Each width is what that
+   many 15rem mats need with the largest gap (3rem), so the switch to more piles
+   per row can come a little late on small screens, never too early.
+   Allowed arrangements (Gerald, 2026-12-09):
+   1 or 2 piles: one row, or one per row
+   3 piles: one row, or one per row
+   4 piles: one row, 2 + 2, or one per row
+   5 piles: 3 + 2 (the 2 centered), or one per row
+   6 piles: 3 + 3, 2 + 2 + 2, or one per row */
+.pile {
+  grid-column: span 12;   /* default: one pile per row */
+}
+
+/* 2 across */
+@container board (min-width: 33rem) {
+  #board:has(> .pile:nth-child(2):last-child) > .pile,
+  #board:has(> .pile:nth-child(4):last-child) > .pile,
+  #board:has(> .pile:nth-child(6):last-child) > .pile {
+    grid-column: span 6;
+  }
+}
+
+/* 3 across */
+@container board (min-width: 51rem) {
+  #board:has(> .pile:nth-child(3):last-child) > .pile,
+  #board:has(> .pile:nth-child(5):last-child) > .pile,
+  #board:has(> .pile:nth-child(6):last-child) > .pile {
+    grid-column: span 4;
+  }
+
+  /* 5 piles: start the 4th at column 3, so the row of 2 sits centered under
+     the row of 3. The 5th follows it automatically. */
+  #board:has(> .pile:nth-child(5):last-child) > .pile:nth-child(4) {
+    grid-column: 3 / span 4;
+  }
+}
+
+/* 4 across */
+@container board (min-width: 69rem) {
+  #board:has(> .pile:nth-child(4):last-child) > .pile {
+    grid-column: span 3;
+  }
 }
 
 /* Pile size steppers stay hidden until pile sizes can change.
@@ -170,12 +216,16 @@ main {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-4);
-  margin-top: var(--space-5)
+  margin-top: var(--space-5);
 }
 
-/* Styles for each <div> container for a single pile. Short piles sit vertically centered below the
-   label in taller mats. This comes from the default align-content, which stretches both flex lines equally;
-   adding align-content would change it. */
+/* Pile mat: one <div> per pile, holding the header (.pile-label) and the
+   counters (.counter-cluster). The header takes the full first line, so the
+   counters wrap onto a second line below it. A mat can be taller than its
+   contents when a bigger pile shares its row (grid rows match their tallest
+   mat). align-content: flex-start keeps the counters just below the header in
+   that case, instead of floating down into the extra space. justify-self:
+   center and max-width keep a mat from stretching across very wide spans. */
 .pile {
   padding: var(--space-4);
   display: flex;
