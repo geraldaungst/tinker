@@ -437,6 +437,8 @@ def game_setup() -> None:
     page.take_button.hidden = False
     page.take_button.disabled = False
     page.rule_settings.disabled = False  # enable rule changes once new game is starting
+    page.name_entry.hidden = False  # enable name changes once new game is starting
+    page.name_panel.hidden = True  # hide static name display while names are editable
     page.new_game_button.hidden = True
     page.board_display.inert = False
 
@@ -565,6 +567,8 @@ def take_button_clicked() -> None:
         updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
                          for pile in game.gameboard]
         page.rule_settings.disabled = True  # ensure players cannot change rules before new game starts
+        page.name_entry.hidden = True   # ensures players cannot change names before new game starts
+        page.name_panel.hidden = False  # ensures players can see their names as static text
         game.gameboard = updated_board
         game.log_cleared_take_ending()
         if game.ending is not None:
@@ -837,6 +841,20 @@ def misere_switch_changed(event) -> None:
     game.reset(game.start_piles, game.allowed_takes, game_ending.misere)
     game_setup()
     say(f"Now the {game_ending.label}.", page.announcements)
+
+
+@when("change", "#name-fields")
+def name_fields_changed(event) -> None:
+    # Names cannot be changed mid-game
+    if rules.game_started(game.gameboard):
+        sync_player_names()
+        sync_player_highlights()
+        return
+    player_index = int(event.target.id[-1])    # Get the index from the last character of the field id
+    name_text = controls.clean_player_name(player_index, event.target.value)
+    game.set_player_name(player_index, name_text)
+    sync_player_names()
+    say(f"{game.whose_turn()} takes the first turn.", page.turns)
 
 
 # Build the board

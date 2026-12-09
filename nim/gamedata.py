@@ -12,6 +12,7 @@ model made by Anthropic). See "Who wrote the code" in README.md.
 from collections import namedtuple
 import board
 import rules
+import controls
 
 # The namedtuple is so that game end state can be referenced by name
 # Expected types are:
@@ -99,5 +100,6 @@ class GameData:
 
     def set_player_name(self, player_index: int, player_name: str) -> None:
         if not (0 <= player_index < len(self.player_names)):
-            raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and {len(PLAYER_NAMES) - 1}")
+            raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and "
+                             f"{len(controls.PLAYER_NAMES) - 1}")
         self.player_names[player_index] = player_name
