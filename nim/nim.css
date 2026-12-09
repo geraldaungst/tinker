@@ -383,6 +383,12 @@ main {
   box-shadow: var(--shadow-raised);
 }
 
+/* The stuck dialog explains a normal ending, not a warning, so it takes the
+   site's outline color instead of the alert color. */
+#stuck-dialog {
+  border-color: var(--color-outline);
+}
+
 #forfeit-dialog h2,
 #stuck-dialog h2 {
   margin-top: 0;
