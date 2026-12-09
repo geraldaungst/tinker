@@ -67,7 +67,7 @@ main {
 #name-fields > div {
   min-width: 0;   /* lets a long name shrink so the ellipsis can show */
   justify-items: center;   /* narrow: each box centered on its own line */
-  padding: var(--space-1);
+  padding: var(--space-2) var(--space-4);  /* 8 px top and bottom, 16 px left and right */
   border: var(--outline-width) solid transparent;
   border-radius: var(--radius-control);
   font-size: clamp(1.25rem, 5cqi, 2rem);   /* 20 to 32 px, growing with the panel's width */
@@ -92,6 +92,81 @@ main {
   border: var(--outline-width) solid var(--color-outline);
   border-radius: var(--radius-control);
   text-align: inherit;
+}
+
+/* Turn and winner highlight. nim.py sets data-highlight on each name box
+   (list item and field box): none, current-turn or winner. Each box keeps an
+   empty slot on its inside end (toward the middle of the row) for the turn
+   dot or the winner's star, so a name never moves when the highlight changes.
+   Never color alone: the outlined box and the icon show the state too. Both
+   icons are background images, which screen readers ignore; the turns bar
+   says the same thing in words. */
+#player-name-panel {
+  --color-turn-name: var(--color-accent);   /* green name and dot on pale gold */
+}
+
+@media (prefers-color-scheme: dark) {
+  #player-name-panel {
+    --color-turn-name: var(--color-link);   /* the lighter dark-mode green; accent green is too dark on dark gold */
+  }
+}
+
+#player-names li,
+#name-fields > div {
+  --marker-slot: 1.4em;   /* room for the icon, in the name's own text size */
+  background-repeat: no-repeat;
+  background-size: 0.9em 0.9em;
+}
+
+/* Two IDs, so these outrank the shared rule's padding. */
+#player-names > #player-name-0,
+#name-fields > #name-field-0 {
+  padding-inline-end: calc(var(--space-4) + var(--marker-slot));
+  background-position: right calc(var(--space-4) + 0.25em) center;
+}
+
+#player-names > #player-name-1,
+#name-fields > #name-field-1 {
+  padding-inline-start: calc(var(--space-4) + var(--marker-slot));
+  background-position: left calc(var(--space-4) + 0.25em) center;
+}
+
+/* Current turn: pale gold box (the turns bar's color), navy outline, green name and dot. */
+#player-names [data-highlight="current-turn"],
+#name-fields [data-highlight="current-turn"] {
+  background-color: var(--color-tint-gold);
+  background-image: radial-gradient(circle closest-side, var(--color-turn-name) 92%, transparent 100%);
+  color: var(--color-turn-name);
+  border-color: var(--color-outline);
+  box-shadow: var(--shadow-raised);   /* the pile mats' shadow: raised, but not a button */
+}
+
+/* Winner: navy box with a gold rim inside the outline, bold gold name, gold
+   star, a soft lift, and one small pop when it appears. */
+#player-names [data-highlight="winner"],
+#name-fields [data-highlight="winner"] {
+  background-color: var(--color-header-bg);
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23ffb800' d='M12 2 14.47 8.6 21.51 8.91 16 13.3 17.88 20.09 12 16.2 6.12 20.09 8 13.3 2.49 8.91 9.53 8.6Z'/></svg>");
+  color: var(--color-highlight);
+  font-weight: 700;
+  border-color: var(--color-highlight);                   /* the gold rim */
+  outline: var(--outline-width) solid var(--color-outline);   /* the outline, just outside the rim */
+  box-shadow:
+    0 0 0 calc(var(--outline-width) * 2) var(--color-highlight),   /* outer gold ring */
+    0 8px 18px rgba(0, 0, 0, 0.45);                                /* drop shadow */
+  animation: winner-pop 0.35s ease-out;
+}
+
+@keyframes winner-pop {
+  50% { transform: scale(1.08); }
+}
+
+/* No pop for anyone whose device asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  #player-names [data-highlight="winner"],
+  #name-fields [data-highlight="winner"] {
+    animation: none;
+  }
 }
 
 /* Wide: two equal halves, one name at each edge. */
