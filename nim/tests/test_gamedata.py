@@ -367,11 +367,13 @@ class _EndingChecks:
 
 
 class ApplyTakeTests(_EndingChecks, unittest.TestCase):
-    """apply_take() turns the selected counters into taken ones, then records a win if the board is cleared.
+    """apply_take() turns the selected counters into taken ones, then records a win if the board is cleared or
+    passes the turn if it is not.
 
     Cases are (start_piles, allowed_takes, misere, board, current_player, expected board, expected ending). The
-    board holds the Take's counters as SELECTED, and the expected board has them TAKEN. The current player is the
-    player taking (the turn is not flipped at game over).
+    board holds the Take's counters as SELECTED, and the expected board has them TAKEN. current_player is the
+    player taking. The turn stays with that player when an ending is recorded and passes to the other player when
+    nothing is recorded, so the expected turn follows from the expected ending.
     """
 
     def test_last_mover_wins_a_cleared_board_in_normal_play(self) -> None:
@@ -393,8 +395,11 @@ class ApplyTakeTests(_EndingChecks, unittest.TestCase):
                   GameEnding(winner=0, forfeited=False))]
         self._check_apply_take(cases)
 
-    def test_takes_only_the_selected_counters_and_records_nothing_while_counters_remain(self) -> None:
-        """Counters left on the board stay there, counters taken earlier stay taken, and other piles are untouched."""
+    def test_takes_only_the_selected_counters_and_passes_the_turn_while_counters_remain(self) -> None:
+        """Counters left on the board stay there, counters taken earlier stay taken, and other piles are untouched.
+
+        Nothing is recorded, and the turn passes to the other player, whichever player took.
+        """
         cases = [([3], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD]], 0, [[TAKEN, ON_BOARD, ON_BOARD]], None),
                  ([3, 2], {1, 2}, True, [[TAKEN, TAKEN, TAKEN], [SELECTED, ON_BOARD]], 1,
                   [[TAKEN, TAKEN, TAKEN], [TAKEN, ON_BOARD]], None),
@@ -404,14 +409,17 @@ class ApplyTakeTests(_EndingChecks, unittest.TestCase):
                   [[TAKEN, ON_BOARD], [ON_BOARD, TAKEN, TAKEN], [ON_BOARD, ON_BOARD]], None)]
         self._check_apply_take(cases)
 
-    def test_records_nothing_when_the_take_leaves_a_stuck_board(self) -> None:
-        """A board left stuck is not a cleared board (the stuck ending is recorded later, by log_stuck_ending())."""
+    def test_records_nothing_and_passes_the_turn_when_the_take_leaves_a_stuck_board(self) -> None:
+        """A board left stuck is not a cleared board: the turn passes to the player who is now stuck.
+
+        The stuck ending is recorded later, by log_stuck_ending(), which reads that player as current_player.
+        """
         cases = [([3], {2}, False, [[SELECTED, SELECTED, ON_BOARD]], 0, [[TAKEN, TAKEN, ON_BOARD]], None),
                  ([3], {2}, True, [[SELECTED, SELECTED, ON_BOARD]], 1, [[TAKEN, TAKEN, ON_BOARD]], None)]
         self._check_apply_take(cases)
 
     def test_raises_before_changing_the_board_when_an_ending_is_already_recorded(self) -> None:
-        """A recorded ending makes the method raise, and the selection is still SELECTED afterward.
+        """A recorded ending makes the method raise, the selection is still SELECTED and the turn has not passed.
 
         The check comes first, so this holds for a Take that would clear the board and one that would not.
         """
@@ -419,8 +427,25 @@ class ApplyTakeTests(_EndingChecks, unittest.TestCase):
                  ([3], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD]], 0, ValueError)]
         self._check_refuses_a_second_ending("apply_take", cases)
 
+    def test_turns_alternate_over_a_whole_game(self) -> None:
+        """Take after Take on one board, the turn passes each time until the Take that clears the board.
+
+        One case: a pile of 4, takes of 1 or 2, normal play. Player 0 takes 1, player 1 takes 2, player 0 takes the
+        last counter and wins, and the turn stays with player 0.
+        """
+        game = gamedata.GameData(("Ann", "Raj"), [4], {1, 2}, False)
+        players_after_each_take = []
+        for counters_to_select in ([0], [1, 2], [3]):
+            for counter_index in counters_to_select:
+                game.gameboard = board.change_state(game.gameboard, 0, counter_index, SELECTED)
+            game.apply_take()
+            players_after_each_take.append(game.current_player)
+        self.assertEqual(players_after_each_take, [1, 0, 0])
+        self.assertEqual(game.ending, GameEnding(winner=0, forfeited=False))
+        self.assertEqual(game.gameboard, [[TAKEN] * 4])
+
     def _check_apply_take(self, cases: list[tuple]) -> None:
-        """Call apply_take() in each position and compare the board and the record. The turn must not change."""
+        """Call apply_take() in each position and compare the board, the record and whose turn it is."""
         for start_piles, allowed_takes, misere, board_before, current_player, expected_board, expected in cases:
             with self.subTest(start_piles=start_piles, allowed_takes=allowed_takes, misere=misere,
                               board_before=board_before, current_player=current_player):
@@ -431,7 +456,8 @@ class ApplyTakeTests(_EndingChecks, unittest.TestCase):
                 self.assertEqual(result, None)
                 self.assertEqual(game.gameboard, expected_board)
                 self.assertEqual(game.ending, expected)
-                self.assertEqual(game.current_player, current_player)
+                expected_player = current_player if expected is not None else 1 - current_player
+                self.assertEqual(game.current_player, expected_player)
 
 
 class LogStuckEndingTests(_EndingChecks, unittest.TestCase):
