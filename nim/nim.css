@@ -626,31 +626,36 @@ summary {
   text-wrap: balance;   /* two even lines instead of one stray word */
 }
 
-/* "Build your own rules": the panel's title, one level above the group
-   headings. Link green (from the site's summary rule) marks it as tappable;
-   a chevron replaces the browser's triangle and turns up when open. */
-#custom-rule-controls > summary {
+/* Show-and-hide toggles ("disclosures"): "Build your own rules" and "How to
+   play". Link green (from the site's summary rule) marks the title as
+   tappable; a chevron replaces the browser's triangle and turns up when open. */
+.disclosure > summary {
   list-style: none;              /* removes the triangle in Chrome and Firefox */
   text-align: center;
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 1.6rem;
+  font-size: 1.6rem;             /* "Build your own rules": its panel's title, one level above the group headings */
   line-height: 1.15;
   text-decoration: none;
 }
 
-#custom-rule-controls > summary::-webkit-details-marker {
+/* "How to play" sits under the Rules heading, so it takes the group headings' size. */
+#rules-details > summary {
+  font-size: var(--text-label);
+}
+
+.disclosure > summary::-webkit-details-marker {
   display: none;                 /* Safari draws its triangle here instead */
 }
 
-#custom-rule-controls[open] > summary {
+.disclosure[open] > summary {
   padding-block-end: var(--space-3);
   border-bottom: 2px solid var(--color-link);   /* only when there is something under it */
 }
 
 /* The chevron: a small square with two borders, turned 45 degrees so its
    corner points down. */
-#custom-rule-controls > summary::after {
+.disclosure > summary::after {
   content: "";
   display: inline-block;
   width: 0.45em;
@@ -662,7 +667,7 @@ summary {
   transition: transform var(--motion-quick);
 }
 
-#custom-rule-controls[open] > summary::after {
+.disclosure[open] > summary::after {
   transform: translateY(0.05em) rotate(-135deg);   /* the same corner, now pointing up */
 }
 
@@ -876,11 +881,22 @@ summary {
   font-size: var(--text-small);
 }
 
-/* The rules panel's heading and lock note, centered over the groups. */
+/* Centered lines in the sidebar: the Rules heading and goal sentence,
+   then the rules panel's heading and lock note. The opened
+   "How to play" text stays left-aligned, for easier reading. */
+#rules-heading,
+#rules-goal,
 #rule-settings-heading,
 .lock-note {
   text-align: center;
-  text-wrap: balance;   /* even lines if either wraps on a narrow screen */
+  text-wrap: balance;   /* even lines if any of these wraps on a narrow screen */
+}
+
+/* The goal sentence: the one rule every player needs, so it is larger and
+   bold. It stays in Andika, the body font made for early readers. */
+#rules-goal {
+  font-size: var(--text-label);
+  font-weight: 700;
 }
 
 section:has(#rule-settings:disabled) > .lock-note {
@@ -900,6 +916,14 @@ section:has(#rule-settings:disabled) > .lock-note {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The sidebar: the Rules section, then the rule settings. In the right-hand
+   column on wide screens, below the game on narrow ones. The row gap separates
+   the two sections and matches the column gap beside the game. */
+.sidebar {
+  display: grid;
+  row-gap: var(--space-6);
 }
 
 @media (min-width: 60em) {

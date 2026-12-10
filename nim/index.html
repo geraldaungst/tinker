@@ -103,38 +103,43 @@
       </form>
     </dialog>
 
-    <!-- Rules control panel section -->
-    <section aria-labelledby="rule-settings-heading">
-      <h2 id="rule-settings-heading">Set the game rules</h2>
-      <p class="lock-note">The rules are locked once a game starts.<br />You can change the rules when a new game starts.</p>
-      <fieldset id="rule-settings">
-        <legend>Choose a setup</legend>
-        <div id="rule-presets"></div>
-        <details id="custom-rule-controls" class="panel">
-          <summary>Build your own rules</summary>
-          <fieldset id="misere-switch">
-            <legend>Who wins</legend>
-          </fieldset>
-          <div id="pile-count"></div>
-          <fieldset id="take-set">
-            <legend>How many counters you may take</legend>
-            <div id="take-tiles"></div>
-          </fieldset>
+    <!-- Sidebar: the rules, then the rule settings. One element, so the grid
+         keeps both in the right-hand column on wide screens. -->
+    <div class="sidebar">
+      <!-- Rules section -->
+      <section class="panel" aria-labelledby="rules-heading">
+        <h2 id="rules-heading">Rules</h2>
+        <p id="rules-goal">Loading rules...</p>
+        <details id="rules-details" class="disclosure">
+          <summary>How to play</summary>
+          <p id="rules-intro">Loading rules...</p>
+          <ul id="rules-list"></ul>
         </details>
-      </fieldset>
-    </section>
+      </section>
 
-    <!-- Rules section -->
-    <section aria-labelledby="rules-heading">
-      <h2 id="rules-heading">Rules</h2>
-      <p id="rules-goal">Loading rules...</p>
-      <details id="rules-details">
-        <summary>How to play</summary>
-        <p id="rules-intro">Loading rules...</p>
-        <ul id="rules-list"></ul>
-      </details>
-      <a class="jump-link" href="#board-heading">Back to the game</a>
-    </section>
+      <!-- Rules control panel section -->
+      <section aria-labelledby="rule-settings-heading">
+        <h2 id="rule-settings-heading">Set the game rules</h2>
+        <p class="lock-note">The rules are locked once a game starts.<br />You can change the rules when a new game starts.</p>
+        <fieldset id="rule-settings">
+          <legend>Choose a setup</legend>
+          <div id="rule-presets"></div>
+          <details id="custom-rule-controls" class="panel disclosure">
+            <summary>Build your own rules</summary>
+            <fieldset id="misere-switch">
+              <legend>Who wins</legend>
+            </fieldset>
+            <div id="pile-count"></div>
+            <fieldset id="take-set">
+              <legend>How many counters you may take</legend>
+              <div id="take-tiles"></div>
+            </fieldset>
+          </details>
+        </fieldset>
+        <p><a class="jump-link" href="#board-heading">Back to the game</a></p>
+      </section>
+    </div>
+
   </main>
   <footer class="site-footer">
     <p>A project of <a href="https://www.geraldaungst.com/">Quisitivity Learning Solutions</a></p>
