@@ -12,6 +12,15 @@ main {
   background: var(--color-tint-gold);
 }
 
+/* Phones: tighter panels, so the board comes up the screen. The selector has
+   two classes, so it outranks the shared .panel rule in tinker.css wherever
+   the two files load in either order. */
+@media (max-width: 30em) {
+  .game-area .panel {
+    padding: var(--space-2) var(--space-3);   /* 12 px top and bottom, 16 px left and right */
+  }
+}
+
 /* Player names row. Seat 0 (Player 1) on the left, seat 1 (Player 2) on the
    right; stacked and centered when the panel is too narrow for about 12
    characters per side. Two views share one grid cell: the name list during a
@@ -34,6 +43,15 @@ main {
 #player-name-panel > [hidden] {
   display: block;
   visibility: hidden;
+}
+
+/* Phones: the hidden view gives up its space, so the locked list's panel
+   is only as tall as the list. The board moves up when the first Take locks
+   the rules, and down again on New game. */
+@media (max-width: 30em) {
+  #player-name-panel > [hidden] {
+    display: none;
+  }
 }
 
 /* Narrow (default): one name per line, centered. */
@@ -65,12 +83,13 @@ main {
    and winner highlight, so adding it changes no sizes. */
 #player-names li,
 #name-fields > div {
+  --name-pad-x: var(--space-4);   /* left and right padding; smaller in the compact layout below */
   min-width: 0;   /* lets a long name shrink so the ellipsis can show */
   justify-items: center;   /* narrow: each box centered on its own line */
-  padding: var(--space-2) var(--space-4);  /* 8 px top and bottom, 16 px left and right */
+  padding: var(--space-2) var(--name-pad-x);
   border: var(--outline-width) solid transparent;
   border-radius: var(--radius-control);
-  font-size: clamp(1.25rem, 5cqi, 2rem);   /* 20 to 32 px, growing with the panel's width */
+  font-size: clamp(1.125rem, 5cqi, 2rem);   /* 18 to 32 px, growing with the panel's width */
 }
 
 #name-fields > div {
@@ -121,14 +140,14 @@ main {
 /* Two IDs, so these outrank the shared rule's padding. */
 #player-names > #player-name-0,
 #name-fields > #name-field-0 {
-  padding-inline-end: calc(var(--space-4) + var(--marker-slot));
-  background-position: right calc(var(--space-4) + 0.25em) center;
+  padding-inline-end: calc(var(--name-pad-x) + var(--marker-slot));
+  background-position: right calc(var(--name-pad-x) + 0.25em) center;
 }
 
 #player-names > #player-name-1,
 #name-fields > #name-field-1 {
-  padding-inline-start: calc(var(--space-4) + var(--marker-slot));
-  background-position: left calc(var(--space-4) + 0.25em) center;
+  padding-inline-start: calc(var(--name-pad-x) + var(--marker-slot));
+  background-position: left calc(var(--name-pad-x) + 0.25em) center;
 }
 
 /* Current turn: pale gold box (the turns bar's color), navy outline, green name and dot. */
@@ -169,6 +188,20 @@ main {
   }
 }
 
+/* Compact two columns: a phone's width. Smaller box padding leaves
+   the names room for about 11 characters each. */
+@container names (min-width: 16rem) {
+  #player-names,
+  #name-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #player-names li,
+  #name-fields > div {
+    --name-pad-x: var(--space-2);
+  }
+}
+
 /* Wide: two equal halves, one name at each edge. */
 @container names (min-width: 23rem) {
   #player-names,
@@ -176,6 +209,11 @@ main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
     text-align: start;
+  }
+
+  #player-names li,
+  #name-fields > div {
+    --name-pad-x: var(--space-4);
   }
 
   /* Each box pinned to its player's edge; text inside both starts at the left. */
@@ -431,6 +469,23 @@ main {
   box-shadow: var(--shadow-raised);
 }
 
+/* Phones: tighter spacing around and inside the board. */
+@media (max-width: 30em) {
+  #board {
+    --pile-gap: var(--space-3);    /* board padding and the gap between mats: 12 px (floor was 16) */
+    margin-block: var(--space-4);  /* 16 px above and below (was 24) */
+  }
+
+  .pile {
+    padding: var(--space-3);       /* 12 px (was 16) */
+    row-gap: var(--space-4);       /* header to counters: 16 px (was 32) */
+  }
+
+  #action-button-row {
+    margin-block: var(--space-3);  /* 12 px (was 20) */
+  }
+}
+
 /* Pile header: the pile's heading and its size stepper. The header measures its
    own width, so the arrangement depends only on the mat's width, never on whether
    the stepper is shown. Narrow: stacked and centered. Wide: heading at the left,
@@ -481,6 +536,16 @@ main {
   box-shadow: var(--shadow-counter);
   cursor: pointer;
   transition: background var(--motion-quick), border-width var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
+}
+
+/* Quick repeated taps are taps, not a double-tap zoom. Pinch zoom still works. */
+#board,
+.button,
+.preset + label,
+.take + label,
+.misere-switch + label,
+summary {
+  touch-action: manipulation;
 }
 
 .counter:focus-visible {

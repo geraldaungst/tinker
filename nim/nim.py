@@ -9,7 +9,7 @@ starter file Claude wrote; a few of its lines remain. See "Who wrote the code" i
 # two names. `document` is the web page itself; `when` connects a Python function
 # to something happening on the page, like a tap.
 # noinspection unresolved-references
-from pyscript import document, when
+from pyscript import document, when, window
 from collections import namedtuple, OrderedDict
 import asyncio
 
@@ -701,8 +701,12 @@ def preset_changed(event) -> None:
 
     page.custom_rule_controls.open = False  # Close the custom panel details if a preset is in effect
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
+    # Since the radio button is hidden, we measure the position of the label which is used to display the tile
+    # We can use nextElementSibling here because the label is always attached immediately after the radio button
+    label_pos_before = event.target.nextElementSibling.getBoundingClientRect().top
     game.reset(start_piles, allowed_takes, misere)
     game_setup()
+    window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
 
     which_preset = controls.PRESET_INDICES.get(preset_id)
     if which_preset is not None:
@@ -711,6 +715,7 @@ def preset_changed(event) -> None:
 
 @when("change", "#take-set")
 def take_set_changed(event) -> None:
+    label_pos_before = event.target.nextElementSibling.getBoundingClientRect().top
     tapped = event.target.value
     tapped = None if tapped == controls.NO_LIMIT else int(tapped)
     if rules.game_started(game.gameboard):
@@ -729,6 +734,7 @@ def take_set_changed(event) -> None:
         else:
             say(f"You must now take {rules.format_with_or(take_set, ' ')} "
                 f"{rules.pluralize(sum(take_set), "counter")} on your turn.", page.announcements)
+        window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
         raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
@@ -769,8 +775,10 @@ def pile_count_clicked(event) -> None:
     # Only act on a click if the click is one of the two buttons in the stepper
     if event.target.matches("button"):
         # Button value will be either +1 or -1
+        stepper_pos_before = event.target.getBoundingClientRect().top
         target = len(game.start_piles) + int(event.target.value)
         update_pile_list(target)
+        window.scrollBy(0, event.target.getBoundingClientRect().top - stepper_pos_before)
 
 
 @when("change", "#pile-count")
@@ -782,7 +790,9 @@ def pile_count_changed(event) -> None:
         return
 
     # Pile count is valid, so update the board
+    stepper_pos_before = event.target.getBoundingClientRect().top
     update_pile_list(target)
+    window.scrollBy(0, event.target.getBoundingClientRect().top - stepper_pos_before)
 
 
 def update_pile_size(which_pile: int, target: int) -> None:
