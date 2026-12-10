@@ -572,7 +572,6 @@ def take_button_clicked() -> None:
             status_msg = "Game over!"
             end_game()
         else:
-            game.current_player = 1 - game.current_player
             sync_player_highlights()
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
