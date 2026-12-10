@@ -76,9 +76,12 @@ class GameData:
         smallest_take = min(self.allowed_takes) if self.allowed_takes else 0
         return largest_pile < smallest_take
 
-    def log_cleared_take_ending(self) -> None:
+    def apply_take(self) -> None:
+        """Changes all SELECTED counters to TAKEN, then checks for a winner and logs it if game is over."""
         if self.ending is not None:
             raise ValueError("Player should not be able to take counters after game ending is set")
+        self.gameboard = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
+                         for pile in self.gameboard]
         the_winner = rules.winner(self.gameboard, self.current_player, self.misere)
         if the_winner is not None:
             self.ending = GameEnding(winner=the_winner, forfeited=False)
