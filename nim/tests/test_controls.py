@@ -1,9 +1,10 @@
 """Tests for controls.py.
 
-About this file: a draft authorship note. The test structure was written by
-Claude (an AI model made by Anthropic) at Gerald's request. The cases are
-carried over from the earlier nim_test.py, written by Gerald Aungst. See
-"Who wrote the code" in README.md.
+About this file: written entirely by Claude (an AI model made by
+Anthropic) at Gerald Aungst's request. Gerald decided the structure and
+reviewed the result. The test cases are carried over from the earlier
+nim_test.py, which Gerald wrote. See "Who wrote the code" in
+README.md.
 """
 
 import unittest
@@ -77,8 +78,8 @@ class EndingsTests(unittest.TestCase):
         """There are exactly two endings: the first is not misère and the second is."""
         misere_values = [ending.misere for ending in ENDINGS.values()]
         self.assertEqual(len(misere_values), 2)
-        self.assertTrue(misere_values[0] is False, f"Misere values are {misere_values}")
-        self.assertTrue(misere_values[1] is True, f"Misere values are {misere_values}")
+        self.assertIs(misere_values[0], False)
+        self.assertIs(misere_values[1], True)
 
     def test_normal_is_the_first_ending(self) -> None:
         """The first key is "normal"."""
@@ -429,11 +430,11 @@ class PileSizeVisibleTests(unittest.TestCase):
         self._check_visibility(cases)
 
     def _check_visibility(self, cases: list[tuple]) -> None:
-        """Check each (game_started, panel_open, preset_code, expected) case; the result must be a bool."""
+        """Check each (game_started, panel_open, preset_code, expected) case; the result must be that exact bool."""
         for game_started, panel_open, preset_code, expected in cases:
             with self.subTest(game_started=game_started, panel_open=panel_open, preset_code=preset_code):
                 result = controls.pile_size_visible(game_started, panel_open, preset_code)
-                self.assertTrue(result is expected, f"expected {expected}, got {result}")
+                self.assertIs(result, expected)
 
 
 class CleanPlayerNameTests(_ExpectedOrRaises, unittest.TestCase):

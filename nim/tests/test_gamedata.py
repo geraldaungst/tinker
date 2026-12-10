@@ -1,9 +1,10 @@
 """Tests for gamedata.py.
 
-About this file: a draft authorship note. The test structure was written by
-Claude (an AI model made by Anthropic) at Gerald's request. The cases are
-carried over from the earlier nim_test.py, written by Gerald Aungst. See
-"Who wrote the code" in README.md.
+About this file: written entirely by Claude (an AI model made by
+Anthropic) at Gerald Aungst's request. Gerald decided the structure and
+reviewed the result. The test cases are carried over from the earlier
+nim_test.py, which Gerald wrote. See "Who wrote the code" in
+README.md.
 """
 
 import unittest
