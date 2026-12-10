@@ -538,6 +538,16 @@ main {
   transition: background var(--motion-quick), border-width var(--motion-quick), transform var(--motion-quick), box-shadow var(--motion-quick);
 }
 
+/* Quick repeated taps are taps, not a double-tap zoom. Pinch zoom still works. */
+#board,
+.button,
+.preset + label,
+.take + label,
+.misere-switch + label,
+summary {
+  touch-action: manipulation;
+}
+
 .counter:focus-visible {
   outline-offset: calc(var(--focus-offset) + 4px);
   position: relative;
