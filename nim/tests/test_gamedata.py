@@ -327,7 +327,11 @@ class IsStuckTests(unittest.TestCase):
 
 
 class _EndingChecks:
-    """The check shared by the tests of the three ending methods (a mixin: it has no tests of its own)."""
+    """The checks shared by the tests of the ending methods (a mixin: it has no tests of its own).
+
+    The stuck and forfeit tests use both checks. apply_take() changes the board when it succeeds, so its tests
+    use only the refusal check here, where the board must stay as it was.
+    """
 
     def _check_endings(self, method_name: str, cases: list[tuple], existing: GameEnding | None = None) -> None:
         """Put a GameData in each position, call one ending method, and compare the record with `expected`.
@@ -362,45 +366,72 @@ class _EndingChecks:
             self._check_endings(method_name, cases, existing)
 
 
-class LogClearedTakeEndingTests(_EndingChecks, unittest.TestCase):
-    """log_cleared_take_ending() records a win when a Take clears the board, and nothing otherwise.
+class ApplyTakeTests(_EndingChecks, unittest.TestCase):
+    """apply_take() turns the selected counters into taken ones, then records a win if the board is cleared.
 
-    Cases are (start_piles, allowed_takes, misere, board, current_player, expected). The current player is the
-    last mover (the turn is not flipped at game over), and the Take's counters are already TAKEN.
+    Cases are (start_piles, allowed_takes, misere, board, current_player, expected board, expected ending). The
+    board holds the Take's counters as SELECTED, and the expected board has them TAKEN. The current player is the
+    player taking (the turn is not flipped at game over).
     """
 
     def test_last_mover_wins_a_cleared_board_in_normal_play(self) -> None:
-        """On an empty board the last mover wins, with several piles or with no limit on takes too."""
-        cases = [([3], {1, 2}, False, [[TAKEN, TAKEN, TAKEN]], 0, GameEnding(winner=0, forfeited=False)),
-                 ([3], {1, 2}, False, [[TAKEN, TAKEN, TAKEN]], 1, GameEnding(winner=1, forfeited=False)),
-                 ([2, 1, 3], {1, 2, 3}, False, [[TAKEN] * 2, [TAKEN], [TAKEN] * 3], 0,
+        """When the Take clears the board the taker wins, with several piles or with no limit on takes too."""
+        cases = [([3], {1, 2}, False, [[TAKEN, SELECTED, SELECTED]], 0, [[TAKEN] * 3],
                   GameEnding(winner=0, forfeited=False)),
-                 ([3], None, False, [[TAKEN, TAKEN, TAKEN]], 1, GameEnding(winner=1, forfeited=False))]
-        self._check_endings("log_cleared_take_ending", cases)
+                 ([3], {1, 2}, False, [[TAKEN, TAKEN, SELECTED]], 1, [[TAKEN] * 3],
+                  GameEnding(winner=1, forfeited=False)),
+                 ([2, 1, 3], {1, 2, 3}, False, [[TAKEN] * 2, [TAKEN], [SELECTED] * 3], 0,
+                  [[TAKEN] * 2, [TAKEN], [TAKEN] * 3], GameEnding(winner=0, forfeited=False)),
+                 ([3], None, False, [[SELECTED] * 3], 1, [[TAKEN] * 3], GameEnding(winner=1, forfeited=False))]
+        self._check_apply_take(cases)
 
     def test_last_mover_loses_a_cleared_board_in_misere(self) -> None:
-        """On an empty board under misère rules the last mover loses."""
-        cases = [([3], {1, 2}, True, [[TAKEN, TAKEN, TAKEN]], 0, GameEnding(winner=1, forfeited=False)),
-                 ([3], {1, 2}, True, [[TAKEN, TAKEN, TAKEN]], 1, GameEnding(winner=0, forfeited=False))]
-        self._check_endings("log_cleared_take_ending", cases)
+        """When the Take clears the board under misère rules the taker loses."""
+        cases = [([3], {1, 2}, True, [[TAKEN, SELECTED, SELECTED]], 0, [[TAKEN] * 3],
+                  GameEnding(winner=1, forfeited=False)),
+                 ([3], {1, 2}, True, [[TAKEN, TAKEN, SELECTED]], 1, [[TAKEN] * 3],
+                  GameEnding(winner=0, forfeited=False))]
+        self._check_apply_take(cases)
 
-    def test_records_nothing_while_counters_remain(self) -> None:
-        """When counters are left the game goes on and nothing is recorded."""
-        cases = [([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, None),
-                 ([3, 2], {1, 2}, True, [[TAKEN, TAKEN, TAKEN], [ON_BOARD, ON_BOARD]], 1, None)]
-        self._check_endings("log_cleared_take_ending", cases)
+    def test_takes_only_the_selected_counters_and_records_nothing_while_counters_remain(self) -> None:
+        """Counters left on the board stay there, counters taken earlier stay taken, and other piles are untouched."""
+        cases = [([3], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD]], 0, [[TAKEN, ON_BOARD, ON_BOARD]], None),
+                 ([3, 2], {1, 2}, True, [[TAKEN, TAKEN, TAKEN], [SELECTED, ON_BOARD]], 1,
+                  [[TAKEN, TAKEN, TAKEN], [TAKEN, ON_BOARD]], None),
+                 # The selection in a middle pile, with counters on the board and taken counters in the other piles
+                 ([2, 3, 2], {1, 2, 3}, False,
+                  [[TAKEN, ON_BOARD], [ON_BOARD, SELECTED, SELECTED], [ON_BOARD, ON_BOARD]], 0,
+                  [[TAKEN, ON_BOARD], [ON_BOARD, TAKEN, TAKEN], [ON_BOARD, ON_BOARD]], None)]
+        self._check_apply_take(cases)
 
-    def test_records_nothing_for_a_stuck_board(self) -> None:
-        """A board left stuck is not a cleared board (the stuck ending is a separate method)."""
-        cases = [([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, None),
-                 ([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 1, None)]
-        self._check_endings("log_cleared_take_ending", cases)
+    def test_records_nothing_when_the_take_leaves_a_stuck_board(self) -> None:
+        """A board left stuck is not a cleared board (the stuck ending is recorded later, by log_stuck_ending())."""
+        cases = [([3], {2}, False, [[SELECTED, SELECTED, ON_BOARD]], 0, [[TAKEN, TAKEN, ON_BOARD]], None),
+                 ([3], {2}, True, [[SELECTED, SELECTED, ON_BOARD]], 1, [[TAKEN, TAKEN, ON_BOARD]], None)]
+        self._check_apply_take(cases)
 
-    def test_raises_when_an_ending_is_already_recorded(self) -> None:
-        """A recorded ending makes the method raise, even for a Take that would end nothing (it checks first)."""
-        cases = [([3], {1, 2}, False, [[TAKEN, TAKEN, TAKEN]], 0, ValueError),
-                 ([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ValueError)]
-        self._check_refuses_a_second_ending("log_cleared_take_ending", cases)
+    def test_raises_before_changing_the_board_when_an_ending_is_already_recorded(self) -> None:
+        """A recorded ending makes the method raise, and the selection is still SELECTED afterward.
+
+        The check comes first, so this holds for a Take that would clear the board and one that would not.
+        """
+        cases = [([3], {1, 2}, False, [[TAKEN, SELECTED, SELECTED]], 0, ValueError),
+                 ([3], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD]], 0, ValueError)]
+        self._check_refuses_a_second_ending("apply_take", cases)
+
+    def _check_apply_take(self, cases: list[tuple]) -> None:
+        """Call apply_take() in each position and compare the board and the record. The turn must not change."""
+        for start_piles, allowed_takes, misere, board_before, current_player, expected_board, expected in cases:
+            with self.subTest(start_piles=start_piles, allowed_takes=allowed_takes, misere=misere,
+                              board_before=board_before, current_player=current_player):
+                game = gamedata.GameData(("Ann", "Raj"), start_piles, allowed_takes, misere)
+                game.gameboard = [pile.copy() for pile in board_before]
+                game.current_player = current_player
+                result = game.apply_take()
+                self.assertEqual(result, None)
+                self.assertEqual(game.gameboard, expected_board)
+                self.assertEqual(game.ending, expected)
+                self.assertEqual(game.current_player, current_player)
 
 
 class LogStuckEndingTests(_EndingChecks, unittest.TestCase):
@@ -485,11 +516,11 @@ class EndingThenNewGameStarterTests(unittest.TestCase):
 
     def test_after_a_cleared_board(self) -> None:
         """Normal play (last mover wins) and misère (last mover loses): the loser starts next."""
-        cases = [([3], {1, 2}, False, [[TAKEN] * 3], 0, 1),
-                 ([3], {1, 2}, False, [[TAKEN] * 3], 1, 0),
-                 ([3], {1, 2}, True, [[TAKEN] * 3], 0, 0),
-                 ([3], {1, 2}, True, [[TAKEN] * 3], 1, 1)]
-        self._check_starter("log_cleared_take_ending", cases)
+        cases = [([3], {1, 2}, False, [[TAKEN, SELECTED, SELECTED]], 0, 1),
+                 ([3], {1, 2}, False, [[TAKEN, SELECTED, SELECTED]], 1, 0),
+                 ([3], {1, 2}, True, [[TAKEN, SELECTED, SELECTED]], 0, 0),
+                 ([3], {1, 2}, True, [[TAKEN, SELECTED, SELECTED]], 1, 1)]
+        self._check_starter("apply_take", cases)
 
     def test_after_a_stuck_position(self) -> None:
         """Normal play and misère, each player stuck: the loser starts next."""
