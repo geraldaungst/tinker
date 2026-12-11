@@ -4,8 +4,11 @@
    as geraldaungst.com (which uses navy, sage green, gold,
    Fraunces headings, Instrument Sans body).
 
-   Colors are softer and brighter, Andika replaces Instrument Sans for improved readability for young users.
-   The feel is friendlier than the main site: smaller headings, rounder corners, bigger tap targets. */
+   Tinker keeps the main site's navy, gold and Fraunces headings.
+   Its green is a darker sage for contrast, the Nim board is a sage
+   felt, and blue marks things you can press. Andika replaces
+   Instrument Sans for young readers. The feel is friendlier than the
+   main site: smaller headings, rounder corners, bigger tap targets. */
 
 /* About this file: mostly drafted by Claude (an AI model made by
    Anthropic) in discussion with Gerald Aungst, starting from a first
@@ -55,36 +58,44 @@
 :root {
   color-scheme: light dark;   /* browser-drawn parts such as scrollbars follow device light/dark setting */
   --color-page: #f8fafc;                /* page background */
-  --color-surface: #ffffff;             /* white cards */
+  --color-surface: #ffffff;             /* unselected tiles, text fields and pop-ups */
   --color-text: #444449;                /* body text */
   --color-heading: #002147;             /* headings */
   --color-action: #2366b8;              /* primary buttons, links */
   --color-action-text: #ffffff;         /* text on action blue */
   --color-action-dark: #1a4f94;         /* link and button hover, pressed */
-  --color-accent: #2e7d4f;              /* secondary buttons, numbered badges */
-  --color-accent-dark: #25643f;         /* pressed secondary buttons */
+  --color-accent: #3d7b43;              /* secondary buttons, numbered badges */
+  --color-accent-dark: #326738;         /* pressed secondary buttons */
   --color-accent-text: #ffffff;         /* text on that green */
   --color-alert: #c2410c;               /* border of the refusal pop-up and danger button fill, for things that need attention */
   --color-alert-text: #ffffff;          /* text on alert and danger notices */
   --color-alert-dark: #9a3412;          /* danger button hover and pressed fill */
   --color-header-bg: #002147;           /* site header and footer background */
   --color-header-text: #ffffff;         /* wordmark header text */
-  --color-counter: #ffd970;             /* unselected counters */
-  --color-counter-hover: #76af77;       /* counter under mouse pointer */
+  --color-counter: #ffc21a;             /* unselected counters */
+  --color-counter-hover: #ffe08a;       /* counter under mouse pointer */
   --color-counter-outline: #002147;     /* ring and hard shadow of unselected counters */
   --color-focus: #2366b8;               /* keyboard focus ring */
   --color-focus-on-dark: #ffd970;       /* keyboard focus ring on a dark background */
   --color-highlight: #ffb800;           /* brand gold: hover, highlights and accents only */
   --color-highlight-text: #002147;      /* text on gold highlight */
-  --color-link: #1a7a3a;                /* text links in body copy */
+  --color-link: #2366b8;                /* text links in body copy */
   --color-outline: #002147;             /* outlines and offset shadows */
-  --color-tint-blue: #cfe1f7;           /* game board panel */
-  --color-tint-green: #e6f3e8;          /* rules and status panels */
+  --color-tint-blue: #cfe1f7;           /* stepper buttons, card hover */
+  --color-tint-panel: #eef2f5;          /* rules and status panels */
   --color-tint-gold: #fff3d1;           /* whose-turn message */
-  --color-divider: #b1c6e3;             /* thin lines between piles */
   --color-disabled-bg: #e3e8ef;         /* disabled button */
   --color-disabled-text: #5b6472;       /* text on disabled button */
   --color-text-on-dark-muted: #c9d8ec;  /* muted text for footer */
+  --color-felt: #41734a;                /* Nim board; the texture darkens it to about #3a6642 */
+  --color-felt-text: #f4f7f2;           /* pile names on the felt */
+  --color-felt-mat: rgba(0, 0, 0, 0.16);       /* recessed pile trays */
+  --color-felt-mat-edge: rgba(0, 0, 0, 0.22);  /* edge of the pile trays */
+  --shadow-recessed: inset 0 3px 7px rgba(0, 0, 0, 0.35);
+  --color-chosen: #002147;              /* selected counters and tiles */
+  --color-chosen-text: #ffffff;         /* text on a selected tile */
+  --color-chosen-edge: #002147;         /* selected tile edge: hidden in light mode, gold in dark */
+  --texture-felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* Shape, spacing, type, motion */
   /* Radius */
@@ -110,9 +121,8 @@
   --shadow-counter: 4px 4px 0 var(--color-counter-outline);   /* counters keep a dark shadow in dark mode */
 
   /* Raised surfaces: areas that sit on a panel but are not touchable,
-   such as the Nim pile mats. Deliberately softer than --shadow-touch,
-   so they don't look pressable. */
-  --border-raised: 2px solid var(--color-divider);
+   such as the pop-ups and the current player's name box. Deliberately
+   softer than --shadow-touch, so they don't look pressable. */
   --shadow-raised: 0 4px 8px color-mix(in srgb, var(--color-outline) 40%, transparent);
 
   /* Type sizes (headings stay as they are until the components step) */
@@ -134,14 +144,15 @@
 
 /* ---------- Dark mode ----------
    Used when the device or browser is set to dark. Same token names, dark
-   values; every rule above picks them up. Contrast for every pair is in
-   notes/dark-mode (contrast.py). Unchanged in dark, on purpose:
+   values; every rule above picks them up. Contrast for every pair:
+       python3 notes/contrast-check.py css/tinker.css.
+   Unchanged in dark, on purpose:
    --color-action, --color-action-dark, --color-accent, --color-accent-dark,
-   --color-header-bg, --color-highlight-text, --color-counter-hover. */
+   --color-header-bg, --color-highlight-text. */
 @media (prefers-color-scheme: dark) {
   :root {
     --color-page: #101b2c;                /* deep navy page */
-    --color-surface: #304d78;             /* pile mats, pop-up */
+    --color-surface: #304d78;             /* tiles, fields, pop-up */
     --color-text: #d2d9e2;                /* body text */
     --color-heading: #c8d7e9;             /* headings */
     --color-action-text: #f5f5f5;         /* text on action blue */
@@ -150,20 +161,23 @@
     --color-alert-text: #101b2c;          /* text on alert and danger notices */
     --color-alert-dark: #dd6552;          /* danger button hover and pressed fill */
     --color-header-text: #f5f5f5;         /* wordmark */
-    --color-counter: #f0d07a;             /* unselected counters, softened */
+    --color-counter: #f5c03a;             /* unselected counters, softened */
     --color-counter-outline: #08101c;     /* counters keep a dark ring and shadow */
     --color-focus: #87abdd;               /* focus ring on the dark page */
     --color-focus-on-dark: #f0d07a;       /* focus ring in header and footer */
     --color-highlight: #edb13b;           /* gold hover and page title, softened */
-    --color-link: #81c796;                /* text links */
+    --color-link: #87abdd;                /* text links */
     --color-outline: #d2d9e2;             /* outlines, button shadows and the selected-counter ring go light */
-    --color-tint-blue: #213a5c;           /* game board panel */
-    --color-tint-green: #1a3229;          /* rules and status panels */
-    --color-tint-gold: #3b3118;           /* whose-turn message */
-    --color-divider: #4f6f9c;             /* mat borders */
+    --color-tint-blue: #213a5c;           /* stepper buttons, card hover */
+    --color-tint-panel: #1c2a3d;          /* rules and status panels */
+    --color-tint-gold: #26344d;           /* whose-turn message */
     --color-disabled-bg: #253246;         /* disabled button */
     --color-disabled-text: #9aa6b8;       /* text and border of disabled button */
     --color-text-on-dark-muted: #c1cedf;  /* footer text, breadcrumb separator */
+    --color-felt: #355f3d;                /* Nim board, dimmed so it doesn't glow on the dark page */
+    --color-chosen: #0a1424;              /* selected counters and tiles */
+    --color-chosen-text: #f5f5f5;         /* text on a selected tile */
+    --color-chosen-edge: #f5c03a;         /* selected tile edge: hidden in light mode, gold in dark */
 
     /* Shadows barely show on dark; a black shadow keeps a little depth. */
     --shadow-raised: 0 4px 10px rgba(0, 0, 0, 0.45);
@@ -326,9 +340,9 @@ summary {
 }
 
 /* ---------- Buttons ----------
-   Use class="button" on a <button> or <a>. Pill shape and gold fill match
-   the Contact button on the main site. min-height keeps tap targets
-   comfortably large for small fingers. */
+   Use class="button" on a <button> or <a>. Rounded, with a navy outline
+   and a hard shadow, like everything touchable on the site. min-height
+   keeps tap targets comfortably large for small fingers. */
 .button {
   display: inline-block;
   min-height: 3rem;
@@ -363,7 +377,7 @@ summary {
   outline-offset: calc(var(--focus-offset) + 4px);  /* ensures the focus ring is outside the button drop shadow */
 }
 
-/* Secondary: outlined, for less important actions such as "Start over". */
+/* Secondary: solid sage, for the next step, such as New Game. */
 .button-secondary {
   background: var(--color-accent);
   color: var(--color-accent-text);
@@ -383,6 +397,17 @@ summary {
   color: var(--color-alert-text);
 }
 
+/* Quiet: white with navy text, for actions that end something, such as
+   Forfeit. It keeps the outline and shadow, so it still looks pressable. */
+.button-quiet {
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+.button-quiet:active {
+  background: var(--color-tint-panel);
+  color: var(--color-heading);
+}
+
 /* A disabled button must look unavailable, not just stop responding. */
 .button:disabled {
   background: var(--color-disabled-bg);
@@ -398,10 +423,10 @@ summary {
 }
 
 /* ---------- Panels ----------
-   A white card with a green top edge, for results and status messages. */
+   A pale tinted box for the rules, names and status message. */
 .panel {
   padding: var(--space-5);
-  background: var(--color-tint-green);
+  background: var(--color-tint-panel);
   border-radius: var(--radius-panel);
 }
 
