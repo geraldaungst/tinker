@@ -410,8 +410,8 @@ main {
 /* Balanced pile rows: each pile spans 12, 6, 4 or 3 of the board's 12 columns,
    giving 1, 2, 3 or 4 piles per row. The :has() tests count the piles
    ("the 5th pile is the last one" means exactly 5). Each width is what that
-   many 15rem mats need with the largest gap (3rem), so the switch to more piles
-   per row can come a little late on small screens, never too early.
+   many mats need, about 14.25rem each (the 12rem heading that holds the size
+   stepper, plus padding and border), with the gap they actually have at that width.
    Allowed arrangements (Gerald, 2026-12-09):
    1 or 2 piles: one row, or one per row
    3 piles: one row, or one per row
@@ -423,7 +423,7 @@ main {
 }
 
 /* 2 across */
-@container board (min-width: 33rem) {
+@container board (min-width: 31rem) {
   #board:has(> .pile:nth-child(2):last-child) > .pile,
   #board:has(> .pile:nth-child(4):last-child) > .pile,
   #board:has(> .pile:nth-child(6):last-child) > .pile {
@@ -432,7 +432,7 @@ main {
 }
 
 /* 3 across */
-@container board (min-width: 51rem) {
+@container board (min-width: 46rem) {
   #board:has(> .pile:nth-child(3):last-child) > .pile,
   #board:has(> .pile:nth-child(5):last-child) > .pile,
   #board:has(> .pile:nth-child(6):last-child) > .pile {
@@ -447,7 +447,7 @@ main {
 }
 
 /* 4 across */
-@container board (min-width: 69rem) {
+@container board (min-width: 63rem) {
   #board:has(> .pile:nth-child(4):last-child) > .pile {
     grid-column: span 3;
   }
@@ -1096,7 +1096,10 @@ section:has(#rule-settings:disabled) > .lock-note {
   row-gap: var(--space-6);
 }
 
-@media (min-width: 60em) {
+/* Wide screens (1200 CSS px and up): the rules and setup in a sidebar beside
+   the game. Narrower screens, including iPads in landscape and zoomed-in displays,
+   put them under the game, so the board has room for three piles across. */
+@media (min-width: 75em) {
   main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 24rem;
