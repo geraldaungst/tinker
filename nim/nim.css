@@ -628,6 +628,8 @@ main {
   justify-self: center;
   align-content: flex-start;
   flex-wrap: wrap;
+  /* Every mat takes its full column, up to 45rem, so stacked piles line up. */
+  width: 100%;
   max-width: 45rem;
   gap: var(--space-6) var(--space-4);
   background: var(--color-felt-mat);
