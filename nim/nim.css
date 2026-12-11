@@ -126,7 +126,7 @@ main {
 
 @media (prefers-color-scheme: dark) {
   #player-name-panel {
-    --color-turn-name: var(--color-link);   /* the lighter dark-mode green; accent green is too dark on dark gold */
+    --color-turn-name: var(--color-link);   /* light blue in dark mode; sage is too dark on the dark turn box. Temporary until the player colors. */
   }
 }
 
@@ -157,7 +157,7 @@ main {
   background-image: radial-gradient(circle closest-side, var(--color-turn-name) 92%, transparent 100%);
   color: var(--color-turn-name);
   border-color: var(--color-outline);
-  box-shadow: var(--shadow-raised);   /* the pile mats' shadow: raised, but not a button */
+  box-shadow: var(--shadow-raised);   /* the pop-ups' soft shadow: raised, but not a button */
 }
 
 /* Winner: navy box with a gold rim inside the outline, bold gold name, gold
@@ -234,7 +234,8 @@ main {
   --counter-size: clamp(3rem, 1.5rem + 2.5vw, 4.5rem);
   --pile-gap: clamp(var(--space-4), 0.5rem + 1.25vw, var(--space-7));
   container: board / inline-size;   /* names the board as a container, so rules below can test its width */
-  background: var(--color-tint-blue);
+  background: var(--color-felt);
+  background-image: var(--texture-felt);
   border-radius: var(--radius-panel);
   padding: var(--pile-gap);
   display: grid;
@@ -463,10 +464,10 @@ main {
   flex-wrap: wrap;
   max-width: 45rem;
   gap: var(--space-6) var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-felt-mat);
   border-radius: var(--radius-control);
-  border: var(--border-raised);
-  box-shadow: var(--shadow-raised);
+  border: 2px solid var(--color-felt-mat-edge);
+  box-shadow: var(--shadow-recessed);
 }
 
 /* Phones: tighter spacing around and inside the board. */
@@ -504,6 +505,7 @@ main {
 }
 
 .pile-label h3 {
+  color: var(--color-felt-text);
   margin: 0;
   flex-basis: 100%;   /* narrow headers: the heading fills the first line, so the stepper goes below it */
 }
@@ -554,6 +556,11 @@ summary {
   z-index: 1;
 }
 
+/* On the felt, focus rings use the felt's light text color; blue doesn't show on dark green. */
+#board :focus-visible {
+  outline-color: var(--color-felt-text);
+}
+
 /* Applies a hover color on counters so it's clear they're clickable */
 @media (hover: hover) {
   .counter:hover {
@@ -561,14 +568,13 @@ summary {
   }
 }
 
-/* Selected: green fill, a thicker ring, and pressed-in positioning
-   so the difference does not depend on telling colors apart.
-   In dark mode, the ring also turns light so the selected
-   counter stands out from the mat. */
+/* Selected: the counter flips to navy with a thick gold ring and presses
+   in, so the difference doesn't depend on telling colors apart. Navy and
+   gold is the site's look for "chosen", the same as a selected tile. */
 .counter[aria-pressed="true"] {
-  background: var(--color-accent);
+  background: var(--color-chosen);
   border-width: calc(var(--outline-width) * 2);
-  border-color: var(--color-outline);
+  border-color: var(--color-highlight);
   transform: translate(4px, 4px);
   box-shadow: 0 0 0 var(--color-outline);
 }
@@ -627,7 +633,7 @@ summary {
 }
 
 /* Show-and-hide toggles ("disclosures"): "Build your own rules" and "How to
-   play". Link green (from the site's summary rule) marks the title as
+   play". Link blue (from the site's summary rule) marks the title as
    tappable; a chevron replaces the browser's triangle and turns up when open. */
 .disclosure > summary {
   list-style: none;              /* removes the triangle in Chrome and Firefox */
@@ -671,11 +677,11 @@ summary {
   transform: translateY(0.05em) rotate(-135deg);   /* the same corner, now pointing up */
 }
 
-/* How much of the selected green tints a hovered tile. Navy tiles in dark
+/* How much of the selected navy tints a hovered tile. Navy tiles in dark
    mode need much more for the tint to show. Set on the whole rules fieldset
    so the take-set tiles and the misere switch can use it too. */
 #rule-settings {
-  --tile-hover-mix: 25%;
+  --tile-hover-mix: 15%;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -776,8 +782,9 @@ summary {
 .misere-switch:checked + label {
   transform: translate(4px, 4px);
   box-shadow: 0 0 0 var(--color-outline);   /* a zero shadow, not "none", so the press animates */
-  background: var(--color-accent);
-  color: var(--color-accent-text);
+  background: var(--color-chosen);
+  color: var(--color-chosen-text);
+  border-color: var(--color-chosen-edge);
 }
 
 /* Corner mark, round for radio tiles: an empty ring when off, a ring with a
@@ -830,13 +837,13 @@ summary {
 }
 
 /* Tile hover, on mouse and trackpad devices only: a tap on a touch screen
-   can leave :hover stuck on. Unselected tiles take a light green tint that
+   can leave :hover stuck on. Unselected tiles take a light navy tint that
    hints at the selected color; selected tiles don't react. */
 @media (hover: hover) {
   .preset:enabled:not(:checked) + label:hover,
   .take:enabled:not(:checked) + label:hover,
   .misere-switch:enabled:not(:checked) + label:hover {
-    background: color-mix(in srgb, var(--color-accent) var(--tile-hover-mix), var(--color-surface));
+    background: color-mix(in srgb, var(--color-chosen) var(--tile-hover-mix), var(--color-surface));
   }
 }
 
@@ -849,7 +856,7 @@ summary {
 
 /* Locked rules (from the first Take until New Game). Tiles go flat: no
    shadow, no press, no pointer, so nothing looks pressable. Unselected
-   tiles take the site's disabled gray; selected tiles keep a faded green
+   tiles take the site's disabled gray; selected tiles keep a faded navy
    and an LED that's lit but not glowing, so the rules in effect stay easy
    to read. */
 .preset:disabled + label,
@@ -865,8 +872,8 @@ summary {
 .preset:disabled:checked + label,
 .take:disabled:checked + label,
 .misere-switch:disabled:checked + label {
-  background: color-mix(in srgb, var(--color-accent) 60%, var(--color-surface));
-  color: var(--color-heading);   /* dark on the pale green, light on the dark green */
+  background: color-mix(in srgb, var(--color-chosen) 70%, var(--color-surface));
+  color: var(--color-chosen-text);   /* light text on the faded navy (6.1:1 light, 14:1 dark) */
 }
 
 .preset:disabled:checked + label::before,
