@@ -84,13 +84,15 @@ main {
 
 /* The turn sentence: the strip's headline, in the heading face on the felt.
    Two lines are always reserved, so the board doesn't move when the sentence
-   changes length. display: grid with align-content centers a one-line
-   sentence in that space. */
+   changes length. The sentence and its arrows are separate flex items, so an
+   arrow never moves the lines of text. */
 #turns {
   grid-area: turn;
   min-height: 2lh;
-  display: grid;
-  align-content: center;
+  display: flex;
+  align-items: center;       /* the sentence and the arrow centered on each other vertically */
+  justify-content: center;
+  gap: 0.4em;                /* space between the arrow and the sentence */
   margin: 0;
   justify-self: center;
   text-align: center;
@@ -100,6 +102,35 @@ main {
   font-size: var(--text-label);
   line-height: 1.15;
   color: var(--color-felt-text);
+}
+
+/* Turn arrow: sits in the text, before the sentence for Player 1 (pointing
+   left) and after it for Player 2 (pointing right), so it stays next to the
+   words even when a long name wraps them. Both arrows always take their
+   space and only the current player's shows, so the sentence stays centered
+   and never shifts when the turn changes. Drawn in CSS (a clipped square), so
+   screen readers ignore it; the sentence says the same thing in words. */
+#turns::before,
+#turns::after {
+  content: "";
+  flex: none;   /* the arrow keeps its size; only the sentence wraps */
+  width: 0.55em;
+  height: 0.7em;
+  background: currentColor;
+  visibility: hidden;
+}
+
+#turns::before {
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);   /* points left */
+}
+
+#turns::after {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);   /* points right */
+}
+
+#player-name-panel:has(#player-name-0[data-highlight="current-turn"]) #turns::before,
+#player-name-panel:has(#player-name-1[data-highlight="current-turn"]) #turns::after {
+  visibility: visible;
 }
 
 /* The browser hides [hidden] with display: none, which gives up the space.
