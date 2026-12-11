@@ -46,3 +46,10 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
     new_board = [pile.copy() for pile in board]
     new_board[which_pile][which_counter] = new_state
     return new_board
+
+
+def replace_selected(board: list[list[str]], new_state: str) -> list[list[str]]:
+    if new_state not in (ON_BOARD, TAKEN):
+        raise ValueError(f"Invalid state: {new_state}")
+    updated_board = [[new_state if counter == SELECTED else counter for counter in pile] for pile in board]
+    return updated_board

@@ -510,11 +510,6 @@ def end_game() -> None:
     page.new_game_button.hidden = False
     page.new_game_button.focus()
     page.board_display.inert = True
-
-    # Clear any remaining selected tokens since on a forfeit they weren't actually taken
-    # The game.apply_take method has already saved the updated board for a true win condition
-    game.gameboard = [[board.ON_BOARD if counter == board.SELECTED else counter for counter in pile]
-                     for pile in game.gameboard]
     sync_player_highlights()
 
 
