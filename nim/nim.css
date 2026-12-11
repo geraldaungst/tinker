@@ -10,15 +10,6 @@ main {
   max-width: 120rem;
 }
 
-/* Phones: tighter panels, so the board comes up the screen. The selector has
-   two classes, so it outranks the shared .panel rule in tinker.css wherever
-   the two files load in either order. */
-@media (max-width: 30em) {
-  .game-area .panel {
-    padding: var(--space-2) var(--space-3);   /* 12 px top and bottom, 16 px left and right */
-  }
-}
-
 /* Names and turn strip: the top edge of the felt table, joined to #board
    below it. Narrow (default): both seats on one row, the turn sentence
    under them. The two views of the names (list during a game, fields before
@@ -565,11 +556,13 @@ main {
   margin: 1em 0;
 }
 
+/* The status message: plain text under the buttons, no box. It keeps one
+   line of space even when empty, so a message appearing doesn't move what
+   is below it. */
 #status {
   min-height: 1lh;
+  margin: 0;
 }
-
-.panel:has(> #status:empty) { background: transparent; }
 
 #refusal-popup {
   max-width: min(30rem, calc(100% - 2 * var(--space-4)));
@@ -781,6 +774,13 @@ summary {
    heading reads as part of the control below it. */
 #custom-rule-controls {
   margin-top: var(--space-5);
+}
+
+/* An open drawer ends with a line, so its last tiles don't run into what
+   follows. The blue line under its title marks where it begins. */
+#custom-rule-controls[open] {
+  padding-bottom: var(--space-5);
+  border-bottom: 2px solid var(--color-rule);
 }
 
 #custom-rule-controls > * + * {
@@ -1115,12 +1115,28 @@ section:has(#rule-settings:disabled) > .lock-note {
 .sidebar {
   display: grid;
   row-gap: var(--space-6);
+  /* Under the game, a line starts the sidebar, so the status message above
+     doesn't read as part of the Rules section. Removed beside the game. */
+  margin-top: var(--space-5);
+  padding-top: var(--space-6);
+  border-top: 2px solid var(--color-rule);
+}
+
+/* A line between the Rules section and the rule settings. */
+.sidebar > section + section {
+  padding-top: var(--space-6);
+  border-top: 2px solid var(--color-rule);
 }
 
 /* Wide screens (1248 CSS px and up): the rules and setup in a sidebar beside
    the game. Narrower screens, including iPads in landscape and zoomed-in displays,
    put them under the game, so the board has room for three piles across. */
 @media (min-width: 78em) {
+  .sidebar {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
   main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(24rem, 16rem + 9vw, 28rem);

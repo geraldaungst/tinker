@@ -82,7 +82,8 @@
   --color-link: #2366b8;                /* text links in body copy */
   --color-outline: #002147;             /* outlines and offset shadows */
   --color-tint-blue: #cfe1f7;           /* stepper buttons, card hover */
-  --color-tint-panel: #eef2f5;          /* rules and status panels */
+  --color-tint-panel: #eef2f5;          /* home page card, pressed quiet button */
+  --color-rule: #c8d1dc;                /* lines between sections */
   --color-disabled-bg: #e3e8ef;         /* disabled button */
   --color-disabled-text: #5b6472;       /* text on disabled button */
   --color-text-on-dark-muted: #c9d8ec;  /* muted text for footer */
@@ -108,7 +109,7 @@
 
   /* Shape, spacing, type, motion */
   /* Radius */
-  --radius-control: 0.875rem;   /* buttons, nav items, the status box */
+  --radius-control: 0.875rem;   /* buttons, nav items */
   --radius-panel: 1.5rem;       /* tinted panels */
   --radius-pill: 999px;
 
@@ -179,7 +180,8 @@
     --color-link: #87abdd;                /* text links */
     --color-outline: #d2d9e2;             /* outlines, button shadows and the selected-counter ring go light */
     --color-tint-blue: #213a5c;           /* stepper buttons, card hover */
-    --color-tint-panel: #1c2a3d;          /* rules and status panels */
+    --color-tint-panel: #1c2a3d;          /* home page card, pressed quiet button */
+    --color-rule: #2e3f58;                /* lines between sections */
     --color-disabled-bg: #253246;         /* disabled button */
     --color-disabled-text: #9aa6b8;       /* text and border of disabled button */
     --color-text-on-dark-muted: #c1cedf;  /* footer text, breadcrumb separator */
@@ -439,7 +441,7 @@ summary {
 }
 
 /* ---------- Panels ----------
-   A pale tinted box for the rules, names and status message. */
+   A pale tinted box such as the game card on the home page. */
 .panel {
   padding: var(--space-5);
   background: var(--color-tint-panel);

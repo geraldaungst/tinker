@@ -72,14 +72,12 @@
         </div>
       </div>
 
-      <!-- Status panel -->
-      <div class="panel">
-        <p id="status" role="status">Waiting for game program to start...</p>
-      </div>
+      <!-- Status message -->
+      <p id="status" role="status">Waiting for game program to start...</p>
     </section>
 
-    <!-- Refusal pop-up: a visual copy of the status message, so it shows even when the status panel is off screen.
-     Hidden from screen readers because the status panel already announces the message. -->
+    <!-- Refusal pop-up: a visual copy of the status message, so it shows even when the status message is offscreen.
+     Hidden from screen readers because the status message already announces the message. -->
     <div id="refusal-popup" popover aria-hidden="true"></div>
 
     <!-- Forfeit dialog: a modal pop up to confirm the user wants to forfeit the game. -->
@@ -105,7 +103,7 @@
          keeps both in the right-hand column on wide screens. -->
     <div class="sidebar">
       <!-- Rules section -->
-      <section class="panel" aria-labelledby="rules-heading">
+      <section aria-labelledby="rules-heading">
         <h2 id="rules-heading">Rules</h2>
         <p id="rules-goal">Loading rules...</p>
         <details id="rules-details" class="disclosure">
@@ -122,7 +120,7 @@
         <fieldset id="rule-settings">
           <legend>Choose a setup</legend>
           <div id="rule-presets"></div>
-          <details id="custom-rule-controls" class="panel disclosure">
+          <details id="custom-rule-controls" class="disclosure">
             <summary>Build your own rules</summary>
             <fieldset id="misere-switch">
               <legend>Who wins</legend>
