@@ -146,7 +146,7 @@ def sync_player_names() -> None:
         list_element = page.name_panel.querySelector(f"#player-name-{player_index}")
         list_element.textContent = player_name
         field_element = page.name_entry.querySelector(f"#name-input-{player_index}")
-        field_element.value = player_name
+        field_element.value = controls.empty_if_default(player_index, player_name)
 
 
 def sync_player_highlights() -> None:
@@ -396,6 +396,7 @@ def generate_player_name_inputs(player_names: tuple[str]) -> None:
         name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
         name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
         name_element.setAttribute("autocomplete", "off")
+        name_element.setAttribute("placeholder", controls.PLACEHOLDER_NAME)
         name_label.classList.add("screen-reader-only")
         name_field_id = f"#name-field-{player_index}"
         name_field = page.name_entry.querySelector(name_field_id)

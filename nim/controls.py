@@ -57,6 +57,7 @@ NO_LIMIT_LABEL = "No Limit"  # User-facing label for the No Limit button
 DEFAULT_PRESET = TAKE_1_2
 DEFAULT_PILE_SIZE = 10
 PLAYER_NAMES: tuple[str, str] = ("Player 1", "Player 2")
+PLACEHOLDER_NAME: str = "Your name"
 
 
 def try_parse_int(text: str) -> int | None:
@@ -166,4 +167,12 @@ def clean_player_name(player_index: int, name_text: str) -> str:
     if not name_text:
         # Replace an empty field with the default name for that slot
         name_text = PLAYER_NAMES[player_index]
+    return name_text
+
+
+def empty_if_default(player_index: int, name_text: str) -> str:
+    if not (0 <= player_index < len(PLAYER_NAMES)):
+        raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and {len(PLAYER_NAMES)-1}")
+    if name_text == PLAYER_NAMES[player_index]:
+        return ""
     return name_text

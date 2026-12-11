@@ -1,8 +1,8 @@
 /* Styles for the Nim game only. Base colors, fonts, and buttons come from the
    shared /css/tinker.css. */
 
-/* About this file: written by Gerald Aungst, coached by Claude (an AI
-   model made by Anthropic). See "Who wrote the code" in README.md. */
+/* About this file: written primarily by Claude (an AI model made by Anthropic).
+   Some parts written by Gerald Aungst. See "Who wrote the code" in README.md. */
 
 main {
   max-width: 120rem;
