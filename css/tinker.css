@@ -458,7 +458,7 @@ summary {
 .game-card {
   position: relative;
   transition: background var(--motion-quick);
-  max-width: 50%;
+  max-width: min(100%, 30rem);   /* fills a phone's column; capped on wide screens so it stays a card */
 }
 
 .game-card .button::after {
