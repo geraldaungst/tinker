@@ -4,6 +4,8 @@
 /* About this file: written primarily by Claude (an AI model made by Anthropic).
    Some parts written by Gerald Aungst. See "Who wrote the code" in README.md. */
 
+/* 120rem (1920px) is where the counters reach full size and four piles fit
+   in a row; wider would only spread the game apart. */
 main {
   max-width: 120rem;
 }
@@ -446,8 +448,9 @@ main {
   }
 }
 
-/* 4 across */
-@container board (min-width: 63rem) {
+/* Four across waits until each pile has room for three counters per row;
+   narrower piles would stack tall. */
+@container board (min-width: 80rem) {
   #board:has(> .pile:nth-child(4):last-child) > .pile {
     grid-column: span 3;
   }
@@ -1096,10 +1099,10 @@ section:has(#rule-settings:disabled) > .lock-note {
   row-gap: var(--space-6);
 }
 
-/* Wide screens (1200 CSS px and up): the rules and setup in a sidebar beside
+/* Wide screens (1248 CSS px and up): the rules and setup in a sidebar beside
    the game. Narrower screens, including iPads in landscape and zoomed-in displays,
    put them under the game, so the board has room for three piles across. */
-@media (min-width: 75em) {
+@media (min-width: 78em) {
   main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 24rem;
