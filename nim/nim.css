@@ -650,8 +650,17 @@ main {
     row-gap: var(--space-4);       /* header to counters: 16 px (was 32) */
   }
 
+  /* Both buttons share one line on a phone: the label drops to the rule-tile
+     size and the side padding tightens. At the full label size the pair needs
+     about 400px, more than the 320 to 350px a phone row has. */
   #action-button-row {
     margin-block: var(--space-3);  /* 12 px (was 20) */
+    gap: var(--space-3);           /* 12px (was 1rem) */
+  }
+
+  #action-button-row .button {
+    font-size: var(--text-tile);   /* 18px: the same size as the rule tiles */
+    padding-inline: 0.75rem;       /* 12px (was 1.6rem) */
   }
 }
 
