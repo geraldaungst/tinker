@@ -8,10 +8,6 @@ main {
   max-width: 120rem;
 }
 
-.turn-panel {
-  background: var(--color-tint-gold);
-}
-
 /* Phones: tighter panels, so the board comes up the screen. The selector has
    two classes, so it outranks the shared .panel rule in tinker.css wherever
    the two files load in either order. */
@@ -21,27 +17,96 @@ main {
   }
 }
 
-/* Player names row. Seat 0 (Player 1) on the left, seat 1 (Player 2) on the
-   right; stacked and centered when the panel is too narrow for about 12
-   characters per side. Two views share one grid cell: the name list during a
-   game, the name fields between games. The panel is always as tall as the
-   taller view, so swapping views never moves the board. */
+/* Names and turn strip: the top edge of the felt table, joined to #board
+   below it. Narrow (default): both seats on one row, the turn sentence
+   under them. The two views of the names (list during a game, fields before
+   the first Take) share each seat's cell, so swapping them never moves the
+   board. */
 #player-name-panel {
-  container: names / inline-size;   /* rules below test this panel's width; cqi units measure it */
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "seat-0 seat-1"
+    "turn   turn";
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4) 0;   /* no bottom padding: the board's own padding continues the felt */
+  background-color: var(--color-felt);
+  background-image: var(--texture-felt);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;   /* top corners only; the board rounds the bottom */
 }
 
+/* The game area measures its own width, so the strip can switch layouts by
+   the space the game actually has, with or without the sidebar beside it. */
+.game-area {
+  container: game / inline-size;
+}
+
+/* Wide: one row, Player 1's seat, the turn sentence, Player 2's seat. */
+@container game (min-width: 51rem) {
+  #player-name-panel {
+    /* the middle column is as wide as the sentence needs, but never more
+       than 40% of the strip, so the seats always keep room for their names */
+    grid-template-columns: minmax(0, 1fr) fit-content(40%) minmax(0, 1fr);
+    grid-template-areas: "seat-0 turn seat-1";
+  }
+
+  #player-names li,
+  #name-fields > div {
+    --name-pad-x: var(--space-4);
+  }
+}
+
+/* The view wrappers, the list and the fieldset take no space of their own,
+   so the names and fields inside them become items of the strip's grid.
+   The list keeps role="list" and the fieldset keeps its legend for screen
+   readers. To check with VoiceOver: see nim-status.md, Open. */
 #name-panel,
-#name-entry {
-  grid-area: 1 / 1;   /* both views in the same cell, one on top of the other */
-  align-self: center;   /* the shorter view (the name list) sits midway, with equal space above and below */
+#name-entry,
+#player-names,
+#name-fields {
+  display: contents;
+}
+
+/* Each seat's name and field share one cell, pinned to the seat's own edge. */
+#player-name-0,
+#name-field-0 {
+  grid-area: seat-0;
+  justify-self: start;
+}
+
+#player-name-1,
+#name-field-1 {
+  grid-area: seat-1;
+  justify-self: end;
+}
+
+/* The turn sentence: the strip's headline, in the heading face on the felt.
+   Two lines are always reserved, so the board doesn't move when the sentence
+   changes length. display: grid with align-content centers a one-line
+   sentence in that space. */
+#turns {
+  grid-area: turn;
+  min-height: 2lh;
+  display: grid;
+  align-content: center;
+  margin: 0;
+  justify-self: center;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: var(--text-label);
+  line-height: 1.15;
+  color: var(--color-felt-text);
 }
 
 /* The browser hides [hidden] with display: none, which gives up the space.
    visibility: hidden keeps the space but still removes the view from sight,
    the Tab order and screen readers. */
 #player-name-panel > [hidden] {
-  display: block;
+  display: contents;
   visibility: hidden;
 }
 
@@ -54,17 +119,6 @@ main {
   }
 }
 
-/* Narrow (default): one name per line, centered. */
-#player-names,
-#name-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  text-align: center;
-}
-
 #player-names {
   list-style: none;   /* role="list" in the HTML keeps VoiceOver announcing a list */
 }
@@ -74,26 +128,22 @@ main {
   min-inline-size: 0;   /* a fieldset won't shrink below its contents unless told to */
 }
 
-#name-fields legend {
-  padding: 0;
-  font-size: var(--text-small);
-}
-
 /* One name box, in either view. The transparent border is room for the turn
    and winner highlight, so adding it changes no sizes. */
 #player-names li,
 #name-fields > div {
-  --name-pad-x: var(--space-4);   /* left and right padding; smaller in the compact layout below */
-  min-width: 0;   /* lets a long name shrink so the ellipsis can show */
-  justify-items: center;   /* narrow: each box centered on its own line */
+  --name-pad-x: var(--space-2);   /* left and right padding; smaller when the seats share a row with the sentence (see the container rule) */
+  min-width: 0;     /* lets a long name shrink so the ellipsis can show */
+  max-width: 100%;  /* a long name stays inside its seat, so the ellipsis shows */
   padding: var(--space-2) var(--name-pad-x);
   border: var(--outline-width) solid transparent;
   border-radius: var(--radius-control);
-  font-size: clamp(1.125rem, 5cqi, 2rem);   /* 18 to 32 px, growing with the panel's width */
+  font-size: var(--text-label);
+  color: var(--color-felt-text);
 }
 
 #name-fields > div {
-  width: min(100%, 15em);   /* fields: room for about 20 characters, never wider than their half */
+  width: min(100%, 11em);   /* fields: room for about 20 characters, never wider than their half */
 }
 
 #player-names li {
@@ -188,46 +238,6 @@ main {
   }
 }
 
-/* Compact two columns: a phone's width. Smaller box padding leaves
-   the names room for about 11 characters each. */
-@container names (min-width: 16rem) {
-  #player-names,
-  #name-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #player-names li,
-  #name-fields > div {
-    --name-pad-x: var(--space-2);
-  }
-}
-
-/* Wide: two equal halves, one name at each edge. */
-@container names (min-width: 23rem) {
-  #player-names,
-  #name-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    text-align: start;
-  }
-
-  #player-names li,
-  #name-fields > div {
-    --name-pad-x: var(--space-4);
-  }
-
-  /* Each box pinned to its player's edge; text inside both starts at the left. */
-  #player-name-0,
-  #name-field-0 {
-    justify-self: start;
-  }
-
-  #player-name-1,
-  #name-field-1 {
-    justify-self: end;
-  }
-}
-
 /* Counter size will dynamically range from about 48-72px, comfortably larger than the
    44px minimum recommended for touch targets. */
 #board {
@@ -236,12 +246,12 @@ main {
   container: board / inline-size;   /* names the board as a container, so rules below can test its width */
   background: var(--color-felt);
   background-image: var(--texture-felt);
-  border-radius: var(--radius-panel);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   padding: var(--pile-gap);
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));   /* 12 divides by 1, 2, 3, 4 and 6; each pile spans some of them */
   gap: var(--pile-gap);
-  margin-block: var(--space-5);
+  margin-block: 0 var(--space-5);
 }
 
 /* Balanced pile rows: each pile spans 12, 6, 4 or 3 of the board's 12 columns,
@@ -474,7 +484,7 @@ main {
 @media (max-width: 30em) {
   #board {
     --pile-gap: var(--space-3);    /* board padding and the gap between mats: 12 px (floor was 16) */
-    margin-block: var(--space-4);  /* 16 px above and below (was 24) */
+    margin-block: 0 var(--space-4);
   }
 
   .pile {
