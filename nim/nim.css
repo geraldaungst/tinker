@@ -246,8 +246,6 @@ main {
 #name-fields > div {
   --marker-slot: 1.5em;   /* room for the icon, in the name's own text size */
   position: relative;     /* anchors the shape below */
-  background-repeat: no-repeat;
-  background-size: 1.2em 1.2em;
 }
 
 /* The shape, drawn in CSS so its color comes from the tokens. */
@@ -279,13 +277,11 @@ main {
 #player-names > #player-name-0,
 #name-fields > #name-field-0 {
   padding-inline-end: calc(var(--name-pad-x) + var(--marker-slot));
-  background-position: right calc(var(--name-pad-x) + 0.1em) center;
 }
 
 #player-names > #player-name-1,
 #name-fields > #name-field-1 {
   padding-inline-start: calc(var(--name-pad-x) + var(--marker-slot));
-  background-position: left calc(var(--name-pad-x) + 0.1em) center;
 }
 
 /* Current turn: the seat lights up in the player's color, with a navy name
@@ -314,7 +310,7 @@ main {
 #player-names [data-highlight="winner"],
 #name-fields [data-highlight="winner"] {
   background-color: var(--color-header-bg);
-  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23ffb800' d='M12 2 14.47 8.6 21.51 8.91 16 13.3 17.88 20.09 12 16.2 6.12 20.09 8 13.3 2.49 8.91 9.53 8.6Z'/></svg>");
+  --mark-size: 1.2em;   /* the star is drawn in ::after at this size, in the shape's place */
   color: var(--color-highlight);
   font-weight: 700;
   border-color: var(--color-highlight);                   /* the gold rim */
@@ -325,10 +321,14 @@ main {
   animation: winner-pop 0.35s ease-out;
 }
 
-/* The winner's star takes the shape's place. */
+/* The winner's star takes the shape's place: the same box, shaped by a star
+   mask and filled with the gold token, so it follows dark mode like the
+   name beside it. The position comes from the shape's rules above. */
 #player-names [data-highlight="winner"]::after,
 #name-fields [data-highlight="winner"]::after {
-  display: none;
+  background: var(--color-highlight);
+  border-radius: 0;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 14.47 8.6 21.51 8.91 16 13.3 17.88 20.09 12 16.2 6.12 20.09 8 13.3 2.49 8.91 9.53 8.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 @keyframes winner-pop {
