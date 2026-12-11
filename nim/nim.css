@@ -101,7 +101,7 @@ main {
   text-wrap: balance;
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: var(--text-label);
+  font-size: clamp(1.5rem, 0.4rem + 1.6vw, 2.25rem);   /* 24px on phones, 28px on a Chromebook, up to 36px */
   line-height: 1.15;
   color: var(--color-felt-text);
 }
@@ -671,6 +671,7 @@ main {
 }
 
 .pile-label h3 {
+  font-size: var(--text-label);
   color: var(--color-felt-text);
   margin: 0;
   flex-basis: 100%;   /* narrow headers: the heading fills the first line, so the stepper goes below it */
@@ -806,7 +807,7 @@ summary {
   text-align: center;
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 1.6rem;             /* "Build your own rules": its panel's title, one level above the group headings */
+  font-size: var(--text-label);  /* "Build your own rules": the same size as the group headings. */
   line-height: 1.15;
   text-decoration: none;
 }
@@ -864,7 +865,7 @@ summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;          /* every row as tall as the tallest tile */
   gap: var(--space-3);          /* wider than the 4px shadow, so tiles never touch */
-  max-width: 24rem;
+  max-width: 28rem;
 }
 
 #preset-custom + label {
@@ -879,12 +880,12 @@ summary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: var(--space-3);
-  max-width: 24rem;
+  max-width: 28rem;
 }
 
 #take-no-limit + label {
   display: flex;                 /* a block-level bar instead of an inline tile */
-  max-width: 24rem;              /* the same cap as the grid above, so their widths match */
+  max-width: 28rem;              /* the same cap as the grid above, so their widths match */
   margin-top: var(--space-3);    /* the same space as the grid's gaps */
 }
 
@@ -895,7 +896,7 @@ summary {
 #misere-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 24rem;
+  max-width: 28rem;
 }
 
 /* Round only the outer corners, as on the stepper. */
@@ -937,7 +938,8 @@ summary {
   border: var(--outline-width) solid var(--color-outline);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-touch);
-  font-size: var(--text-body);
+  font-size: var(--text-tile);
+  line-height: 1.2;   /* two-line labels stay together; body text keeps its looser spacing */
   cursor: pointer;
   transition: background var(--motion-quick), color var(--motion-quick),
               transform var(--motion-quick), box-shadow var(--motion-quick);
@@ -1054,6 +1056,11 @@ summary {
   font-size: var(--text-small);
 }
 
+/* Sidebar headings: smaller than the turn sentence, which is the game's headline. */
+.sidebar h2 {
+  font-size: clamp(1.75rem, 1rem + 0.9vw, 2.125rem);
+}
+
 /* Centered lines in the sidebar: the Rules heading and goal sentence,
    then the rules panel's heading and lock note. The opened
    "How to play" text stays left-aligned, for easier reading. */
@@ -1105,7 +1112,7 @@ section:has(#rule-settings:disabled) > .lock-note {
 @media (min-width: 78em) {
   main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-columns: minmax(0, 1fr) clamp(24rem, 16rem + 9vw, 28rem);
     column-gap: var(--space-6);
     align-items: start;
   }
