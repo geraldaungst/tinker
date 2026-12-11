@@ -187,11 +187,40 @@ main {
   width: 100%;
   font: inherit;   /* form fields don't inherit the page font or size by default */
   padding: var(--space-1) var(--space-2);
+  padding-inline-end: 1.5em;
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--outline-width) solid var(--color-outline);
   border-radius: var(--radius-control);
   text-align: inherit;
+}
+
+#name-fields input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;   /* Firefox fades placeholders by default */
+}
+
+/* Pencil: shows the field is for typing. Drawn as a mask filled with a token
+   color, so it follows dark mode; it ignores taps, which reach the field. */
+#name-fields > div::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 0.85em;
+  height: 0.85em;
+  background: var(--color-placeholder);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#name-field-0::before {
+  inset-inline-end: calc(var(--name-pad-x) + var(--marker-slot) + var(--outline-width) + 0.35em);
+}
+
+#name-field-1::before {
+  inset-inline-end: calc(var(--name-pad-x) + var(--outline-width) + 0.35em);
 }
 
 /* Seats: each player has a color and a shape (Player 1 a circle, Player 2 a
@@ -318,6 +347,47 @@ main {
   #player-names [data-highlight="winner"],
   #name-fields [data-highlight="winner"] {
     animation: none;
+  }
+}
+
+/* Phones: smaller names and less padding, so each field has room for
+   "Your name" beside its pencil. 17px stays above 16px, below which iPhones
+   zoom the page when a field is tapped. */
+@media (max-width: 30em) {
+  #player-name-panel {
+    padding-inline: var(--space-3);
+    column-gap: var(--space-2);
+  }
+
+  #player-names li,
+  #name-fields > div {
+    --name-pad-x: var(--space-1);
+    font-size: 1.0625rem;
+  }
+
+  #name-fields input {
+    padding-inline-start: var(--space-1);
+    padding-inline-end: 1.3em;
+  }
+
+  #name-field-0::before {
+    inset-inline-end: calc(var(--name-pad-x) + var(--marker-slot) + var(--outline-width) + 0.25em);
+  }
+
+  #name-field-1::before {
+    inset-inline-end: calc(var(--name-pad-x) + var(--outline-width) + 0.25em);
+  }
+}
+
+/* The narrowest phones: no room for the pencil beside "Your name", so the
+   words alone say what the field is for. */
+@media (max-width: 24em) {
+  #name-fields > div::before {
+    display: none;
+  }
+
+  #name-fields input {
+    padding-inline-end: var(--space-1);
   }
 }
 

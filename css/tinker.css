@@ -94,6 +94,7 @@
   --color-chosen: #002147;              /* selected counters and tiles */
   --color-chosen-text: #ffffff;         /* text on a selected tile */
   --color-chosen-edge: #002147;         /* selected tile edge: hidden in light mode, gold in dark */
+  --color-placeholder: #5b6472;         /* placeholder text and the pencil in name fields */
   --color-seat-text: #002147;           /* name in the current player's seat, both modes */
   --color-player-1-mark: #a9c7ef;       /* Player 1's circle on the felt */
   --color-player-1-fill: #d6e6fa;       /* Player 1's seat on their turn */
@@ -185,6 +186,7 @@
     --color-chosen: #0a1424;              /* selected counters and tiles */
     --color-chosen-text: #f5f5f5;         /* text on a selected tile */
     --color-chosen-edge: #f5c03a;         /* selected tile edge: hidden in light mode, gold in dark */
+    --color-placeholder: #c1cedf;
     --color-player-1-fill: #a9c7ef;       /* lit seats glow in dark mode */
     --color-player-1-edge: #a9c7ef;
     --color-player-1-ink: #002147;
