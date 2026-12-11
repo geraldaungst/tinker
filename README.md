@@ -2,8 +2,7 @@
 
 Source for https://tinker.quisitivity.com/ — interactive tools for teachers,
 families, and students. Static files only; everything runs in the browser.
-No accounts, cookies, analytics, or stored student data. How the site was
-planned and built is in `docs/`.
+No accounts, cookies, analytics, or stored student data.
 
 ## Layout
 
