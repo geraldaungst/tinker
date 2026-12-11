@@ -46,3 +46,15 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
     new_board = [pile.copy() for pile in board]
     new_board[which_pile][which_counter] = new_state
     return new_board
+
+def pile_columns(size: int) -> int:
+    if not isinstance(size, int) or size < 1:
+        raise ValueError("Size must be a positive integer")
+    if size > 3:    # Rows of 3 or less stay a single row
+        # Try row lengths up to half the pile size rounded up
+        for cols in range(2, (size + 1) // 2 + 1):
+            rows = -(-size // cols)     # computes ceil
+            last_row = size % cols or cols
+            if rows <= cols <= last_row * 2:
+                return cols
+    return size
