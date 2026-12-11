@@ -329,8 +329,10 @@ class IsStuckTests(unittest.TestCase):
 class _EndingChecks:
     """The checks shared by the tests of the ending methods (a mixin: it has no tests of its own).
 
-    The stuck and forfeit tests use both checks. apply_take() changes the board when it succeeds, so its tests
-    use only the refusal check here, where the board must stay as it was.
+    _check_endings() covers positions where the board must come back unchanged: no selection is pending, or the
+    method raises. _check_selection_cleared() covers a stuck or forfeit ending with a selection pending, which the
+    method puts back on the board. apply_take() changes the board when it succeeds, so its tests use only the
+    refusal check here.
     """
 
     def _check_endings(self, method_name: str, cases: list[tuple], existing: GameEnding | None = None) -> None:
@@ -339,7 +341,7 @@ class _EndingChecks:
         Cases are (start_piles, allowed_takes, misere, board, current_player, expected). `expected` is the
         GameEnding the method must record, None when it must record nothing, or an exception class when it must
         raise (the record must then stay as it was). `existing` is a record already in place before the call.
-        Whatever happens, the method must not change the board or the turn.
+        The method must not change the board or the turn: these cases have no selection pending, or they raise.
         """
         for start_piles, allowed_takes, misere, board_to_check, current_player, expected in cases:
             with self.subTest(method_name=method_name, start_piles=start_piles, allowed_takes=allowed_takes,
@@ -358,6 +360,23 @@ class _EndingChecks:
                     method()
                     self.assertEqual(game.ending, expected)
                 self.assertEqual(game.gameboard, board_to_check)
+                self.assertEqual(game.current_player, current_player)
+
+    def _check_selection_cleared(self, method_name: str, cases: list[tuple]) -> None:
+        """Call one ending method with a selection pending and check the board, the record and the turn.
+
+        Cases are (start_piles, allowed_takes, misere, board, current_player, expected board, expected ending).
+        The expected board has the selected counters back ON_BOARD. The turn must not change.
+        """
+        for start_piles, allowed_takes, misere, board_before, current_player, expected_board, expected in cases:
+            with self.subTest(method_name=method_name, start_piles=start_piles, allowed_takes=allowed_takes,
+                              misere=misere, board_before=board_before, current_player=current_player):
+                game = gamedata.GameData(("Ann", "Raj"), start_piles, allowed_takes, misere)
+                game.gameboard = [pile.copy() for pile in board_before]
+                game.current_player = current_player
+                getattr(game, method_name)()
+                self.assertEqual(game.gameboard, expected_board)
+                self.assertEqual(game.ending, expected)
                 self.assertEqual(game.current_player, current_player)
 
     def _check_refuses_a_second_ending(self, method_name: str, cases: list[tuple]) -> None:
@@ -468,34 +487,51 @@ class LogStuckEndingTests(_EndingChecks, unittest.TestCase):
     """
 
     def test_stuck_player_loses_in_normal_play(self) -> None:
-        """The other player wins, whichever player is stuck, with several piles or a pending selection."""
+        """The other player wins, whichever player is stuck, with one pile or several."""
         cases = [([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, GameEnding(winner=1, forfeited=False)),
                  ([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 1, GameEnding(winner=0, forfeited=False)),
                  # Several piles, every pile too small
                  ([3, 1], {2}, False, [[TAKEN, TAKEN, ON_BOARD], [ON_BOARD]], 1,
-                  GameEnding(winner=0, forfeited=False)),
-                 # The stuck player has a selection pending (a refused Take with something selected)
-                 ([3], {2}, False, [[TAKEN, SELECTED, TAKEN]], 0, GameEnding(winner=1, forfeited=False))]
+                  GameEnding(winner=0, forfeited=False))]
         self._check_endings("log_stuck_ending", cases)
 
     def test_stuck_player_wins_in_misere(self) -> None:
-        """The stuck player wins, whichever player is stuck, including with a selection pending."""
+        """The stuck player wins, whichever player is stuck."""
         cases = [([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 0, GameEnding(winner=0, forfeited=False)),
-                 ([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 1, GameEnding(winner=1, forfeited=False)),
-                 ([3], {2}, True, [[TAKEN, SELECTED, TAKEN]], 0, GameEnding(winner=0, forfeited=False))]
+                 ([3], {2}, True, [[TAKEN, TAKEN, ON_BOARD]], 1, GameEnding(winner=1, forfeited=False))]
         self._check_endings("log_stuck_ending", cases)
+
+    def test_puts_a_pending_selection_back_on_the_board(self) -> None:
+        """A refused Take can leave a selection; the ending puts it back, under normal play or misère.
+
+        Selected counters count as on the board for is_stuck(), so the position is still stuck with them.
+        """
+        cases = [([3], {2}, False, [[TAKEN, SELECTED, TAKEN]], 0, [[TAKEN, ON_BOARD, TAKEN]],
+                  GameEnding(winner=1, forfeited=False)),
+                 ([3], {2}, True, [[TAKEN, SELECTED, TAKEN]], 0, [[TAKEN, ON_BOARD, TAKEN]],
+                  GameEnding(winner=0, forfeited=False)),
+                 # Several piles: only the selected counter changes
+                 ([3, 1], {2}, False, [[TAKEN, TAKEN, SELECTED], [ON_BOARD]], 1, [[TAKEN, TAKEN, ON_BOARD], [ON_BOARD]],
+                  GameEnding(winner=0, forfeited=False))]
+        self._check_selection_cleared("log_stuck_ending", cases)
 
     def test_raises_when_the_position_is_not_stuck(self) -> None:
         """A position that is not stuck (a legal move, no limit, or an empty board) raises ValueError."""
         cases = [([3], {2}, False, [[ON_BOARD, ON_BOARD, ON_BOARD]], 0, ValueError),
                  ([3], {1, 2}, True, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError),
                  ([3], None, False, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError),
-                 ([3], {2}, False, [[TAKEN, TAKEN, TAKEN]], 0, ValueError)]
+                 ([3], {2}, False, [[TAKEN, TAKEN, TAKEN]], 0, ValueError),
+                 # A selection pending in a position that is not stuck: it stays selected
+                 ([3], {2}, False, [[SELECTED, ON_BOARD, ON_BOARD]], 0, ValueError)]
         self._check_endings("log_stuck_ending", cases)
 
     def test_raises_when_an_ending_is_already_recorded(self) -> None:
-        """A recorded ending makes the method raise, even in a position where it would otherwise record."""
-        cases = [([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError)]
+        """A recorded ending makes the method raise, even in a position where it would otherwise record.
+
+        A pending selection stays selected, because the check comes before the board changes.
+        """
+        cases = [([3], {2}, False, [[TAKEN, TAKEN, ON_BOARD]], 0, ValueError),
+                 ([3], {2}, False, [[TAKEN, SELECTED, TAKEN]], 0, ValueError)]
         self._check_refuses_a_second_ending("log_stuck_ending", cases)
 
 
@@ -515,11 +551,8 @@ class LogForfeitEndingTests(_EndingChecks, unittest.TestCase):
         self._check_endings("log_forfeit_ending", cases)
 
     def test_forfeit_is_recorded_at_any_position(self) -> None:
-        """A forfeit is recorded with a selection pending, before any Take, and on a stuck board."""
+        """A forfeit is recorded before any Take and on a stuck board (a pending selection has its own test)."""
         cases = [
-            # A pending selection
-            ([3, 2], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0,
-             GameEnding(winner=1, forfeited=True)),
             # Before anyone has taken a counter: legal under the rules (only the interface hides the button)
             ([3], {1, 2}, False, [[ON_BOARD, ON_BOARD, ON_BOARD]], 1, GameEnding(winner=0, forfeited=True)),
             # A board left stuck
@@ -527,9 +560,18 @@ class LogForfeitEndingTests(_EndingChecks, unittest.TestCase):
         ]
         self._check_endings("log_forfeit_ending", cases)
 
+    def test_puts_a_pending_selection_back_on_the_board(self) -> None:
+        """Counters selected before the forfeit go back on the board; taken counters and other piles are untouched."""
+        cases = [([3, 2], {1, 2}, False, [[SELECTED, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], 0,
+                  [[ON_BOARD, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], GameEnding(winner=1, forfeited=True)),
+                 ([3, 2], {1, 2}, True, [[TAKEN, ON_BOARD, ON_BOARD], [SELECTED, SELECTED]], 1,
+                  [[TAKEN, ON_BOARD, ON_BOARD], [ON_BOARD, ON_BOARD]], GameEnding(winner=0, forfeited=True))]
+        self._check_selection_cleared("log_forfeit_ending", cases)
+
     def test_raises_when_an_ending_is_already_recorded(self) -> None:
-        """A recorded ending makes the method raise, and the record stays as it was."""
-        cases = [([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ValueError)]
+        """A recorded ending makes the method raise; the record stays as it was and a selection stays selected."""
+        cases = [([3], {1, 2}, False, [[TAKEN, ON_BOARD, ON_BOARD]], 0, ValueError),
+                 ([3], {1, 2}, False, [[TAKEN, SELECTED, ON_BOARD]], 0, ValueError)]
         self._check_refuses_a_second_ending("log_forfeit_ending", cases)
 
 
