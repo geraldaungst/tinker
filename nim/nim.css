@@ -1,15 +1,11 @@
 /* Styles for the Nim game only. Base colors, fonts, and buttons come from the
    shared /css/tinker.css. */
 
-/* About this file: written by Gerald Aungst, coached by Claude (an AI
-   model made by Anthropic). See "Who wrote the code" in README.md. */
+/* About this file: written primarily by Claude (an AI model made by Anthropic).
+   Some parts written by Gerald Aungst. See "Who wrote the code" in README.md. */
 
 main {
   max-width: 120rem;
-}
-
-.turn-panel {
-  background: var(--color-tint-gold);
 }
 
 /* Phones: tighter panels, so the board comes up the screen. The selector has
@@ -21,27 +17,127 @@ main {
   }
 }
 
-/* Player names row. Seat 0 (Player 1) on the left, seat 1 (Player 2) on the
-   right; stacked and centered when the panel is too narrow for about 12
-   characters per side. Two views share one grid cell: the name list during a
-   game, the name fields between games. The panel is always as tall as the
-   taller view, so swapping views never moves the board. */
+/* Names and turn strip: the top edge of the felt table, joined to #board
+   below it. Narrow (default): both seats on one row, the turn sentence
+   under them. The two views of the names (list during a game, fields before
+   the first Take) share each seat's cell, so swapping them never moves the
+   board. */
 #player-name-panel {
-  container: names / inline-size;   /* rules below test this panel's width; cqi units measure it */
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "seat-0 seat-1"
+    "turn   turn";
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4) 0;   /* no bottom padding: the board's own padding continues the felt */
+  background-color: var(--color-felt);
+  background-image: var(--texture-felt);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;   /* top corners only; the board rounds the bottom */
 }
 
+/* The game area measures its own width, so the strip can switch layouts by
+   the space the game actually has, with or without the sidebar beside it. */
+.game-area {
+  container: game / inline-size;
+}
+
+/* Wide: one row, Player 1's seat, the turn sentence, Player 2's seat. */
+@container game (min-width: 51rem) {
+  #player-name-panel {
+    /* the middle column is as wide as the sentence needs, but never more
+       than 40% of the strip, so the seats always keep room for their names */
+    grid-template-columns: minmax(0, 1fr) fit-content(40%) minmax(0, 1fr);
+    grid-template-areas: "seat-0 turn seat-1";
+  }
+
+  #player-names li,
+  #name-fields > div {
+    --name-pad-x: var(--space-4);
+  }
+}
+
+/* The view wrappers, the list and the fieldset take no space of their own,
+   so the names and fields inside them become items of the strip's grid.
+   The list keeps role="list" and the fieldset keeps its legend for screen
+   readers. To check with VoiceOver: see nim-status.md, Open. */
 #name-panel,
-#name-entry {
-  grid-area: 1 / 1;   /* both views in the same cell, one on top of the other */
-  align-self: center;   /* the shorter view (the name list) sits midway, with equal space above and below */
+#name-entry,
+#player-names,
+#name-fields {
+  display: contents;
+}
+
+/* Each seat's name and field share one cell, pinned to the seat's own edge. */
+#player-name-0,
+#name-field-0 {
+  grid-area: seat-0;
+  justify-self: start;
+}
+
+#player-name-1,
+#name-field-1 {
+  grid-area: seat-1;
+  justify-self: end;
+}
+
+/* The turn sentence: the strip's headline, in the heading face on the felt.
+   Two lines are always reserved, so the board doesn't move when the sentence
+   changes length. The sentence and its arrows are separate flex items, so an
+   arrow never moves the lines of text. */
+#turns {
+  grid-area: turn;
+  min-height: 2lh;
+  display: flex;
+  align-items: center;       /* the sentence and the arrow centered on each other vertically */
+  justify-content: center;
+  gap: 0.4em;                /* space between the arrow and the sentence */
+  margin: 0;
+  justify-self: center;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: var(--text-label);
+  line-height: 1.15;
+  color: var(--color-felt-text);
+}
+
+/* Turn arrow: sits in the text, before the sentence for Player 1 (pointing
+   left) and after it for Player 2 (pointing right), so it stays next to the
+   words even when a long name wraps them. Both arrows always take their
+   space and only the current player's shows, so the sentence stays centered
+   and never shifts when the turn changes. Drawn in CSS (a clipped square), so
+   screen readers ignore it; the sentence says the same thing in words. */
+#turns::before,
+#turns::after {
+  content: "";
+  flex: none;   /* the arrow keeps its size; only the sentence wraps */
+  width: 0.55em;
+  height: 0.7em;
+  background: currentColor;
+  visibility: hidden;
+}
+
+#turns::before {
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);   /* points left */
+}
+
+#turns::after {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);   /* points right */
+}
+
+#player-name-panel:has(#player-name-0[data-highlight="current-turn"]) #turns::before,
+#player-name-panel:has(#player-name-1[data-highlight="current-turn"]) #turns::after {
+  visibility: visible;
 }
 
 /* The browser hides [hidden] with display: none, which gives up the space.
    visibility: hidden keeps the space but still removes the view from sight,
    the Tab order and screen readers. */
 #player-name-panel > [hidden] {
-  display: block;
+  display: contents;
   visibility: hidden;
 }
 
@@ -54,17 +150,6 @@ main {
   }
 }
 
-/* Narrow (default): one name per line, centered. */
-#player-names,
-#name-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  text-align: center;
-}
-
 #player-names {
   list-style: none;   /* role="list" in the HTML keeps VoiceOver announcing a list */
 }
@@ -74,26 +159,22 @@ main {
   min-inline-size: 0;   /* a fieldset won't shrink below its contents unless told to */
 }
 
-#name-fields legend {
-  padding: 0;
-  font-size: var(--text-small);
-}
-
 /* One name box, in either view. The transparent border is room for the turn
    and winner highlight, so adding it changes no sizes. */
 #player-names li,
 #name-fields > div {
-  --name-pad-x: var(--space-4);   /* left and right padding; smaller in the compact layout below */
-  min-width: 0;   /* lets a long name shrink so the ellipsis can show */
-  justify-items: center;   /* narrow: each box centered on its own line */
+  --name-pad-x: var(--space-2);   /* left and right padding; smaller when the seats share a row with the sentence (see the container rule) */
+  min-width: 0;     /* lets a long name shrink so the ellipsis can show */
+  max-width: 100%;  /* a long name stays inside its seat, so the ellipsis shows */
   padding: var(--space-2) var(--name-pad-x);
   border: var(--outline-width) solid transparent;
   border-radius: var(--radius-control);
-  font-size: clamp(1.125rem, 5cqi, 2rem);   /* 18 to 32 px, growing with the panel's width */
+  font-size: var(--text-label);
+  color: var(--color-felt-text);
 }
 
 #name-fields > div {
-  width: min(100%, 15em);   /* fields: room for about 20 characters, never wider than their half */
+  width: min(100%, 11em);   /* fields: room for about 20 characters, never wider than their half */
 }
 
 #player-names li {
@@ -106,6 +187,7 @@ main {
   width: 100%;
   font: inherit;   /* form fields don't inherit the page font or size by default */
   padding: var(--space-1) var(--space-2);
+  padding-inline-end: 1.5em;
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--outline-width) solid var(--color-outline);
@@ -113,51 +195,125 @@ main {
   text-align: inherit;
 }
 
-/* Turn and winner highlight. nim.py sets data-highlight on each name box
-   (list item and field box): none, current-turn or winner. Each box keeps an
-   empty slot on its inside end (toward the middle of the row) for the turn
-   dot or the winner's star, so a name never moves when the highlight changes.
-   Never color alone: the outlined box and the icon show the state too. Both
-   icons are background images, which screen readers ignore; the turns bar
-   says the same thing in words. */
-#player-name-panel {
-  --color-turn-name: var(--color-accent);   /* green name and dot on pale gold */
+#name-fields input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;   /* Firefox fades placeholders by default */
 }
 
-@media (prefers-color-scheme: dark) {
-  #player-name-panel {
-    --color-turn-name: var(--color-link);   /* light blue in dark mode; sage is too dark on the dark turn box. Temporary until the player colors. */
-  }
+/* Pencil: shows the field is for typing. Drawn as a mask filled with a token
+   color, so it follows dark mode; it ignores taps, which reach the field. */
+#name-fields > div::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 0.85em;
+  height: 0.85em;
+  background: var(--color-placeholder);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#name-field-0::before {
+  inset-inline-end: calc(var(--name-pad-x) + var(--marker-slot) + var(--outline-width) + 0.35em);
+}
+
+#name-field-1::before {
+  inset-inline-end: calc(var(--name-pad-x) + var(--outline-width) + 0.35em);
+}
+
+/* Seats: each player has a color and a shape (Player 1 a circle, Player 2 a
+   square), so whose seat it is never depends on color alone. nim.py sets
+   data-highlight on each name box (list item and field box): none,
+   current-turn or winner. Each box keeps an empty slot on its inside end
+   (toward the middle of the strip) for the shape or the winner's star, so a
+   name never moves when the highlight changes. */
+#player-name-0,
+#name-field-0 {
+  --seat-mark: var(--color-player-1-mark);
+  --seat-fill: var(--color-player-1-fill);
+  --seat-edge: var(--color-player-1-edge);
+  --seat-ink: var(--color-player-1-ink);
+  --mark-radius: 50%;   /* a circle */
+  --mark-size: 1.02em;  /* a circle looks smaller than a square of the same width, so it's drawn larger */
+}
+
+#player-name-1,
+#name-field-1 {
+  --seat-mark: var(--color-player-2-mark);
+  --seat-fill: var(--color-player-2-fill);
+  --seat-edge: var(--color-player-2-edge);
+  --seat-ink: var(--color-player-2-ink);
+  --mark-radius: 0.15em;   /* a square with slightly softened corners */
+  --mark-size: 0.9em;
 }
 
 #player-names li,
 #name-fields > div {
-  --marker-slot: 1.4em;   /* room for the icon, in the name's own text size */
+  --marker-slot: 1.5em;   /* room for the icon, in the name's own text size */
+  position: relative;     /* anchors the shape below */
   background-repeat: no-repeat;
-  background-size: 0.9em 0.9em;
+  background-size: 1.2em 1.2em;
+}
+
+/* The shape, drawn in CSS so its color comes from the tokens. */
+#player-names li::after,
+#name-fields > div::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;   /* centers it vertically */
+  width: var(--mark-size);
+  height: var(--mark-size);
+  background: var(--seat-mark);
+  border-radius: var(--mark-radius);
+}
+
+#player-name-0::after,
+#name-field-0::after {
+  /* 0.7em is the middle of the star, so each shape is centered on the same point whatever its size */
+  inset-inline-end: calc(var(--name-pad-x) + 0.7em - var(--mark-size) / 2);
+}
+
+#player-name-1::after,
+#name-field-1::after {
+  /* 0.7em is the middle of the star, so each shape is centered on the same point whatever its size */
+  inset-inline-start: calc(var(--name-pad-x) + 0.7em - var(--mark-size) / 2);
 }
 
 /* Two IDs, so these outrank the shared rule's padding. */
 #player-names > #player-name-0,
 #name-fields > #name-field-0 {
   padding-inline-end: calc(var(--name-pad-x) + var(--marker-slot));
-  background-position: right calc(var(--name-pad-x) + 0.25em) center;
+  background-position: right calc(var(--name-pad-x) + 0.1em) center;
 }
 
 #player-names > #player-name-1,
 #name-fields > #name-field-1 {
   padding-inline-start: calc(var(--name-pad-x) + var(--marker-slot));
-  background-position: left calc(var(--name-pad-x) + 0.25em) center;
+  background-position: left calc(var(--name-pad-x) + 0.1em) center;
 }
 
-/* Current turn: pale gold box (the turns bar's color), navy outline, green name and dot. */
+/* Current turn: the seat lights up in the player's color, with a navy name
+   and the shape in a darker ink. */
 #player-names [data-highlight="current-turn"],
 #name-fields [data-highlight="current-turn"] {
-  background-color: var(--color-tint-gold);
-  background-image: radial-gradient(circle closest-side, var(--color-turn-name) 92%, transparent 100%);
-  color: var(--color-turn-name);
-  border-color: var(--color-outline);
-  box-shadow: var(--shadow-raised);   /* the pop-ups' soft shadow: raised, but not a button */
+  background-color: var(--seat-fill);
+  color: var(--color-seat-text);
+  border-color: var(--seat-edge);
+  box-shadow: var(--shadow-raised);   /* raised, but not a button */
+}
+
+/* Bold only in the list: a typed name in a field stays regular, so the text
+   doesn't change as the player types. */
+#player-names [data-highlight="current-turn"] {
+  font-weight: 700;
+}
+
+#player-names [data-highlight="current-turn"]::after,
+#name-fields [data-highlight="current-turn"]::after {
+  background: var(--seat-ink);
 }
 
 /* Winner: navy box with a gold rim inside the outline, bold gold name, gold
@@ -176,6 +332,12 @@ main {
   animation: winner-pop 0.35s ease-out;
 }
 
+/* The winner's star takes the shape's place. */
+#player-names [data-highlight="winner"]::after,
+#name-fields [data-highlight="winner"]::after {
+  display: none;
+}
+
 @keyframes winner-pop {
   50% { transform: scale(1.08); }
 }
@@ -188,43 +350,44 @@ main {
   }
 }
 
-/* Compact two columns: a phone's width. Smaller box padding leaves
-   the names room for about 11 characters each. */
-@container names (min-width: 16rem) {
-  #player-names,
-  #name-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Phones: smaller names and less padding, so each field has room for
+   "Your name" beside its pencil. 17px stays above 16px, below which iPhones
+   zoom the page when a field is tapped. */
+@media (max-width: 30em) {
+  #player-name-panel {
+    padding-inline: var(--space-3);
+    column-gap: var(--space-2);
   }
 
   #player-names li,
   #name-fields > div {
-    --name-pad-x: var(--space-2);
+    --name-pad-x: var(--space-1);
+    font-size: 1.0625rem;
+  }
+
+  #name-fields input {
+    padding-inline-start: var(--space-1);
+    padding-inline-end: 1.3em;
+  }
+
+  #name-field-0::before {
+    inset-inline-end: calc(var(--name-pad-x) + var(--marker-slot) + var(--outline-width) + 0.25em);
+  }
+
+  #name-field-1::before {
+    inset-inline-end: calc(var(--name-pad-x) + var(--outline-width) + 0.25em);
   }
 }
 
-/* Wide: two equal halves, one name at each edge. */
-@container names (min-width: 23rem) {
-  #player-names,
-  #name-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    text-align: start;
+/* The narrowest phones: no room for the pencil beside "Your name", so the
+   words alone say what the field is for. */
+@media (max-width: 24em) {
+  #name-fields > div::before {
+    display: none;
   }
 
-  #player-names li,
-  #name-fields > div {
-    --name-pad-x: var(--space-4);
-  }
-
-  /* Each box pinned to its player's edge; text inside both starts at the left. */
-  #player-name-0,
-  #name-field-0 {
-    justify-self: start;
-  }
-
-  #player-name-1,
-  #name-field-1 {
-    justify-self: end;
+  #name-fields input {
+    padding-inline-end: var(--space-1);
   }
 }
 
@@ -236,12 +399,12 @@ main {
   container: board / inline-size;   /* names the board as a container, so rules below can test its width */
   background: var(--color-felt);
   background-image: var(--texture-felt);
-  border-radius: var(--radius-panel);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   padding: var(--pile-gap);
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));   /* 12 divides by 1, 2, 3, 4 and 6; each pile spans some of them */
   gap: var(--pile-gap);
-  margin-block: var(--space-5);
+  margin-block: 0 var(--space-5);
 }
 
 /* Balanced pile rows: each pile spans 12, 6, 4 or 3 of the board's 12 columns,
@@ -474,7 +637,7 @@ main {
 @media (max-width: 30em) {
   #board {
     --pile-gap: var(--space-3);    /* board padding and the gap between mats: 12 px (floor was 16) */
-    margin-block: var(--space-4);  /* 16 px above and below (was 24) */
+    margin-block: 0 var(--space-4);
   }
 
   .pile {

@@ -83,7 +83,6 @@
   --color-outline: #002147;             /* outlines and offset shadows */
   --color-tint-blue: #cfe1f7;           /* stepper buttons, card hover */
   --color-tint-panel: #eef2f5;          /* rules and status panels */
-  --color-tint-gold: #fff3d1;           /* whose-turn message */
   --color-disabled-bg: #e3e8ef;         /* disabled button */
   --color-disabled-text: #5b6472;       /* text on disabled button */
   --color-text-on-dark-muted: #c9d8ec;  /* muted text for footer */
@@ -95,6 +94,16 @@
   --color-chosen: #002147;              /* selected counters and tiles */
   --color-chosen-text: #ffffff;         /* text on a selected tile */
   --color-chosen-edge: #002147;         /* selected tile edge: hidden in light mode, gold in dark */
+  --color-placeholder: #5b6472;         /* placeholder text and the pencil in name fields */
+  --color-seat-text: #002147;           /* name in the current player's seat, both modes */
+  --color-player-1-mark: #a9c7ef;       /* Player 1's circle on the felt */
+  --color-player-1-fill: #d6e6fa;       /* Player 1's seat on their turn */
+  --color-player-1-edge: #2366b8;
+  --color-player-1-ink: #2366b8;        /* Player 1's circle inside their lit seat */
+  --color-player-2-mark: #ffc21a;       /* Player 2's square on the felt */
+  --color-player-2-fill: #ffe28a;       /* Player 2's seat on their turn */
+  --color-player-2-edge: #002147;
+  --color-player-2-ink: #002147;        /* Player 2's square inside their lit seat */
   --texture-felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* Shape, spacing, type, motion */
@@ -170,7 +179,6 @@
     --color-outline: #d2d9e2;             /* outlines, button shadows and the selected-counter ring go light */
     --color-tint-blue: #213a5c;           /* stepper buttons, card hover */
     --color-tint-panel: #1c2a3d;          /* rules and status panels */
-    --color-tint-gold: #26344d;           /* whose-turn message */
     --color-disabled-bg: #253246;         /* disabled button */
     --color-disabled-text: #9aa6b8;       /* text and border of disabled button */
     --color-text-on-dark-muted: #c1cedf;  /* footer text, breadcrumb separator */
@@ -178,6 +186,13 @@
     --color-chosen: #0a1424;              /* selected counters and tiles */
     --color-chosen-text: #f5f5f5;         /* text on a selected tile */
     --color-chosen-edge: #f5c03a;         /* selected tile edge: hidden in light mode, gold in dark */
+    --color-placeholder: #c1cedf;
+    --color-player-1-fill: #a9c7ef;       /* lit seats glow in dark mode */
+    --color-player-1-edge: #a9c7ef;
+    --color-player-1-ink: #002147;
+    --color-player-2-mark: #f5c03a;
+    --color-player-2-fill: #f5c03a;
+    --color-player-2-edge: #f5c03a;
 
     /* Shadows barely show on dark; a black shadow keeps a little depth. */
     --shadow-raised: 0 4px 10px rgba(0, 0, 0, 0.45);
