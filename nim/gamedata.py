@@ -76,18 +76,29 @@ class GameData:
         smallest_take = min(self.allowed_takes) if self.allowed_takes else 0
         return largest_pile < smallest_take
 
-    def log_cleared_take_ending(self) -> None:
+    def apply_take(self) -> None:
+        """Applies take action to game state.
+
+        Changes all SELECTED counters to TAKEN, then checks for a winner:
+             - if game is over, logs it
+             - if game is not over, flips the turn to the other player
+        """
         if self.ending is not None:
             raise ValueError("Player should not be able to take counters after game ending is set")
+        self.gameboard = board.replace_selected(self.gameboard, board.TAKEN)
         the_winner = rules.winner(self.gameboard, self.current_player, self.misere)
         if the_winner is not None:
             self.ending = GameEnding(winner=the_winner, forfeited=False)
+        else:
+            # Flip the turn to the next player if game is not over
+            self.current_player = 1 - self.current_player
 
     def log_stuck_ending(self) -> None:
         if self.ending is not None:
             raise ValueError("Game ending should not yet be set when log_stuck_ending is called")
         if not self.is_stuck():
             raise ValueError("Stuck ending method called when game was not stuck")
+        self.gameboard = board.replace_selected(self.gameboard, board.ON_BOARD)
         if self.misere:
             self.ending = GameEnding(winner=self.current_player, forfeited=False)    # In misere game, stuck player wins
         else:
@@ -96,6 +107,7 @@ class GameData:
     def log_forfeit_ending(self) -> None:
         if self.ending is not None:
             raise ValueError("Game ending should not yet be set when log_forfeit_ending is called")
+        self.gameboard = board.replace_selected(self.gameboard, board.ON_BOARD)
         self.ending = GameEnding(winner=(1 - self.current_player), forfeited=True)
 
     def set_player_name(self, player_index: int, player_name: str) -> None:

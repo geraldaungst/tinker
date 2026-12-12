@@ -510,11 +510,6 @@ def end_game() -> None:
     page.new_game_button.hidden = False
     page.new_game_button.focus()
     page.board_display.inert = True
-
-    # Clear any remaining selected tokens since on a forfeit they weren't actually taken
-    # The Take button listener has already saved the updated board for a true win condition
-    game.gameboard = [[board.ON_BOARD if counter == board.SELECTED else counter for counter in pile]
-                     for pile in game.gameboard]
     sync_player_highlights()
 
 
@@ -562,20 +557,16 @@ def take_button_clicked() -> None:
         page.forfeit_button.hidden = False
         announce_msg = (f"{game.whose_turn()} took {counters_taken} {rules.pluralize(counters_taken, 'counter')}"
                         f"{announce_piles}.")
-        updated_board = [[board.TAKEN if counter == board.SELECTED else counter for counter in pile]
-                         for pile in game.gameboard]
         page.rule_settings.disabled = True  # ensure players cannot change rules before new game starts
         page.name_entry.hidden = True   # ensures players cannot change names before new game starts
         page.name_panel.hidden = False  # ensures players can see their names as static text
-        game.gameboard = updated_board
-        game.log_cleared_take_ending()
+        game.apply_take()
         if game.ending is not None:
             say(f"{game.player_names[game.ending.winner]} won the game!", page.turns)
             announce_msg += f" {game.player_names[game.ending.winner]} won the game!"
             status_msg = "Game over!"
             end_game()
         else:
-            game.current_player = 1 - game.current_player
             sync_player_highlights()
             say(f"It is {game.whose_turn()}'s turn.", page.turns)
             announce_msg += f" It is now {game.whose_turn()}'s turn."
