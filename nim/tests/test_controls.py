@@ -48,12 +48,12 @@ class PresetTableTests(unittest.TestCase):
                 self.assertEqual(controls.matching_preset(piles, takes, preset.misere), preset_code)
 
     def test_each_preset_obeys_the_caps(self) -> None:
-        """validate_rules() finds no violation in any preset."""
+        """validate_rules() raises nothing for any preset."""
         for preset_code, preset in controls.PRESETS.items():
             with self.subTest(preset_code=preset_code):
                 piles = list(preset.start_piles)
                 takes = None if preset.allowed_takes is None else set(preset.allowed_takes)
-                self.assertEqual(rules.validate_rules(piles, takes, preset.misere), [])
+                self.assertIsNone(rules.validate_rules(piles, takes, preset.misere))
 
     def test_no_two_presets_have_the_same_rules(self) -> None:
         """Identical rules would mean the first preset always wins the match."""

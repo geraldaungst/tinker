@@ -310,9 +310,11 @@ class GameStartedTests(unittest.TestCase):
 
 
 class ValidateRulesTests(unittest.TestCase):
-    """validate_rules() returns the list of cap violations in a rule set, and raises TypeError for a wrong type.
+    """validate_rules() raises ValueError for a rule set that breaks a cap, TypeError for a wrong type, and
+    returns None otherwise.
 
-    In every case, `expected` is a list of violation codes or an exception class. Codes are compared without
+    The ValueError carries a message and the list of violation codes (`args[1]`). In every case, `expected` is a
+    list of violation codes (empty when the rules are valid) or an exception class. Codes are compared without
     regard to order, but each code must appear exactly as many times as listed (a code is reported once however
     many piles or takes trigger it). The caps are written as literal numbers (6 piles, 40 counters, takes of 9)
     so that the tests state the spec. If a cap in limits.py changes on purpose, the boundary cases here must
@@ -320,7 +322,7 @@ class ValidateRulesTests(unittest.TestCase):
     """
 
     def test_accepts_valid_rule_sets(self) -> None:
-        """Rule sets within every cap return no violations, including the smallest and largest."""
+        """Rule sets within every cap pass without raising, including the smallest and largest."""
         cases = [([15], {1, 2}, False, []),
                  ([15], None, False, []),
                  ([1], {1}, True, []),  # smallest of everything
@@ -362,7 +364,7 @@ class ValidateRulesTests(unittest.TestCase):
         self._check_validation([([15], set(), False, [TAKE_SET_EMPTY])])
 
     def test_reports_several_kinds_of_violation_together(self) -> None:
-        """Violations of different kinds are all returned."""
+        """Violations of different kinds are all reported in the same error."""
         cases = [([], set(), False, [PILE_COUNT_TOO_SMALL, TAKE_SET_EMPTY]),
                  ([5, 41, 5, 5, 5, 5, 5], {10}, True, [PILE_COUNT_TOO_LARGE, PILE_SIZE_TOO_LARGE, TAKE_TOO_LARGE])]
         self._check_validation(cases)
@@ -389,6 +391,15 @@ class ValidateRulesTests(unittest.TestCase):
                  ([5] * 7, {10, "2"}, False, TypeError)]
         self._check_validation(cases)
 
+    def test_error_carries_a_message_and_the_codes(self) -> None:
+        """A cap violation raises ValueError with two arguments: a text message, then the list of codes."""
+        with self.assertRaises(ValueError) as caught:
+            rules.validate_rules([41], {1}, False)
+        error_args = caught.exception.args
+        self.assertEqual(len(error_args), 2)
+        self.assertIsInstance(error_args[0], str)
+        self.assertEqual(error_args[1], [PILE_SIZE_TOO_LARGE])
+
     def _check_validation(self, cases: list[tuple]) -> None:
         """Check each (start_piles, allowed_takes, misere, expected) case."""
         for start_piles, allowed_takes, misere, expected in cases:
@@ -396,9 +407,12 @@ class ValidateRulesTests(unittest.TestCase):
                 if isinstance(expected, type):
                     with self.assertRaises(expected):
                         rules.validate_rules(start_piles, allowed_takes, misere)
+                elif expected:
+                    with self.assertRaises(ValueError) as caught:
+                        rules.validate_rules(start_piles, allowed_takes, misere)
+                    self.assertEqual(sorted(caught.exception.args[1]), sorted(expected))
                 else:
-                    result = rules.validate_rules(start_piles, allowed_takes, misere)
-                    self.assertEqual(sorted(result), sorted(expected))
+                    self.assertIsNone(rules.validate_rules(start_piles, allowed_takes, misere))
 
 
 if __name__ == "__main__":
