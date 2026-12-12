@@ -552,6 +552,7 @@ def take_button_clicked() -> None:
         else:
             raise ValueError("Gameboard with no selected counters passed check_legal_submission. "
                              "This should not be possible.")
+        take_pos_before = page.take_button.getBoundingClientRect().top
         # We must show the Forfeit button before the win state is determined so that it's not
         # hidden by end_game() and then reactivated.
         page.forfeit_button.hidden = False
@@ -575,6 +576,9 @@ def take_button_clicked() -> None:
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
         sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+        # Don't reposition if the take button is hidden, since it would return 0 and the correction wouldn't work
+        if not page.take_button.hidden:
+            window.scrollBy(0, page.take_button.getBoundingClientRect().top - take_pos_before)
     elif game.is_stuck():
         if rules.game_started(game.gameboard):
             stuck_message_text = f"That's not allowed. {game.whose_turn()}, you have no legal moves."
