@@ -726,11 +726,11 @@ def take_set_changed(event) -> None:
     if not cap_violations:
         game.reset(game.start_piles, take_set, game.misere)
         game_setup()
-        if take_set is None:
+        if game.allowed_takes is None:
             say("You may now take any number of counters, up to a whole pile.", page.announcements)
         else:
-            say(f"You must now take {rules.format_with_or(take_set, ' ')} "
-                f"{rules.pluralize(sum(take_set), "counter")} on your turn.", page.announcements)
+            say(f"You must now take {rules.format_with_or(game.allowed_takes, ' ')} "
+                f"{rules.pluralize(sum(game.allowed_takes), "counter")} on your turn.", page.announcements)
         window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
