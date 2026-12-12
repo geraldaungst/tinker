@@ -322,8 +322,9 @@ class ReplacePileSizeTests(_ExpectedOrRaises, unittest.TestCase):
     """replace_pile_size() returns a new pile list with one pile set to a new size.
 
     Cases are (current, pile_index, target, expected). Expected is a list of ints or an exception class. The
-    target is clamped to 1 up to the pile-size cap (40). The list passed in is never changed, and a list that is
-    returned is never the original.
+    target is clamped to 1 up to the pile-size cap (40). A negative pile index raises ValueError, like
+    board.get_this_counter(), and an index past the last pile raises IndexError. The list passed in is never
+    changed, and a list that is returned is never the original.
     """
 
     def test_replaces_only_the_pile_at_the_index(self) -> None:
@@ -381,6 +382,22 @@ class ReplacePileSizeTests(_ExpectedOrRaises, unittest.TestCase):
                  ([3, 4, 5], 1.0, 9, TypeError),
                  ([3, 4, 5], "1", 9, TypeError),
                  ([3, 4, 5], None, 9, TypeError)]
+        self._check_replacements(cases)
+
+    def test_rejects_a_negative_pile_index(self) -> None:
+        """A negative index raises ValueError, and does not count from the end of the list."""
+        cases = [([3, 4, 5], -1, 9, ValueError),
+                 ([3, 4, 5], -3, 9, ValueError),
+                 ([3, 4, 5], -4, 9, ValueError),
+                 ([10], -1, 9, ValueError)]
+        self._check_replacements(cases)
+
+    def test_rejects_a_pile_index_past_the_last_pile(self) -> None:
+        """An index equal to the number of piles, or beyond it, raises IndexError."""
+        cases = [([3, 4, 5], 3, 9, IndexError),
+                 ([3, 4, 5], 10, 9, IndexError),
+                 ([10], 1, 9, IndexError),
+                 ([], 0, 9, IndexError)]
         self._check_replacements(cases)
 
     def test_chaining_replacements_across_piles_clamps_each_target(self) -> None:
@@ -441,8 +458,10 @@ class CleanPlayerNameTests(_ExpectedOrRaises, unittest.TestCase):
     """clean_player_name() turns what was typed in a name field into the name to use.
 
     Cases are (player_index, text, expected). Expected is the cleaned name, or an exception class. Cleaning
-    trims the ends, collapses any run of whitespace to one space, and replaces an empty result with the default
-    name for that seat. It does not check the length: the browser's maxlength does that.
+    trims the ends, collapses any run of whitespace to one space, replaces a straight apostrophe with the
+    typographic one (U+2019, written \\u2019 in these cases so it cannot be mistaken for a straight one), and
+    replaces an empty result with the default name for that seat. It does not check the length: the browser's
+    maxlength does that.
     """
 
     def test_leaves_a_clean_name_alone(self) -> None:
@@ -472,9 +491,19 @@ class CleanPlayerNameTests(_ExpectedOrRaises, unittest.TestCase):
         self._check_names(cases)
 
     def test_keeps_punctuation_accents_and_symbols_as_typed(self) -> None:
-        """Only whitespace is cleaned."""
-        cases = [(0, "O'Brien-Smith", "O'Brien-Smith"), (1, "José", "José"), (0, "Dr. Who?", "Dr. Who?")]
+        """Only whitespace and straight apostrophes are cleaned; other characters stay as typed."""
+        cases = [(1, "José", "José"), (0, "Dr. Who?", "Dr. Who?"), (0, 'Ann "AJ" Lee', 'Ann "AJ" Lee')]
         self._check_names(cases)
+
+    def test_replaces_a_straight_apostrophe_with_a_typographic_one(self) -> None:
+        """A straight apostrophe anywhere in the name becomes U+2019, so names match the rest of the text."""
+        cases = [(0, "O'Brien-Smith", "O\u2019Brien-Smith"), (1, "D'Arcy O'Neil", "D\u2019Arcy O\u2019Neil"),
+                 (0, "'Ana", "\u2019Ana"), (1, "Chris'", "Chris\u2019")]
+        self._check_names(cases)
+
+    def test_leaves_a_typographic_apostrophe_alone(self) -> None:
+        """A name that already has U+2019 comes back unchanged."""
+        self._check_names([(0, "O\u2019Brien", "O\u2019Brien"), (1, "  O\u2019Neil ", "O\u2019Neil")])
 
     def test_allows_another_seats_default_name(self) -> None:
         """Typing the default name of the other seat is allowed."""

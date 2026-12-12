@@ -123,14 +123,11 @@ def sync_pile_count() -> None:
 def sync_pile_size() -> None:
     # Loops through all piles to sync pile size stepper inputs
     for pile_index, pile in enumerate(game.gameboard):
-        pile = game.gameboard[pile_index]
-
         pile_size = len(pile)
         mat = page.board_piles[pile_index]
         input_field = mat.querySelector("input")
         input_field.value = str(pile_size)
-        input_field.setAttribute("aria-valuetext", f"{pile_size}"
-                                                                      f" {rules.pluralize(pile_size, 'counter')}")
+        input_field.setAttribute("aria-valuetext", f"{pile_size} {rules.pluralize(pile_size, 'counter')}")
         mat.querySelector('[value="-1"]').disabled = pile_size == 1
         mat.querySelector('[value="+1"]').disabled = pile_size == limits.PILE_SIZE_MAX
 
@@ -396,6 +393,7 @@ def generate_player_name_inputs(player_names: tuple[str]) -> None:
         name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
         name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
         name_element.setAttribute("autocomplete", "off")
+        name_element.setAttribute("data-player-index", str(player_index))
         name_label.classList.add("screen-reader-only")
         name_field_id = f"#name-field-{player_index}"
         name_field = page.name_entry.querySelector(name_field_id)
@@ -448,38 +446,37 @@ def game_setup() -> None:
     mark_take_checkboxes()
     sync_misere_switch()
     sync_pile_count()
-    display_rules(rules.generate_goal_text(game.misere),
-                  rules.RULES_INTRO_TEXT,
-                  rules.generate_rules_list(game.start_piles, game.allowed_takes))
+    display_rules()
 
     # Initiate player tracking
     say(f"{game.whose_turn()} takes the first turn.", page.turns)
 
 
-def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: list[list]) -> None:
+def sync_buttons() -> None:
     # Confirm that the board and button list shapes match
-    same_shape = len(board_state) == len(button_list) == len(pile_list) and all(
-        len(state) == len(buttons) for state, buttons in zip(board_state, button_list)
+    same_shape = len(game.gameboard) == len(page.board_buttons) == len(page.board_piles) and all(
+        len(state) == len(buttons) for state, buttons in zip(game.gameboard, page.board_buttons)
     )
     if not same_shape:
         raise ValueError("Board state, pile list, and button lists are different sizes.")
 
     # Confirm that all states in the board are legal before updating buttons
-    counter_states = {counter for pile in board_state for counter in pile}
+    counter_states = {counter for pile in game.gameboard for counter in pile}
     unknown_states = counter_states - board.LEGAL_STATES
     if unknown_states:
         raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
 
-    for pile_index in range(len(board_state)):
-        remaining = len(board_state[pile_index]) - board_state[pile_index].count(board.TAKEN)
-        pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
-                                                         f"{remaining} {rules.pluralize(remaining, 'counter')} "
-                                                         f"remaining.")
-        for counter_index, counter in enumerate(board_state[pile_index]):
+    for pile_index in range(len(game.gameboard)):
+        this_pile = game.gameboard[pile_index]
+        remaining = len(this_pile) - this_pile.count(board.TAKEN)
+        page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
+                                                                f"{remaining} {rules.pluralize(remaining, 'counter')} "
+                                                                f"remaining.")
+        for counter_index, counter in enumerate(this_pile):
             # Set the correct button display based on button state
             aria_pressed_value = "true" if counter == board.SELECTED else "false"
             hidden_value = counter == board.TAKEN
-            this_button = button_list[pile_index][counter_index]
+            this_button = page.board_buttons[pile_index][counter_index]
             this_button.setAttribute("aria-pressed", aria_pressed_value)
             this_button.hidden = hidden_value
     return None
@@ -493,12 +490,13 @@ def read_click_position(element) -> tuple[int, int] | None:
     return int(pile), int(counter)
 
 
-def display_rules(rules_goal_text: str, rules_intro_text: str, rules_list_text: list[str]) -> None:
-    say(rules_goal_text, page.rules_goal)
-    say(rules_intro_text, page.rules_intro)
+def display_rules() -> None:
+    say(rules.generate_goal_text(game.misere), page.rules_goal)
+    say(rules.RULES_INTRO_TEXT, page.rules_intro)
     page.rules_list.replaceChildren()  # Clear any existing list
     # Build the new list
-    for rule in rules_list_text:
+    current_rules = rules.generate_rules_list(game.start_piles, game.allowed_takes)
+    for rule in current_rules:
         this_li = document.createElement("li")
         this_li.textContent = rule
         page.rules_list.appendChild(this_li)
@@ -532,7 +530,7 @@ def counter_button_clicked(event) -> None:
             say("", page.status)
         else:
             show_refusal(rules.REFUSAL_MESSAGE[refusal])
-    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    sync_buttons()
 
 
 @when("click", "#take")
@@ -552,6 +550,7 @@ def take_button_clicked() -> None:
         else:
             raise ValueError("Gameboard with no selected counters passed check_legal_submission. "
                              "This should not be possible.")
+        # iOS WebKit has no scroll anchoring, so we must correct via code when a redraw might shift the page
         take_pos_before = page.take_button.getBoundingClientRect().top
         # We must show the Forfeit button before the win state is determined so that it's not
         # hidden by end_game() and then reactivated.
@@ -569,19 +568,19 @@ def take_button_clicked() -> None:
             end_game()
         else:
             sync_player_highlights()
-            say(f"It is {game.whose_turn()}'s turn.", page.turns)
-            announce_msg += f" It is now {game.whose_turn()}'s turn."
+            say(f"It is {game.whose_turn()}’s turn.", page.turns)
+            announce_msg += f" It is now {game.whose_turn()}’s turn."
             status_msg = ""
         set_pile_size_stepper_visibility()
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
-        sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+        sync_buttons()
         # Don't reposition if the take button is hidden, since it would return 0 and the correction wouldn't work
         if not page.take_button.hidden:
             window.scrollBy(0, page.take_button.getBoundingClientRect().top - take_pos_before)
     elif game.is_stuck():
         if rules.game_started(game.gameboard):
-            stuck_message_text = f"That's not allowed. {game.whose_turn()}, you have no legal moves."
+            stuck_message_text = f"That’s not allowed. {game.whose_turn()}, you have no legal moves."
             say(stuck_message_text, page.stuck_message)
             page.stuck_dialog.showModal()
         else:
@@ -655,7 +654,7 @@ async def forfeit_dialog_closed() -> None:
         # User clicked the Forfeit button to confirm
         game.log_forfeit_ending()
         end_game()
-        sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+        sync_buttons()
         game_over_msg = (f"{game.player_names[game.current_player]} has forfeited. "
                          f"{game.player_names[game.ending.winner]} wins.")
         say(game_over_msg, page.turns)
@@ -670,7 +669,7 @@ async def forfeit_dialog_closed() -> None:
 async def stuck_dialog_closed() -> None:
     game.log_stuck_ending()
     end_game()
-    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    sync_buttons()
     game_over_msg = f"{game.player_names[game.ending.winner]} won the game!"
     say(game_over_msg, page.turns)
     await asyncio.sleep(ANNOUNCEMENT_PAUSE)
@@ -696,6 +695,7 @@ def preset_changed(event) -> None:
 
     page.custom_rule_controls.open = False  # Close the custom panel details if a preset is in effect
     start_piles, allowed_takes, misere = controls.PRESETS[preset_id]
+    # iOS WebKit has no scroll anchoring, so we must correct via code when a redraw might shift the page
     # Since the radio button is hidden, we measure the position of the label which is used to display the tile
     # We can use nextElementSibling here because the label is always attached immediately after the radio button
     label_pos_before = event.target.nextElementSibling.getBoundingClientRect().top
@@ -710,6 +710,9 @@ def preset_changed(event) -> None:
 
 @when("change", "#take-set")
 def take_set_changed(event) -> None:
+    # iOS WebKit has no scroll anchoring, so we must correct via code when a redraw might shift the page
+    # Since the checkbox is hidden, we measure the position of the label which is used to display the tile
+    # We can use nextElementSibling here because the label is always attached immediately after the checkbox
     label_pos_before = event.target.nextElementSibling.getBoundingClientRect().top
     tapped = event.target.value
     tapped = None if tapped == controls.NO_LIMIT else int(tapped)
@@ -724,11 +727,11 @@ def take_set_changed(event) -> None:
     if not cap_violations:
         game.reset(game.start_piles, take_set, game.misere)
         game_setup()
-        if take_set is None:
+        if game.allowed_takes is None:
             say("You may now take any number of counters, up to a whole pile.", page.announcements)
         else:
-            say(f"You must now take {rules.format_with_or(take_set, ' ')} "
-                f"{rules.pluralize(sum(take_set), "counter")} on your turn.", page.announcements)
+            say(f"You must now take {rules.format_with_or(game.allowed_takes, ' ')} "
+                f"{rules.pluralize(sum(game.allowed_takes), "counter")} on your turn.", page.announcements)
         window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
     else:
         formatted_error = ", ".join(map(str, cap_violations))
@@ -770,6 +773,8 @@ def pile_count_clicked(event) -> None:
     # Only act on a click if the click is one of the two buttons in the stepper
     if event.target.matches("button"):
         # Button value will be either +1 or -1
+        # iOS WebKit has no scroll anchoring, so we must correct via code when a redraw might shift the page
+        # When a user taps the stepper, it should stay in place to facilitate repeated taps
         stepper_pos_before = event.target.getBoundingClientRect().top
         target = len(game.start_piles) + int(event.target.value)
         update_pile_list(target)
@@ -780,11 +785,13 @@ def pile_count_clicked(event) -> None:
 def pile_count_changed(event) -> None:
     target = controls.try_parse_int(event.target.value)
     # If not a valid integer, or game has already started, don't change the pile count
+    # Otherwise, pile count is valid, so proceed with updating the board
     if target is None or rules.game_started(game.gameboard):
         sync_pile_count()
         return
 
-    # Pile count is valid, so update the board
+    # iOS WebKit has no scroll anchoring, so we must correct via code when a redraw might shift the page
+    # When a user changes the stepper value, it should stay in place
     stepper_pos_before = event.target.getBoundingClientRect().top
     update_pile_list(target)
     window.scrollBy(0, event.target.getBoundingClientRect().top - stepper_pos_before)
@@ -807,17 +814,19 @@ def update_pile_size(which_pile: int, target: int) -> None:
 
 @when("click", "#board")
 def pile_size_clicked(event) -> None:
+    # Only act on a click if the click is on a stepper button
+    if not event.target.matches(".stepper button"):
+        return
+
     # Do not modify pile sizes after the game starts
     if rules.game_started(game.gameboard):
         sync_pile_size()
         return
 
-    # Only act on a click if the click is on a stepper button
-    if event.target.matches(".stepper button"):
-        mat = event.target.closest("[data-pile-index]")
-        pile_index = int(mat.getAttribute("data-pile-index"))
-        target = len(game.gameboard[pile_index]) + int(event.target.value)
-        update_pile_size(pile_index, target)
+    mat = event.target.closest("[data-pile-index]")
+    pile_index = int(mat.getAttribute("data-pile-index"))
+    target = len(game.gameboard[pile_index]) + int(event.target.value)
+    update_pile_size(pile_index, target)
 
 
 @when("change", "#board")
@@ -853,7 +862,7 @@ def name_fields_changed(event) -> None:
         sync_player_names()
         sync_player_highlights()
         return
-    player_index = int(event.target.id[-1])    # Get the index from the last character of the field id
+    player_index = int(event.target.getAttribute("data-player-index"))
     name_text = controls.clean_player_name(player_index, event.target.value)
     game.set_player_name(player_index, name_text)
     sync_player_names()
