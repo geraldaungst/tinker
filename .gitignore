@@ -10,3 +10,4 @@ notes/
 node_modules/
 run_nim_test.mjs
 Claude outputs/*
+.pytest_cache/

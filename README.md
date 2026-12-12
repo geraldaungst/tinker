@@ -19,8 +19,8 @@ No accounts, cookies, analytics, or stored student data.
 - `nim/` — the Nim game. `index.html` and `nim.css` are the page and its
   game-only styles; `nim.py` is the page layer (the only module that
   imports `pyscript`); `board.py`, `rules.py`, `gamedata.py`, `controls.py`,
-  and `limits.py` are plain Python with no browser dependency; `nim_test.py`
-  tests them and is not uploaded.
+  and `limits.py` are plain Python with no browser dependency; the tests
+  for them are in `tests/` and are not uploaded.
 - `vendor/pyscript/`, `vendor/micropython/` — PyScript 0.7.31 and
   MicroPython 1.29.0-6, hosted here instead of a CDN. Don't edit; replace
   as a set when upgrading. `package.json` pins the versions they came from.
@@ -123,9 +123,13 @@ download the `http-server` package; it is not added to `package.json`.
 
 ## Test
 
-    python3 nim/nim_test.py
+    cd nim
+    python3 -m unittest
 
-This covers `board.py`, `rules.py` and `gamedata.py` under regular Python.
+This runs the tests in `nim/tests/`, one file for each of `board.py`,
+`rules.py`, `gamedata.py` and `controls.py`, under regular Python. Add `-v`
+to list every test. If pytest 9 or later is installed, `pytest` (or
+`pytest -v`) run from `nim/` runs the same files with a clearer report.
 The browser runs MicroPython, a smaller Python that lacks parts of the
 standard library, so code that passes these tests can still fail on the
 page. After changing those modules, play the game in a browser with the

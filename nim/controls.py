@@ -3,6 +3,9 @@
 controls.py
 
 Description: Contains the code and presets for Nim rules control panel
+
+About this file: written by Gerald Aungst and coached by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 from collections import namedtuple, OrderedDict
 import limits
@@ -127,21 +130,24 @@ def next_pile_list(current: list[int], target: int) -> list[int]:
 
 
 def replace_pile_size(current: list[int], pile_index: int, target: int) -> list[int]:
-    """Builds a new pile list: a list of ints defining pile sizes given a new target pile count.
+    """Replaces a single pile size with a new pile size.
 
-        Parameters:
-            current: list of pile sizes from the current game state.
-            pile_index: target pile to update.
-            target: new pile size.
+    Parameters:
+        current: list of pile sizes from the current game state.
+        pile_index: target pile to update.
+        target: new pile size.
 
     Minimum pile size is always 1, maximum is defined in limits.py by PILE_SIZE_MAX.
     Target pile size outside of this range is clamped. Target value that is not an int raises a TypeError.
+    Negative pile_index raises a ValueError, and pile_index at or beyond the number of piles raises an IndexError.
     All modifications are made on a copy of the current list.
     The modified list is returned, the original is untouched.
     """
     pile_list = current.copy()
     if any(type(param) is not int for param in (pile_index, target)):
         raise TypeError("pile index and pile size must be integers")
+    if pile_index < 0:
+        raise ValueError("Pile index cannot be negative")
 
     # Create the new list by updating the relevant pile list size
     if target < 1: target = 1
@@ -164,6 +170,7 @@ def clean_player_name(player_index: int, name_text: str) -> str:
     if not (0 <= player_index < len(PLAYER_NAMES)):
         raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and {len(PLAYER_NAMES)-1}")
     name_text = " ".join(name_text.split())  # strips leading and trailing whitespace, collapses consecutive spaces
+    name_text = name_text.replace("'", "’")     # Replace straight apostrophe with typographical one
     if not name_text:
         # Replace an empty field with the default name for that slot
         name_text = PLAYER_NAMES[player_index]

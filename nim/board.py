@@ -47,6 +47,7 @@ def change_state(board: list[list[str]], which_pile: int, which_counter: int, ne
     new_board[which_pile][which_counter] = new_state
     return new_board
 
+
 def pile_columns(size: int) -> int:
     if not isinstance(size, int) or size < 1:
         raise ValueError("Size must be a positive integer")
@@ -58,3 +59,10 @@ def pile_columns(size: int) -> int:
             if rows <= cols <= last_row * 2:
                 return cols
     return size
+
+
+def replace_selected(board: list[list[str]], new_state: str) -> list[list[str]]:
+    if new_state not in (ON_BOARD, TAKEN):
+        raise ValueError(f"Invalid state: {new_state}")
+    updated_board = [[new_state if counter == SELECTED else counter for counter in pile] for pile in board]
+    return updated_board

@@ -47,7 +47,6 @@
 - /docs/
 - /package.json
 - /package-lock.json
-- /nim/nim_test.py
 - /nim/tests/
 - /notes/
 - /tools/

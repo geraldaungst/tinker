@@ -24,7 +24,7 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_TOO_MANY: "Too many counters selected.",
     REFUSAL_WRONG_PILE: "All counters must be selected from the same pile.",
     REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
-    REFUSAL_DISALLOWED: 'Wrong number of counters. Open "How to play" to see how many counters you may take.'
+    REFUSAL_DISALLOWED: 'Wrong number of counters. Open “How to play” to see how many counters you may take.'
 }
 
 STUCK_START_NOTICE: str = "Neither player has a legal move with these rules. Try different rules."
@@ -42,7 +42,7 @@ CAP_CODES: set[str] = {PILE_COUNT_TOO_SMALL, PILE_COUNT_TOO_LARGE, PILE_SIZE_TOO
 
 # RULES INTRODUCTION TEXT
 RULES_INTRO_TEXT: str = ('On your turn, select counters by clicking on them. Each group of counters is a pile. '
-                         'Click or tap the "Take counters" button to take them off the board. '
+                         'Click or tap the “Take counters” button to take them off the board. '
                          'You may not skip your turn.')
 
 
@@ -154,7 +154,7 @@ def game_started(board: list[list[str]]) -> bool:
     return any(TAKEN in pile for pile in board)
 
 
-def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> list[str]:
+def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> None:
     # First check that all inputs are the correct type
     if not isinstance(start_piles, list):
         raise TypeError("start_piles must be a list")
@@ -187,4 +187,5 @@ def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, miser
     if any(pile > PILE_SIZE_MAX for pile in start_piles):
         cap_violations.append(PILE_SIZE_TOO_LARGE)
 
-    return cap_violations
+    if cap_violations:
+        raise ValueError(f"validate_rules returned {len(cap_violations)} errors.", cap_violations)

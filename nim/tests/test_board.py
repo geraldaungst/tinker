@@ -3,9 +3,10 @@
 About this file: written entirely by Claude (an AI model made by
 Anthropic) at Gerald Aungst's request. Gerald decided the structure and
 reviewed the result. The test cases are carried over from the earlier
-nim_test.py, which Gerald wrote, except two new tests: that equal-sized piles
+nim_test.py, which Gerald wrote, except two new tests (that equal-sized piles
 are separate lists, and that change_state() changes the pile and counter it
-is given; and the pile_columns() tests (2026-12-11, for Gerald's function). See "Who wrote the code" in README.md.
+is given), the replace_selected() tests, written when that function was
+added, and the pile_columns() tests (2026-12-11, for Gerald's function). See "Who wrote the code" in README.md.
 """
 
 import unittest
@@ -112,6 +113,50 @@ class ChangeStateTests(unittest.TestCase):
                 with self.assertRaises(expected_error):
                     board.change_state(starting_board, *change)
                 self.assertEqual(starting_board, original)
+
+
+class ReplaceSelectedTests(unittest.TestCase):
+    """replace_selected() returns a new board with every SELECTED counter set to ON_BOARD or TAKEN."""
+
+    def test_replaces_only_the_selected_counters(self) -> None:
+        """Selected counters change; counters on the board and taken counters stay as they were, in every pile.
+
+        Cases are (board, new state, expected board).
+        """
+        cases = [
+            # A Take: the selection becomes TAKEN
+            ([[TAKEN, SELECTED, SELECTED]], TAKEN, [[TAKEN, TAKEN, TAKEN]]),
+            # Putting a selection back: it becomes ON_BOARD
+            ([[TAKEN, SELECTED, ON_BOARD]], ON_BOARD, [[TAKEN, ON_BOARD, ON_BOARD]]),
+            # Several piles with every state, the selection in a middle pile
+            ([[TAKEN, ON_BOARD], [ON_BOARD, SELECTED, SELECTED], [ON_BOARD, TAKEN]], TAKEN,
+             [[TAKEN, ON_BOARD], [ON_BOARD, TAKEN, TAKEN], [ON_BOARD, TAKEN]]),
+            # Selected counters in more than one pile all change
+            ([[SELECTED], [SELECTED, ON_BOARD]], ON_BOARD, [[ON_BOARD], [ON_BOARD, ON_BOARD]]),
+            # Nothing selected: the board comes back the same
+            ([[ON_BOARD, TAKEN], [ON_BOARD]], TAKEN, [[ON_BOARD, TAKEN], [ON_BOARD]]),
+        ]
+        for starting_board, new_state, expected in cases:
+            with self.subTest(starting_board=starting_board, new_state=new_state):
+                self.assertEqual(board.replace_selected(starting_board, new_state), expected)
+
+    def test_leaves_the_board_it_is_given_unchanged(self) -> None:
+        """The board passed in keeps its selection; the result is a separate board."""
+        starting_board = [[TAKEN, SELECTED], [SELECTED, ON_BOARD]]
+        original = [pile.copy() for pile in starting_board]
+        result = board.replace_selected(starting_board, TAKEN)
+        self.assertEqual(starting_board, original)
+        result[1][1] = TAKEN
+        self.assertEqual(starting_board, original)
+
+    def test_rejects_any_state_but_on_board_or_taken(self) -> None:
+        """SELECTED (which would change nothing) and an unknown state raise ValueError, leaving the board alone."""
+        for new_state in (SELECTED, "selcted", ""):
+            with self.subTest(new_state=new_state):
+                starting_board = [[TAKEN, SELECTED, ON_BOARD]]
+                with self.assertRaises(ValueError):
+                    board.replace_selected(starting_board, new_state)
+                self.assertEqual(starting_board, [[TAKEN, SELECTED, ON_BOARD]])
 
 
 class PileColumnsTests(unittest.TestCase):
