@@ -215,6 +215,7 @@ def generate_pile_counters() -> list[list]:
         page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} "
                                                                 f"{rules.pluralize(len(pile), 'counter')}.")
         button_group = page.board_piles[pile_index].querySelector(".counter-cluster")
+        button_group.style.setProperty("--cols", str(board.pile_columns(len(pile))))
         button_group.replaceChildren()  # Empty any existing counters
         for counter_index in range(len(pile)):
             this_counter = document.createElement("button")

@@ -696,7 +696,9 @@ main {
   flex-wrap: wrap;
   flex-wrap: balance;
   gap: var(--space-2);
-  flex: 1 1 calc(4 * var(--counter-size) + 3 * var(--space-2));
+  /* --cols is set dynamically by the Python script based on the pile size */
+  flex: 0 1 calc(var(--cols, 4) * var(--counter-size) + (var(--cols, 4) - 1) * var(--space-2));
+  max-width: 100%;
 }
 
 .counter {
