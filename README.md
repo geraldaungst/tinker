@@ -10,8 +10,6 @@ No accounts, cookies, analytics, or stored student data.
 - `css/tinker.css` — the one shared stylesheet: design tokens (colors, type,
   spacing, shadows) and shared components (buttons, links, panels, header,
   footer). Colors are defined only as custom properties on `:root`.
-- `docs/` — write-ups for outside readers on how the site was planned and built.
-  Not uploaded.
 - `LICENSE` — the MIT License for the code. Not uploaded.
 - `fonts/` — self-hosted fonts with their licenses. In use: Andika (body
   text) and Fraunces (headings, trimmed variable file). Not used yet, kept
