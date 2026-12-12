@@ -393,6 +393,7 @@ def generate_player_name_inputs(player_names: tuple[str]) -> None:
         name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
         name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
         name_element.setAttribute("autocomplete", "off")
+        name_element.setAttribute("data-player-index", str(player_index))
         name_label.classList.add("screen-reader-only")
         name_field_id = f"#name-field-{player_index}"
         name_field = page.name_entry.querySelector(name_field_id)
@@ -861,7 +862,7 @@ def name_fields_changed(event) -> None:
         sync_player_names()
         sync_player_highlights()
         return
-    player_index = int(event.target.id[-1])    # Get the index from the last character of the field id
+    player_index = int(event.target.getAttribute("data-player-index"))
     name_text = controls.clean_player_name(player_index, event.target.value)
     game.set_player_name(player_index, name_text)
     sync_player_names()
