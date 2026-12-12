@@ -726,19 +726,17 @@ def take_set_changed(event) -> None:
 
     take_set = controls.next_take_set(game.allowed_takes, tapped)
 
-    cap_violations = rules.validate_rules(game.start_piles, take_set, game.misere)
-    if not cap_violations:
-        game.reset(game.start_piles, take_set, game.misere)
-        game_setup()
-        if game.allowed_takes is None:
-            say("You may now take any number of counters, up to a whole pile.", page.announcements)
-        else:
-            say(f"You must now take {rules.format_with_or(game.allowed_takes, ' ')} "
-                f"{rules.pluralize(sum(game.allowed_takes), "counter")} on your turn.", page.announcements)
-        window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
+    # rules.validate_rules will raise ValueError if caps are violated
+    # If the function returns here, we know rules are valid
+    rules.validate_rules(game.start_piles, take_set, game.misere)
+    game.reset(game.start_piles, take_set, game.misere)
+    game_setup()
+    if game.allowed_takes is None:
+        say("You may now take any number of counters, up to a whole pile.", page.announcements)
     else:
-        formatted_error = ", ".join(map(str, cap_violations))
-        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+        say(f"You must now take {rules.format_with_or(game.allowed_takes, ' ')} "
+            f"{rules.pluralize(sum(game.allowed_takes), "counter")} on your turn.", page.announcements)
+    window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
 
 
 @when("click", "#take-set")
@@ -755,15 +753,13 @@ def take_set_clicked(event) -> None:
 
 def update_pile_list(target: int) -> None:
     new_pile_list = controls.next_pile_list(game.start_piles, target)
-    cap_violations = rules.validate_rules(new_pile_list, game.allowed_takes, game.misere)
-    if not cap_violations:
-        game.reset(new_pile_list, game.allowed_takes, game.misere)
-        game_setup()
-        count = len(game.start_piles)
-        say(f"Now playing with {count} {rules.pluralize(count, 'pile')}.", page.announcements)
-    else:
-        formatted_error = ", ".join(map(str, cap_violations))
-        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+    # rules.validate_rules will raise ValueError if caps are violated
+    # If the function returns here, we know rules are valid
+    rules.validate_rules(new_pile_list, game.allowed_takes, game.misere)
+    game.reset(new_pile_list, game.allowed_takes, game.misere)
+    game_setup()
+    count = len(game.start_piles)
+    say(f"Now playing with {count} {rules.pluralize(count, 'pile')}.", page.announcements)
 
 
 @when("click", "#pile-count")
@@ -802,17 +798,15 @@ def pile_count_changed(event) -> None:
 
 def update_pile_size(which_pile: int, target: int) -> None:
     updated_piles = controls.replace_pile_size(game.start_piles, which_pile, target)
-    cap_violations = rules.validate_rules(updated_piles, game.allowed_takes, game.misere)
-    if not cap_violations:
-        game.reset(updated_piles, game.allowed_takes, game.misere)
-        page.custom_rule_controls.open = True
-        build_pile_counters()
-        refresh_after_draw()
-        count = game.start_piles[which_pile]
-        say(f"Pile {which_pile + 1} now has {count} {rules.pluralize(count, 'counter')}.", page.announcements)
-    else:
-        formatted_error = ", ".join(map(str, cap_violations))
-        raise ValueError(f"validate_rules returned the following errors: {formatted_error}.")
+    # rules.validate_rules will raise ValueError if caps are violated
+    # If the function returns here, we know rules are valid
+    rules.validate_rules(updated_piles, game.allowed_takes, game.misere)
+    game.reset(updated_piles, game.allowed_takes, game.misere)
+    page.custom_rule_controls.open = True
+    build_pile_counters()
+    refresh_after_draw()
+    count = game.start_piles[which_pile]
+    say(f"Pile {which_pile + 1} now has {count} {rules.pluralize(count, 'counter')}.", page.announcements)
 
 
 @when("click", "#board")
@@ -878,19 +872,16 @@ initial_piles = list(initial_piles)
 initial_takes = set(initial_takes) if initial_takes is not None else None
 
 # Default presets are valid and tested, but this would catch a corrupted file or unexpected file edit
-rules_errors = rules.validate_rules(initial_piles, initial_takes, initial_misere)
-if not rules_errors:
-    game = gamedata.GameData(controls.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
-    page = PageElements()
+# If the function returns here, we know rules are valid
+rules.validate_rules(initial_piles, initial_takes, initial_misere)
+game = gamedata.GameData(controls.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
+page = PageElements()
 
-    # Build and display the rules control panel
-    build_preset_buttons()
-    build_take_checkboxes()
-    build_player_name_inputs()
-    build_misere_switch()
-    build_pile_count_stepper()
+# Build and display the rules control panel
+build_preset_buttons()
+build_take_checkboxes()
+build_player_name_inputs()
+build_misere_switch()
+build_pile_count_stepper()
 
-    game_setup()
-else:
-    formatted_errors = ', '.join(map(str, rules_errors))
-    raise ValueError(f"Default preset {controls.DEFAULT_PRESET} has the following errors: {formatted_errors}")
+game_setup()

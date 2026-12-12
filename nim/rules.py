@@ -154,7 +154,7 @@ def game_started(board: list[list[str]]) -> bool:
     return any(TAKEN in pile for pile in board)
 
 
-def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> list[str]:
+def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, misere: bool) -> None:
     # First check that all inputs are the correct type
     if not isinstance(start_piles, list):
         raise TypeError("start_piles must be a list")
@@ -187,4 +187,5 @@ def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, miser
     if any(pile > PILE_SIZE_MAX for pile in start_piles):
         cap_violations.append(PILE_SIZE_TOO_LARGE)
 
-    return cap_violations
+    if cap_violations:
+        raise ValueError(f"validate_rules returned the following errors: ", {cap_violations})
