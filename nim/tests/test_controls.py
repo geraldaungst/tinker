@@ -3,7 +3,8 @@
 About this file: written entirely by Claude (an AI model made by
 Anthropic) at Gerald Aungst's request. Gerald decided the structure and
 reviewed the result. The test cases are carried over from the earlier
-nim_test.py, which Gerald wrote. See "Who wrote the code" in
+nim_test.py, which Gerald wrote, except the empty_if_default() tests,
+written when that function was added (2026-12-12). See "Who wrote the code" in
 README.md.
 """
 
@@ -522,6 +523,45 @@ class CleanPlayerNameTests(_ExpectedOrRaises, unittest.TestCase):
         for player_index, name_text, expected in cases:
             with self.subTest(player_index=player_index, name_text=name_text):
                 self._check_call(controls.clean_player_name, (player_index, name_text), expected)
+
+
+class EmptyIfDefaultTests(_ExpectedOrRaises, unittest.TestCase):
+    """empty_if_default() gives "" for a seat's own default name, so the name field shows its placeholder.
+
+    Cases are (player_index, text, expected). Expected is the text to put in the field, or an exception class. The
+    comparison is exact: it does not trim or change case, because names reach this function already cleaned.
+    """
+
+    def test_gives_an_empty_string_for_the_seats_own_default(self) -> None:
+        """Seat 0 with "Player 1" and seat 1 with "Player 2" both give ""."""
+        self._check_fields([(0, "Player 1", ""), (1, "Player 2", "")])
+
+    def test_keeps_the_other_seats_default_name(self) -> None:
+        """A seat holding the other seat's default name keeps it, as clean_player_name() allows it."""
+        self._check_fields([(0, "Player 2", "Player 2"), (1, "Player 1", "Player 1")])
+
+    def test_keeps_any_other_name(self) -> None:
+        """A name that is not the seat's default comes back unchanged."""
+        self._check_fields([(0, "Ann", "Ann"), (1, "Raj", "Raj"), (0, "O\u2019Brien", "O\u2019Brien")])
+
+    def test_keeps_an_empty_string_empty(self) -> None:
+        """Empty text stays empty."""
+        self._check_fields([(0, "", ""), (1, "", "")])
+
+    def test_matches_the_default_exactly(self) -> None:
+        """Another case or extra spaces make a different name, so the text is kept."""
+        cases = [(0, "player 1", "player 1"), (0, "Player 1 ", "Player 1 "), (1, "Player  2", "Player  2")]
+        self._check_fields(cases)
+
+    def test_rejects_a_seat_that_does_not_exist(self) -> None:
+        """An index outside the two seats raises ValueError, including -1, which a tuple would accept."""
+        self._check_fields([(-1, "Player 1", ValueError), (2, "Player 1", ValueError), (-1, "", ValueError)])
+
+    def _check_fields(self, cases: list[tuple]) -> None:
+        """Check each (player_index, text, expected) case."""
+        for player_index, name_text, expected in cases:
+            with self.subTest(player_index=player_index, name_text=name_text):
+                self._check_call(controls.empty_if_default, (player_index, name_text), expected)
 
 
 if __name__ == "__main__":
