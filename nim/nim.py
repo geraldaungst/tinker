@@ -10,7 +10,7 @@ starter file Claude wrote; a few of its lines remain. See "Who wrote the code" i
 # to something happening on the page, like a tap.
 # noinspection unresolved-references
 from pyscript import document, when, window
-from collections import namedtuple, OrderedDict
+from collections import namedtuple
 import asyncio
 
 import board
@@ -328,11 +328,11 @@ def new_stepper(decrease_name: str, increase_name: str, stepper_max: int,
     )
 
 
-def build_preset_buttons(preset_list: OrderedDict[str, controls.Rules]) -> None:
+def build_preset_buttons() -> None:
     # Confirm all presets have a label
-    if set(preset_list) != set(controls.PRESET_BUTTON_LABELS):
+    if set(controls.PRESETS) != set(controls.PRESET_BUTTON_LABELS):
         raise KeyError("PRESETS and PRESET_BUTTON_LABELS do not match")
-    code_label_pairs = [(code, controls.PRESET_BUTTON_LABELS[code]) for code in preset_list]
+    code_label_pairs = [(code, controls.PRESET_BUTTON_LABELS[code]) for code in controls.PRESETS]
     code_label_pairs.append((controls.CUSTOM, controls.CUSTOM_LABEL))
 
     button_list = []
@@ -345,11 +345,11 @@ def build_preset_buttons(preset_list: OrderedDict[str, controls.Rules]) -> None:
     page.preset_buttons = button_list
 
 
-def build_take_checkboxes(max_takes: int) -> None:
+def build_take_checkboxes() -> None:
     take_checkbox_dict = {}
 
-    # Generate tiles for each available take up to max_takes
-    for take_index in range(1, max_takes + 1):
+    # Generate tiles for each available take up to limits.TAKE_SIZE_MAX
+    for take_index in range(1, limits.TAKE_SIZE_MAX + 1):
         take_element, take_label = new_input(str(take_index), "take", "checkbox", str(take_index))
         take_checkbox_dict[take_index] = take_element
         page.take_tiles.appendChild(take_element)
@@ -364,9 +364,9 @@ def build_take_checkboxes(max_takes: int) -> None:
     page.take_checkboxes = take_checkbox_dict
 
 
-def build_misere_switch(endings: OrderedDict[str, controls.Ending]) -> None:
+def build_misere_switch() -> None:
     """Builds the misere switch, adds its elements to the page."""
-    for input_code, ending in endings.items():
+    for input_code, ending in controls.ENDINGS.items():
         ending_element, ending_label = new_input(input_code, "misere-switch", "radio", ending.label)
         page.misere_switch.appendChild(ending_element)
         page.misere_switch.appendChild(ending_label)
@@ -387,9 +387,9 @@ def build_pile_count_stepper() -> None:
     page.pile_count_increase = pile_count_stepper.increase
 
 
-def build_player_name_inputs(player_names: tuple[str]) -> None:
+def build_player_name_inputs() -> None:
     """Builds the two player name input fields inside #name-entry."""
-    for player_index in range(len(player_names)):
+    for player_index in range(len(controls.PLAYER_NAMES)):
         name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
         name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
         name_element.setAttribute("autocomplete", "off")
@@ -883,11 +883,11 @@ if not rules_errors:
     game = gamedata.GameData(controls.PLAYER_NAMES, initial_piles, initial_takes, initial_misere)
     page = PageElements()
 
-    # Generate and display the rules control panel
-    build_preset_buttons(controls.PRESETS)
-    build_take_checkboxes(limits.TAKE_SIZE_MAX)
-    build_player_name_inputs(controls.PLAYER_NAMES)
-    build_misere_switch(controls.ENDINGS)
+    # Build and display the rules control panel
+    build_preset_buttons()
+    build_take_checkboxes()
+    build_player_name_inputs()
+    build_misere_switch()
     build_pile_count_stepper()
 
     game_setup()
