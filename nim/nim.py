@@ -569,8 +569,8 @@ def take_button_clicked() -> None:
             end_game()
         else:
             sync_player_highlights()
-            say(f"It is {game.whose_turn()}'s turn.", page.turns)
-            announce_msg += f" It is now {game.whose_turn()}'s turn."
+            say(f"It is {game.whose_turn()}’s turn.", page.turns)
+            announce_msg += f" It is now {game.whose_turn()}’s turn."
             status_msg = ""
         set_pile_size_stepper_visibility()
         say(announce_msg, page.announcements)
@@ -581,7 +581,7 @@ def take_button_clicked() -> None:
             window.scrollBy(0, page.take_button.getBoundingClientRect().top - take_pos_before)
     elif game.is_stuck():
         if rules.game_started(game.gameboard):
-            stuck_message_text = f"That's not allowed. {game.whose_turn()}, you have no legal moves."
+            stuck_message_text = f"That’s not allowed. {game.whose_turn()}, you have no legal moves."
             say(stuck_message_text, page.stuck_message)
             page.stuck_dialog.showModal()
         else:

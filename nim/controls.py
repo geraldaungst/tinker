@@ -163,6 +163,7 @@ def clean_player_name(player_index: int, name_text: str) -> str:
     if not (0 <= player_index < len(PLAYER_NAMES)):
         raise ValueError(f"Invalid player index: {player_index}. Must be between 0 and {len(PLAYER_NAMES)-1}")
     name_text = " ".join(name_text.split())  # strips leading and trailing whitespace, collapses consecutive spaces
+    name_text = name_text.replace("'", "’")     # Replace straight apostrophe with typographical one
     if not name_text:
         # Replace an empty field with the default name for that slot
         name_text = PLAYER_NAMES[player_index]

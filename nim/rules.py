@@ -24,7 +24,7 @@ REFUSAL_MESSAGE: dict[str, str] = {
     REFUSAL_TOO_MANY: "Too many counters selected.",
     REFUSAL_WRONG_PILE: "All counters must be selected from the same pile.",
     REFUSAL_ZERO: "You must select at least one counter. You may not skip your turn.",
-    REFUSAL_DISALLOWED: 'Wrong number of counters. Open "How to play" to see how many counters you may take.'
+    REFUSAL_DISALLOWED: 'Wrong number of counters. Open “How to play” to see how many counters you may take.'
 }
 
 STUCK_START_NOTICE: str = "Neither player has a legal move with these rules. Try different rules."
@@ -42,7 +42,7 @@ CAP_CODES: set[str] = {PILE_COUNT_TOO_SMALL, PILE_COUNT_TOO_LARGE, PILE_SIZE_TOO
 
 # RULES INTRODUCTION TEXT
 RULES_INTRO_TEXT: str = ('On your turn, select counters by clicking on them. Each group of counters is a pile. '
-                         'Click or tap the "Take counters" button to take them off the board. '
+                         'Click or tap the “Take counters” button to take them off the board. '
                          'You may not skip your turn.')
 
 
