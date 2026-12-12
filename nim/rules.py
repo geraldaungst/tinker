@@ -188,4 +188,4 @@ def validate_rules(start_piles: list[int], allowed_takes: set[int] | None, miser
         cap_violations.append(PILE_SIZE_TOO_LARGE)
 
     if cap_violations:
-        raise ValueError(f"validate_rules returned the following errors: ", {cap_violations})
+        raise ValueError(f"validate_rules returned {len(cap_violations)} errors.", cap_violations)
