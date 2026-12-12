@@ -710,6 +710,8 @@ def preset_changed(event) -> None:
 
 @when("change", "#take-set")
 def take_set_changed(event) -> None:
+    # Since the checkbox is hidden, we measure the position of the label which is used to display the tile
+    # We can use nextElementSibling here because the label is always attached immediately after the checkbox
     label_pos_before = event.target.nextElementSibling.getBoundingClientRect().top
     tapped = event.target.value
     tapped = None if tapped == controls.NO_LIMIT else int(tapped)
