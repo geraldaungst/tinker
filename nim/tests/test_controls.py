@@ -322,8 +322,9 @@ class ReplacePileSizeTests(_ExpectedOrRaises, unittest.TestCase):
     """replace_pile_size() returns a new pile list with one pile set to a new size.
 
     Cases are (current, pile_index, target, expected). Expected is a list of ints or an exception class. The
-    target is clamped to 1 up to the pile-size cap (40). The list passed in is never changed, and a list that is
-    returned is never the original.
+    target is clamped to 1 up to the pile-size cap (40). A negative pile index raises ValueError, like
+    board.get_this_counter(), and an index past the last pile raises IndexError. The list passed in is never
+    changed, and a list that is returned is never the original.
     """
 
     def test_replaces_only_the_pile_at_the_index(self) -> None:
@@ -381,6 +382,22 @@ class ReplacePileSizeTests(_ExpectedOrRaises, unittest.TestCase):
                  ([3, 4, 5], 1.0, 9, TypeError),
                  ([3, 4, 5], "1", 9, TypeError),
                  ([3, 4, 5], None, 9, TypeError)]
+        self._check_replacements(cases)
+
+    def test_rejects_a_negative_pile_index(self) -> None:
+        """A negative index raises ValueError, and does not count from the end of the list."""
+        cases = [([3, 4, 5], -1, 9, ValueError),
+                 ([3, 4, 5], -3, 9, ValueError),
+                 ([3, 4, 5], -4, 9, ValueError),
+                 ([10], -1, 9, ValueError)]
+        self._check_replacements(cases)
+
+    def test_rejects_a_pile_index_past_the_last_pile(self) -> None:
+        """An index equal to the number of piles, or beyond it, raises IndexError."""
+        cases = [([3, 4, 5], 3, 9, IndexError),
+                 ([3, 4, 5], 10, 9, IndexError),
+                 ([10], 1, 9, IndexError),
+                 ([], 0, 9, IndexError)]
         self._check_replacements(cases)
 
     def test_chaining_replacements_across_piles_clamps_each_target(self) -> None:

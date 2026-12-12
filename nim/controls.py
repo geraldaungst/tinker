@@ -126,21 +126,24 @@ def next_pile_list(current: list[int], target: int) -> list[int]:
 
 
 def replace_pile_size(current: list[int], pile_index: int, target: int) -> list[int]:
-    """Builds a new pile list: a list of ints defining pile sizes given a new target pile count.
+    """Replaces a single pile size with a new pile size.
 
-        Parameters:
-            current: list of pile sizes from the current game state.
-            pile_index: target pile to update.
-            target: new pile size.
+    Parameters:
+        current: list of pile sizes from the current game state.
+        pile_index: target pile to update.
+        target: new pile size.
 
     Minimum pile size is always 1, maximum is defined in limits.py by PILE_SIZE_MAX.
     Target pile size outside of this range is clamped. Target value that is not an int raises a TypeError.
+    Negative pile_index raises a ValueError, and pile_index at or beyond the number of piles raises an IndexError.
     All modifications are made on a copy of the current list.
     The modified list is returned, the original is untouched.
     """
     pile_list = current.copy()
     if any(type(param) is not int for param in (pile_index, target)):
         raise TypeError("pile index and pile size must be integers")
+    if pile_index < 0:
+        raise ValueError("Pile index cannot be negative")
 
     # Create the new list by updating the relevant pile list size
     if target < 1: target = 1
