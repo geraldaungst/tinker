@@ -446,38 +446,37 @@ def game_setup() -> None:
     mark_take_checkboxes()
     sync_misere_switch()
     sync_pile_count()
-    display_rules(rules.generate_goal_text(game.misere),
-                  rules.RULES_INTRO_TEXT,
-                  rules.generate_rules_list(game.start_piles, game.allowed_takes))
+    display_rules()
 
     # Initiate player tracking
     say(f"{game.whose_turn()} takes the first turn.", page.turns)
 
 
-def sync_buttons(board_state: list[list[str]], pile_list: list, button_list: list[list]) -> None:
+def sync_buttons() -> None:
     # Confirm that the board and button list shapes match
-    same_shape = len(board_state) == len(button_list) == len(pile_list) and all(
-        len(state) == len(buttons) for state, buttons in zip(board_state, button_list)
+    same_shape = len(game.gameboard) == len(page.board_buttons) == len(page.board_piles) and all(
+        len(state) == len(buttons) for state, buttons in zip(game.gameboard, page.board_buttons)
     )
     if not same_shape:
         raise ValueError("Board state, pile list, and button lists are different sizes.")
 
     # Confirm that all states in the board are legal before updating buttons
-    counter_states = {counter for pile in board_state for counter in pile}
+    counter_states = {counter for pile in game.gameboard for counter in pile}
     unknown_states = counter_states - board.LEGAL_STATES
     if unknown_states:
         raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
 
-    for pile_index in range(len(board_state)):
-        remaining = len(board_state[pile_index]) - board_state[pile_index].count(board.TAKEN)
-        pile_list[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
-                                                         f"{remaining} {rules.pluralize(remaining, 'counter')} "
-                                                         f"remaining.")
-        for counter_index, counter in enumerate(board_state[pile_index]):
+    for pile_index in range(len(game.gameboard)):
+        this_pile = game.gameboard[pile_index]
+        remaining = len(this_pile) - this_pile.count(board.TAKEN)
+        page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
+                                                                f"{remaining} {rules.pluralize(remaining, 'counter')} "
+                                                                f"remaining.")
+        for counter_index, counter in enumerate(this_pile):
             # Set the correct button display based on button state
             aria_pressed_value = "true" if counter == board.SELECTED else "false"
             hidden_value = counter == board.TAKEN
-            this_button = button_list[pile_index][counter_index]
+            this_button = page.board_buttons[pile_index][counter_index]
             this_button.setAttribute("aria-pressed", aria_pressed_value)
             this_button.hidden = hidden_value
     return None
@@ -491,12 +490,13 @@ def read_click_position(element) -> tuple[int, int] | None:
     return int(pile), int(counter)
 
 
-def display_rules(rules_goal_text: str, rules_intro_text: str, rules_list_text: list[str]) -> None:
-    say(rules_goal_text, page.rules_goal)
-    say(rules_intro_text, page.rules_intro)
+def display_rules() -> None:
+    say(rules.generate_goal_text(game.misere), page.rules_goal)
+    say(rules.RULES_INTRO_TEXT, page.rules_intro)
     page.rules_list.replaceChildren()  # Clear any existing list
     # Build the new list
-    for rule in rules_list_text:
+    current_rules = rules.generate_rules_list(game.start_piles, game.allowed_takes)
+    for rule in current_rules:
         this_li = document.createElement("li")
         this_li.textContent = rule
         page.rules_list.appendChild(this_li)
@@ -530,7 +530,7 @@ def counter_button_clicked(event) -> None:
             say("", page.status)
         else:
             show_refusal(rules.REFUSAL_MESSAGE[refusal])
-    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    sync_buttons()
 
 
 @when("click", "#take")
@@ -574,7 +574,7 @@ def take_button_clicked() -> None:
         set_pile_size_stepper_visibility()
         say(announce_msg, page.announcements)
         say(status_msg, page.status)
-        sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+        sync_buttons()
         # Don't reposition if the take button is hidden, since it would return 0 and the correction wouldn't work
         if not page.take_button.hidden:
             window.scrollBy(0, page.take_button.getBoundingClientRect().top - take_pos_before)
@@ -654,7 +654,7 @@ async def forfeit_dialog_closed() -> None:
         # User clicked the Forfeit button to confirm
         game.log_forfeit_ending()
         end_game()
-        sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+        sync_buttons()
         game_over_msg = (f"{game.player_names[game.current_player]} has forfeited. "
                          f"{game.player_names[game.ending.winner]} wins.")
         say(game_over_msg, page.turns)
@@ -669,7 +669,7 @@ async def forfeit_dialog_closed() -> None:
 async def stuck_dialog_closed() -> None:
     game.log_stuck_ending()
     end_game()
-    sync_buttons(game.gameboard, page.board_piles, page.board_buttons)
+    sync_buttons()
     game_over_msg = f"{game.player_names[game.ending.winner]} won the game!"
     say(game_over_msg, page.turns)
     await asyncio.sleep(ANNOUNCEMENT_PAUSE)
