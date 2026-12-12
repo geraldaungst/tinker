@@ -816,17 +816,19 @@ def update_pile_size(which_pile: int, target: int) -> None:
 
 @when("click", "#board")
 def pile_size_clicked(event) -> None:
+    # Only act on a click if the click is on a stepper button
+    if not event.target.matches(".stepper button"):
+        return
+
     # Do not modify pile sizes after the game starts
     if rules.game_started(game.gameboard):
         sync_pile_size()
         return
 
-    # Only act on a click if the click is on a stepper button
-    if event.target.matches(".stepper button"):
-        mat = event.target.closest("[data-pile-index]")
-        pile_index = int(mat.getAttribute("data-pile-index"))
-        target = len(game.gameboard[pile_index]) + int(event.target.value)
-        update_pile_size(pile_index, target)
+    mat = event.target.closest("[data-pile-index]")
+    pile_index = int(mat.getAttribute("data-pile-index"))
+    target = len(game.gameboard[pile_index]) + int(event.target.value)
+    update_pile_size(pile_index, target)
 
 
 @when("change", "#board")
