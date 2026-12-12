@@ -7,13 +7,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Nim</title>
+  <title>Nim: a strategy game for two players | Tinker</title>
+  <meta name="description" content="Take turns removing counters from the piles. Change the rules, then look for a pattern that wins.">
+
+  <!-- Link previews (Open Graph; X falls back to these) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tinker">
+  <meta property="og:url" content="https://tinker.quisitivity.com/nim/">
+  <meta property="og:title" content="Nim: a strategy game for two players | Tinker">
+  <meta property="og:description" content="Take turns removing counters from the piles. Change the rules, then look for a pattern that wins.">
+  <meta property="og:image" content="https://tinker.quisitivity.com/img/og-nim.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Nim game board: a green felt table with fifteen gold counters in one pile.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
   <!-- Shared look first, then this game's own small stylesheet. -->
-  <link rel="stylesheet" href="/css/tinker.css?v=1.4">
-  <link rel="stylesheet" href="nim.css?v=1.4">
+  <link rel="stylesheet" href="/css/tinker.css?v=1.5">
+  <link rel="stylesheet" href="nim.css?v=1.5">
 
   <!-- PyScript, hosted on this site. -->
   <link rel="stylesheet" href="/vendor/pyscript/core.css">
@@ -72,14 +85,12 @@
         </div>
       </div>
 
-      <!-- Status panel -->
-      <div class="panel">
-        <p id="status" role="status">Waiting for game program to start...</p>
-      </div>
+      <!-- Status message -->
+      <p id="status" role="status">Waiting for game program to start...</p>
     </section>
 
-    <!-- Refusal pop-up: a visual copy of the status message, so it shows even when the status panel is off screen.
-     Hidden from screen readers because the status panel already announces the message. -->
+    <!-- Refusal pop-up: a visual copy of the status message, so it shows even when the status message is offscreen.
+     Hidden from screen readers because the status message already announces the message. -->
     <div id="refusal-popup" popover aria-hidden="true"></div>
 
     <!-- Forfeit dialog: a modal pop up to confirm the user wants to forfeit the game. -->
@@ -105,7 +116,7 @@
          keeps both in the right-hand column on wide screens. -->
     <div class="sidebar">
       <!-- Rules section -->
-      <section class="panel" aria-labelledby="rules-heading">
+      <section aria-labelledby="rules-heading">
         <h2 id="rules-heading">Rules</h2>
         <p id="rules-goal">Loading rules...</p>
         <details id="rules-details" class="disclosure">
@@ -122,7 +133,7 @@
         <fieldset id="rule-settings">
           <legend>Choose a setup</legend>
           <div id="rule-presets"></div>
-          <details id="custom-rule-controls" class="panel disclosure">
+          <details id="custom-rule-controls" class="disclosure">
             <summary>Build your own rules</summary>
             <fieldset id="misere-switch">
               <legend>Who wins</legend>
@@ -146,12 +157,12 @@
 
   <!-- The game's Python lives in nim.py. The config line points PyScript at
        our own copy of MicroPython instead of its default CDN. -->
-  <script type="mpy" src="nim.py?v=1.4"
+  <script type="mpy" src="nim.py?v=1.5"
           config='{"interpreter": "/vendor/micropython/micropython.mjs",
-          "files": {"./board.py?v=1.4": "./board.py",
-                    "./rules.py?v=1.4": "./rules.py",
-                    "./limits.py?v=1.4": "./limits.py",
-                    "./gamedata.py?v=1.4": "./gamedata.py",
-                    "./controls.py?v=1.4": "./controls.py"}}'></script>
+          "files": {"./board.py?v=1.5": "./board.py",
+                    "./rules.py?v=1.5": "./rules.py",
+                    "./limits.py?v=1.5": "./limits.py",
+                    "./gamedata.py?v=1.5": "./gamedata.py",
+                    "./controls.py?v=1.5": "./controls.py"}}'></script>
 </body>
 </html>

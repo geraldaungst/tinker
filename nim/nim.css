@@ -4,17 +4,10 @@
 /* About this file: written primarily by Claude (an AI model made by Anthropic).
    Some parts written by Gerald Aungst. See "Who wrote the code" in README.md. */
 
+/* 120rem (1920px) is where the counters reach full size and four piles fit
+   in a row; wider would only spread the game apart. */
 main {
   max-width: 120rem;
-}
-
-/* Phones: tighter panels, so the board comes up the screen. The selector has
-   two classes, so it outranks the shared .panel rule in tinker.css wherever
-   the two files load in either order. */
-@media (max-width: 30em) {
-  .game-area .panel {
-    padding: var(--space-2) var(--space-3);   /* 12 px top and bottom, 16 px left and right */
-  }
 }
 
 /* Names and turn strip: the top edge of the felt table, joined to #board
@@ -99,7 +92,7 @@ main {
   text-wrap: balance;
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: var(--text-label);
+  font-size: clamp(1.5rem, 0.4rem + 1.6vw, 2.25rem);   /* 24px on phones, 28px on a Chromebook, up to 36px */
   line-height: 1.15;
   color: var(--color-felt-text);
 }
@@ -253,8 +246,6 @@ main {
 #name-fields > div {
   --marker-slot: 1.5em;   /* room for the icon, in the name's own text size */
   position: relative;     /* anchors the shape below */
-  background-repeat: no-repeat;
-  background-size: 1.2em 1.2em;
 }
 
 /* The shape, drawn in CSS so its color comes from the tokens. */
@@ -286,13 +277,11 @@ main {
 #player-names > #player-name-0,
 #name-fields > #name-field-0 {
   padding-inline-end: calc(var(--name-pad-x) + var(--marker-slot));
-  background-position: right calc(var(--name-pad-x) + 0.1em) center;
 }
 
 #player-names > #player-name-1,
 #name-fields > #name-field-1 {
   padding-inline-start: calc(var(--name-pad-x) + var(--marker-slot));
-  background-position: left calc(var(--name-pad-x) + 0.1em) center;
 }
 
 /* Current turn: the seat lights up in the player's color, with a navy name
@@ -321,7 +310,7 @@ main {
 #player-names [data-highlight="winner"],
 #name-fields [data-highlight="winner"] {
   background-color: var(--color-header-bg);
-  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23ffb800' d='M12 2 14.47 8.6 21.51 8.91 16 13.3 17.88 20.09 12 16.2 6.12 20.09 8 13.3 2.49 8.91 9.53 8.6Z'/></svg>");
+  --mark-size: 1.2em;   /* the star is drawn in ::after at this size, in the shape's place */
   color: var(--color-highlight);
   font-weight: 700;
   border-color: var(--color-highlight);                   /* the gold rim */
@@ -332,10 +321,14 @@ main {
   animation: winner-pop 0.35s ease-out;
 }
 
-/* The winner's star takes the shape's place. */
+/* The winner's star takes the shape's place: the same box, shaped by a star
+   mask and filled with the gold token, so it follows dark mode like the
+   name beside it. The position comes from the shape's rules above. */
 #player-names [data-highlight="winner"]::after,
 #name-fields [data-highlight="winner"]::after {
-  display: none;
+  background: var(--color-highlight);
+  border-radius: 0;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 14.47 8.6 21.51 8.91 16 13.3 17.88 20.09 12 16.2 6.12 20.09 8 13.3 2.49 8.91 9.53 8.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 @keyframes winner-pop {
@@ -410,8 +403,8 @@ main {
 /* Balanced pile rows: each pile spans 12, 6, 4 or 3 of the board's 12 columns,
    giving 1, 2, 3 or 4 piles per row. The :has() tests count the piles
    ("the 5th pile is the last one" means exactly 5). Each width is what that
-   many 15rem mats need with the largest gap (3rem), so the switch to more piles
-   per row can come a little late on small screens, never too early.
+   many mats need, about 14.25rem each (the 12rem heading that holds the size
+   stepper, plus padding and border), with the gap they actually have at that width.
    Allowed arrangements (Gerald, 2026-12-09):
    1 or 2 piles: one row, or one per row
    3 piles: one row, or one per row
@@ -423,7 +416,7 @@ main {
 }
 
 /* 2 across */
-@container board (min-width: 33rem) {
+@container board (min-width: 31rem) {
   #board:has(> .pile:nth-child(2):last-child) > .pile,
   #board:has(> .pile:nth-child(4):last-child) > .pile,
   #board:has(> .pile:nth-child(6):last-child) > .pile {
@@ -432,7 +425,7 @@ main {
 }
 
 /* 3 across */
-@container board (min-width: 51rem) {
+@container board (min-width: 46rem) {
   #board:has(> .pile:nth-child(3):last-child) > .pile,
   #board:has(> .pile:nth-child(5):last-child) > .pile,
   #board:has(> .pile:nth-child(6):last-child) > .pile {
@@ -446,8 +439,9 @@ main {
   }
 }
 
-/* 4 across */
-@container board (min-width: 69rem) {
+/* Four across waits until each pile has room for three counters per row;
+   narrower piles would stack tall. */
+@container board (min-width: 80rem) {
   #board:has(> .pile:nth-child(4):last-child) > .pile {
     grid-column: span 3;
   }
@@ -562,11 +556,13 @@ main {
   margin: 1em 0;
 }
 
+/* The status message: plain text under the buttons, no box. It keeps one
+   line of space even when empty, so a message appearing doesn't move what
+   is below it. */
 #status {
   min-height: 1lh;
+  margin: 0;
 }
-
-.panel:has(> #status:empty) { background: transparent; }
 
 #refusal-popup {
   max-width: min(30rem, calc(100% - 2 * var(--space-4)));
@@ -625,6 +621,8 @@ main {
   justify-self: center;
   align-content: flex-start;
   flex-wrap: wrap;
+  /* Every mat takes its full column, up to 45rem, so stacked piles line up. */
+  width: 100%;
   max-width: 45rem;
   gap: var(--space-6) var(--space-4);
   background: var(--color-felt-mat);
@@ -645,8 +643,17 @@ main {
     row-gap: var(--space-4);       /* header to counters: 16 px (was 32) */
   }
 
+  /* Both buttons share one line on a phone: the label drops to the rule-tile
+     size and the side padding tightens. At the full label size the pair needs
+     about 400px, more than the 320 to 350px a phone row has. */
   #action-button-row {
     margin-block: var(--space-3);  /* 12 px (was 20) */
+    gap: var(--space-3);           /* 12px (was 1rem) */
+  }
+
+  #action-button-row .button {
+    font-size: var(--text-tile);   /* 18px: the same size as the rule tiles */
+    padding-inline: 0.75rem;       /* 12px (was 1.6rem) */
   }
 }
 
@@ -668,6 +675,7 @@ main {
 }
 
 .pile-label h3 {
+  font-size: var(--text-label);
   color: var(--color-felt-text);
   margin: 0;
   flex-basis: 100%;   /* narrow headers: the heading fills the first line, so the stepper goes below it */
@@ -688,7 +696,9 @@ main {
   flex-wrap: wrap;
   flex-wrap: balance;
   gap: var(--space-2);
-  flex: 1 1 calc(4 * var(--counter-size) + 3 * var(--space-2));
+  /* --cols is set dynamically by the Python script based on the pile size */
+  flex: 0 1 calc(var(--cols, 4) * var(--counter-size) + (var(--cols, 4) - 1) * var(--space-2));
+  max-width: 100%;
 }
 
 .counter {
@@ -768,6 +778,13 @@ summary {
   margin-top: var(--space-5);
 }
 
+/* An open drawer ends with a line, so its last tiles don't run into what
+   follows. The blue line under its title marks where it begins. */
+#custom-rule-controls[open] {
+  padding-bottom: var(--space-5);
+  border-bottom: 2px solid var(--color-rule);
+}
+
 #custom-rule-controls > * + * {
   margin-top: var(--space-5);
 }
@@ -803,7 +820,7 @@ summary {
   text-align: center;
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 1.6rem;             /* "Build your own rules": its panel's title, one level above the group headings */
+  font-size: var(--text-label);  /* "Build your own rules": the same size as the group headings. */
   line-height: 1.15;
   text-decoration: none;
 }
@@ -861,7 +878,7 @@ summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;          /* every row as tall as the tallest tile */
   gap: var(--space-3);          /* wider than the 4px shadow, so tiles never touch */
-  max-width: 24rem;
+  max-width: 28rem;
 }
 
 #preset-custom + label {
@@ -876,12 +893,12 @@ summary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: var(--space-3);
-  max-width: 24rem;
+  max-width: 28rem;
 }
 
 #take-no-limit + label {
   display: flex;                 /* a block-level bar instead of an inline tile */
-  max-width: 24rem;              /* the same cap as the grid above, so their widths match */
+  max-width: 28rem;              /* the same cap as the grid above, so their widths match */
   margin-top: var(--space-3);    /* the same space as the grid's gaps */
 }
 
@@ -892,7 +909,7 @@ summary {
 #misere-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 24rem;
+  max-width: 28rem;
 }
 
 /* Round only the outer corners, as on the stepper. */
@@ -934,7 +951,8 @@ summary {
   border: var(--outline-width) solid var(--color-outline);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-touch);
-  font-size: var(--text-body);
+  font-size: var(--text-tile);
+  line-height: 1.2;   /* two-line labels stay together; body text keeps its looser spacing */
   cursor: pointer;
   transition: background var(--motion-quick), color var(--motion-quick),
               transform var(--motion-quick), box-shadow var(--motion-quick);
@@ -1051,6 +1069,11 @@ summary {
   font-size: var(--text-small);
 }
 
+/* Sidebar headings: smaller than the turn sentence, which is the game's headline. */
+.sidebar h2 {
+  font-size: clamp(1.75rem, 1rem + 0.9vw, 2.125rem);
+}
+
 /* Centered lines in the sidebar: the Rules heading and goal sentence,
    then the rules panel's heading and lock note. The opened
    "How to play" text stays left-aligned, for easier reading. */
@@ -1094,12 +1117,31 @@ section:has(#rule-settings:disabled) > .lock-note {
 .sidebar {
   display: grid;
   row-gap: var(--space-6);
+  /* Under the game, a line starts the sidebar, so the status message above
+     doesn't read as part of the Rules section. Removed beside the game. */
+  margin-top: var(--space-5);
+  padding-top: var(--space-6);
+  border-top: 2px solid var(--color-rule);
 }
 
-@media (min-width: 60em) {
+/* A line between the Rules section and the rule settings. */
+.sidebar > section + section {
+  padding-top: var(--space-6);
+  border-top: 2px solid var(--color-rule);
+}
+
+/* Wide screens (1248 CSS px and up): the rules and setup in a sidebar beside
+   the game. Narrower screens, including iPads in landscape and zoomed-in displays,
+   put them under the game, so the board has room for three piles across. */
+@media (min-width: 78em) {
+  .sidebar {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
   main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-columns: minmax(0, 1fr) clamp(24rem, 16rem + 9vw, 28rem);
     column-gap: var(--space-6);
     align-items: start;
   }

@@ -9,3 +9,4 @@ notes/
 .idea/
 node_modules/
 run_nim_test.mjs
+Claude outputs/*
