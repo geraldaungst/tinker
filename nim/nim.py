@@ -123,14 +123,11 @@ def sync_pile_count() -> None:
 def sync_pile_size() -> None:
     # Loops through all piles to sync pile size stepper inputs
     for pile_index, pile in enumerate(game.gameboard):
-        pile = game.gameboard[pile_index]
-
         pile_size = len(pile)
         mat = page.board_piles[pile_index]
         input_field = mat.querySelector("input")
         input_field.value = str(pile_size)
-        input_field.setAttribute("aria-valuetext", f"{pile_size}"
-                                                                      f" {rules.pluralize(pile_size, 'counter')}")
+        input_field.setAttribute("aria-valuetext", f"{pile_size} {rules.pluralize(pile_size, 'counter')}")
         mat.querySelector('[value="-1"]').disabled = pile_size == 1
         mat.querySelector('[value="+1"]').disabled = pile_size == limits.PILE_SIZE_MAX
 
