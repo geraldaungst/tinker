@@ -3,6 +3,9 @@
 controls.py
 
 Description: Contains the code and presets for Nim rules control panel
+
+About this file: written by Gerald Aungst and coached by Claude (an AI
+model made by Anthropic). See "Who wrote the code" in README.md.
 """
 from collections import namedtuple, OrderedDict
 import limits
