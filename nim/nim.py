@@ -19,11 +19,29 @@ import rules
 import gamedata
 import controls
 
+
+# ---------------------------------------------------------------------------
+# CONSTANTS
+# Fixed values, and the one record type (Stepper) that the page code shares.
+# They come first so the adjustable values are in one place, above every
+# function that uses them.
+# ---------------------------------------------------------------------------
+
 MINUS_SIGN = "\u2212"   # Needed for stepper button labels
 ANNOUNCEMENT_PAUSE = 0.5    # Time delay to ensure screen reader does not skip an announcement due to focus change
 
 # Stepper is a namedtuple to hold elements returned by the new_stepper function
 Stepper = namedtuple("Stepper", ["element", "input_field", "decrease", "increase"])
+
+
+# ---------------------------------------------------------------------------
+# PAGE REFERENCES
+# How the code reaches the web page. _get_element() finds an element by id or
+# raises naming the missing id. PageElements holds one reference to every
+# element the code needs. The module variables `game` (GameData) and `page`
+# (PageElements) are created in the startup block at the end of this file;
+# every function below reads them when it runs.
+# ---------------------------------------------------------------------------
 
 
 # Helper function to catch a missing element id.
@@ -73,6 +91,14 @@ class PageElements:
         self.pile_count_increase = None
 
 
+# ---------------------------------------------------------------------------
+# WRITING TO THE PAGE
+# The three small functions that nearly every later group uses: say() puts
+# text in an element; show_refusal() and hide_refusal() manage the refusal
+# popup.
+# ---------------------------------------------------------------------------
+
+
 def say(message: str, box) -> None:
     """Show a message in the status box."""
     box.textContent = message
@@ -92,140 +118,12 @@ def hide_refusal() -> None:
         page.refusal_popup.hidePopover()
 
 
-def mark_current_preset_selected() -> None:
-    current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
-
-    if current_preset is None:
-        selected_value = controls.CUSTOM
-    else:
-        selected_value = current_preset
-
-    for preset_button in page.preset_buttons:
-        preset_button.checked = preset_button.value == selected_value
-
-
-def mark_take_checkboxes() -> None:
-    for take, checkbox in page.take_checkboxes.items():
-        if game.allowed_takes is None:
-            checkbox.checked = take is None
-        else:
-            checkbox.checked = take in game.allowed_takes
-
-
-def sync_pile_count() -> None:
-    count = len(game.gameboard)
-    page.pile_count_input.value = str(count)
-    page.pile_count_input.setAttribute("aria-valuetext", f"{count} {rules.pluralize(count, 'pile')}")
-    page.pile_count_decrease.disabled = count == 1
-    page.pile_count_increase.disabled = count == limits.PILE_COUNT_MAX
-
-
-def sync_pile_size() -> None:
-    # Loops through all piles to sync pile size stepper inputs
-    for pile_index, pile in enumerate(game.gameboard):
-        pile_size = len(pile)
-        mat = page.board_piles[pile_index]
-        input_field = mat.querySelector("input")
-        input_field.value = str(pile_size)
-        input_field.setAttribute("aria-valuetext", f"{pile_size} {rules.pluralize(pile_size, 'counter')}")
-        mat.querySelector('[value="-1"]').disabled = pile_size == 1
-        mat.querySelector('[value="+1"]').disabled = pile_size == limits.PILE_SIZE_MAX
-
-
-def sync_misere_switch() -> None:
-    misere_tiles = page.misere_switch.querySelectorAll("input")
-    for tile in misere_tiles:
-        tile.checked = game.misere == controls.ENDINGS[tile.value].misere
-
-
-def sync_player_names() -> None:
-    for player_index, player_name in enumerate(game.player_names):
-        list_element = page.name_panel.querySelector(f"#player-name-{player_index}")
-        list_element.textContent = player_name
-        field_element = page.name_entry.querySelector(f"#name-input-{player_index}")
-        field_element.value = player_name
-
-
-def sync_player_highlights() -> None:
-    winner = game.ending.winner if game.ending is not None else None
-    for player_index in range(len(game.player_names)):
-        name_element = page.name_panel.querySelector(f"#player-name-{player_index}")
-        input_element = page.name_entry.querySelector(f"#name-field-{player_index}")
-
-        if winner == player_index:
-            name_element.setAttribute("data-highlight", "winner")
-            input_element.setAttribute("data-highlight", "winner")
-        elif winner is None and game.current_player == player_index:
-            name_element.setAttribute("data-highlight", "current-turn")
-            input_element.setAttribute("data-highlight", "current-turn")
-        else:
-            name_element.setAttribute("data-highlight", "none")
-            input_element.setAttribute("data-highlight", "none")
-
-
-def build_pile_mats() -> None:
-    """Generates the page elements necessary to render the pile mats that will contain counters generated by
-    build_pile_counters(). Elements are assigned to page.board_piles."""
-    page.board_display.replaceChildren()    # Empty the board to prepare for the new display
-    piles_list = []
-    for pile_index in range(len(game.gameboard)):
-        this_pile = document.createElement("div")
-        this_pile.classList.add("pile")
-        this_pile.setAttribute("role", "group")
-        this_pile.setAttribute("data-pile-index", str(pile_index))
-        piles_list.append(this_pile)
-
-        # Add pile heading
-        pile_header_group = document.createElement("div")
-        pile_header_group.classList.add("pile-label")
-        pile_heading = document.createElement("h3")
-        pile_id = f"pile-{pile_index + 1}"
-        pile_heading.textContent = f"Pile {pile_index + 1}"
-        pile_heading.setAttribute("id", f"{pile_id}-heading")
-        pile_header_group.appendChild(pile_heading)
-        this_pile.appendChild(pile_header_group)
-
-        # Add pile stepper
-        pile_stepper = new_stepper(f"Make pile {pile_index + 1} smaller",
-                                   f"Make pile {pile_index + 1} bigger",
-                                   limits.PILE_SIZE_MAX)
-        pile_stepper.input_field.setAttribute("aria-labelledby", f"{pile_id}-heading")
-        pile_header_group.appendChild(pile_stepper.element)
-
-        # Add a button group for the counters, which will be filled by build_pile_counters
-        button_group = document.createElement("div")
-        button_group.classList.add("counter-cluster")
-        this_pile.appendChild(button_group)
-
-        # Add this pile mat to the board
-        page.board_display.appendChild(this_pile)
-    page.board_piles = piles_list
-
-
-def build_pile_counters() -> None:
-    """Generates the button elements necessary to render the counters within each pile mat. Elements are
-    assigned to page.board_buttons."""
-    buttons_list = []
-    for pile_index, pile in enumerate(game.gameboard):
-        buttons_in_pile = []
-        # Set accessible label for screen readers
-        page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} "
-                                                                f"{rules.pluralize(len(pile), 'counter')}.")
-        button_group = page.board_piles[pile_index].querySelector(".counter-cluster")
-        button_group.replaceChildren()  # Empty any existing counters
-        for counter_index in range(len(pile)):
-            this_counter = document.createElement("button")
-            buttons_in_pile.append(this_counter)
-            this_counter.classList.add("counter")
-            this_counter.setAttribute("aria-label", f"Counter {counter_index + 1}")
-            this_counter.setAttribute("aria-pressed", "false")
-            this_counter.setAttribute("data-pile", str(pile_index))
-            this_counter.setAttribute("data-counter", str(counter_index))
-            button_group.appendChild(this_counter)
-
-        # Add the current group of buttons to the button list
-        buttons_list.append(buttons_in_pile)
-    page.board_buttons = buttons_list
+# ---------------------------------------------------------------------------
+# ELEMENT CONSTRUCTORS
+# General-purpose functions that make one labeled input or one stepper and
+# return it. They do not touch `page` and do not know which control they are
+# for. The builders in the next section call them.
+# ---------------------------------------------------------------------------
 
 
 def new_input(input_code: str, input_class: str, input_type: str, label_text: str) -> tuple:
@@ -328,6 +226,16 @@ def new_stepper(decrease_name: str, increase_name: str, stepper_max: int,
     )
 
 
+# ---------------------------------------------------------------------------
+# BUILDERS
+# Functions that create page elements and store them on `page`. Each one
+# stores its own results and returns None.
+# ---------------------------------------------------------------------------
+
+# -- Built once, at page load --------------------------------------------
+# Called from the startup block at the bottom of the file, in this order.
+
+
 def build_preset_buttons() -> None:
     # Confirm all presets have a label
     if set(controls.PRESETS) != set(controls.PRESET_BUTTON_LABELS):
@@ -364,6 +272,20 @@ def build_take_checkboxes() -> None:
     page.take_checkboxes = take_checkbox_dict
 
 
+def build_player_name_inputs() -> None:
+    """Builds the two player name input fields inside #name-entry."""
+    for player_index in range(len(controls.PLAYER_NAMES)):
+        name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
+        name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
+        name_element.setAttribute("autocomplete", "off")
+        name_element.setAttribute("data-player-index", str(player_index))
+        name_label.classList.add("screen-reader-only")
+        name_field_id = f"#name-field-{player_index}"
+        name_field = page.name_entry.querySelector(name_field_id)
+        name_field.appendChild(name_element)
+        name_field.appendChild(name_label)
+
+
 def build_misere_switch() -> None:
     """Builds the misere switch, adds its elements to the page."""
     for input_code, ending in controls.ENDINGS.items():
@@ -387,18 +309,130 @@ def build_pile_count_stepper() -> None:
     page.pile_count_increase = pile_count_stepper.increase
 
 
-def build_player_name_inputs() -> None:
-    """Builds the two player name input fields inside #name-entry."""
-    for player_index in range(len(controls.PLAYER_NAMES)):
-        name_element, name_label = new_input(str(player_index), "name-input", "text", f"Player {player_index + 1} name")
-        name_element.setAttribute("maxlength", limits.PLAYER_NAME_LENGTH_MAX)
-        name_element.setAttribute("autocomplete", "off")
-        name_element.setAttribute("data-player-index", str(player_index))
-        name_label.classList.add("screen-reader-only")
-        name_field_id = f"#name-field-{player_index}"
-        name_field = page.name_entry.querySelector(name_field_id)
-        name_field.appendChild(name_element)
-        name_field.appendChild(name_label)
+# -- Built again for every game ------------------------------------------
+# Called from game_setup(). The mats must exist before the counters are
+# built, because the counters are added inside them.
+
+
+def build_pile_mats() -> None:
+    """Generates the page elements necessary to render the pile mats that will contain counters generated by
+    build_pile_counters(). Elements are assigned to page.board_piles."""
+    page.board_display.replaceChildren()    # Empty the board to prepare for the new display
+    piles_list = []
+    for pile_index in range(len(game.gameboard)):
+        this_pile = document.createElement("div")
+        this_pile.classList.add("pile")
+        this_pile.setAttribute("role", "group")
+        this_pile.setAttribute("data-pile-index", str(pile_index))
+        piles_list.append(this_pile)
+
+        # Add pile heading
+        pile_header_group = document.createElement("div")
+        pile_header_group.classList.add("pile-label")
+        pile_heading = document.createElement("h3")
+        pile_id = f"pile-{pile_index + 1}"
+        pile_heading.textContent = f"Pile {pile_index + 1}"
+        pile_heading.setAttribute("id", f"{pile_id}-heading")
+        pile_header_group.appendChild(pile_heading)
+        this_pile.appendChild(pile_header_group)
+
+        # Add pile stepper
+        pile_stepper = new_stepper(f"Make pile {pile_index + 1} smaller",
+                                   f"Make pile {pile_index + 1} bigger",
+                                   limits.PILE_SIZE_MAX)
+        pile_stepper.input_field.setAttribute("aria-labelledby", f"{pile_id}-heading")
+        pile_header_group.appendChild(pile_stepper.element)
+
+        # Add a button group for the counters, which will be filled by build_pile_counters
+        button_group = document.createElement("div")
+        button_group.classList.add("counter-cluster")
+        this_pile.appendChild(button_group)
+
+        # Add this pile mat to the board
+        page.board_display.appendChild(this_pile)
+    page.board_piles = piles_list
+
+
+def build_pile_counters() -> None:
+    """Generates the button elements necessary to render the counters within each pile mat. Elements are
+    assigned to page.board_buttons. It is also called by update_pile_size(), which rebuilds counters only."""
+    buttons_list = []
+    for pile_index, pile in enumerate(game.gameboard):
+        buttons_in_pile = []
+        # Set accessible label for screen readers
+        page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. Contains {len(pile)} "
+                                                                f"{rules.pluralize(len(pile), 'counter')}.")
+        button_group = page.board_piles[pile_index].querySelector(".counter-cluster")
+        button_group.replaceChildren()  # Empty any existing counters
+        for counter_index in range(len(pile)):
+            this_counter = document.createElement("button")
+            buttons_in_pile.append(this_counter)
+            this_counter.classList.add("counter")
+            this_counter.setAttribute("aria-label", f"Counter {counter_index + 1}")
+            this_counter.setAttribute("aria-pressed", "false")
+            this_counter.setAttribute("data-pile", str(pile_index))
+            this_counter.setAttribute("data-counter", str(counter_index))
+            button_group.appendChild(this_counter)
+
+        # Add the current group of buttons to the button list
+        buttons_list.append(buttons_in_pile)
+    page.board_buttons = buttons_list
+
+
+# ---------------------------------------------------------------------------
+# SYNCING THE PAGE TO THE GAME
+# Each function reads `game` and makes one part of the page match it. They do
+# not change the game and are safe to call at any time. game_setup() calls
+# most of them; handlers call the ones they need.
+# ---------------------------------------------------------------------------
+
+# -- Rules panel ---------------------------------------------------------
+
+
+def mark_current_preset_selected() -> None:
+    current_preset = controls.matching_preset(game.start_piles, game.allowed_takes, game.misere)
+
+    if current_preset is None:
+        selected_value = controls.CUSTOM
+    else:
+        selected_value = current_preset
+
+    for preset_button in page.preset_buttons:
+        preset_button.checked = preset_button.value == selected_value
+
+
+def mark_take_checkboxes() -> None:
+    for take, checkbox in page.take_checkboxes.items():
+        if game.allowed_takes is None:
+            checkbox.checked = take is None
+        else:
+            checkbox.checked = take in game.allowed_takes
+
+
+def sync_misere_switch() -> None:
+    misere_tiles = page.misere_switch.querySelectorAll("input")
+    for tile in misere_tiles:
+        tile.checked = game.misere == controls.ENDINGS[tile.value].misere
+
+
+def sync_pile_count() -> None:
+    count = len(game.gameboard)
+    page.pile_count_input.value = str(count)
+    page.pile_count_input.setAttribute("aria-valuetext", f"{count} {rules.pluralize(count, 'pile')}")
+    page.pile_count_decrease.disabled = count == 1
+    page.pile_count_increase.disabled = count == limits.PILE_COUNT_MAX
+
+
+def sync_pile_size() -> None:
+    # Loops through all piles to sync pile size stepper inputs
+    for pile_index, pile in enumerate(game.gameboard):
+        pile_size = len(pile)
+        mat = page.board_piles[pile_index]
+        input_field = mat.querySelector("input")
+        input_field.value = str(pile_size)
+        input_field.setAttribute("aria-valuetext", f"{pile_size} {rules.pluralize(pile_size, 'counter')}")
+        mat.querySelector('[value="-1"]').disabled = pile_size == 1
+        mat.querySelector('[value="+1"]').disabled = pile_size == limits.PILE_SIZE_MAX
 
 
 def set_pile_size_stepper_visibility() -> None:
@@ -408,6 +442,88 @@ def set_pile_size_stepper_visibility() -> None:
         page.board_display.setAttribute("data-size-steppers", "shown")
     else:
         page.board_display.setAttribute("data-size-steppers", "hidden")
+
+
+def display_rules() -> None:
+    say(rules.generate_goal_text(game.misere), page.rules_goal)
+    say(rules.RULES_INTRO_TEXT, page.rules_intro)
+    page.rules_list.replaceChildren()  # Clear any existing list
+    # Build the new list
+    current_rules = rules.generate_rules_list(game.start_piles, game.allowed_takes)
+    for rule in current_rules:
+        this_li = document.createElement("li")
+        this_li.textContent = rule
+        page.rules_list.appendChild(this_li)
+
+
+# -- Names strip ---------------------------------------------------------
+
+
+def sync_player_names() -> None:
+    for player_index, player_name in enumerate(game.player_names):
+        list_element = page.name_panel.querySelector(f"#player-name-{player_index}")
+        list_element.textContent = player_name
+        field_element = page.name_entry.querySelector(f"#name-input-{player_index}")
+        field_element.value = player_name
+
+
+def sync_player_highlights() -> None:
+    winner = game.ending.winner if game.ending is not None else None
+    for player_index in range(len(game.player_names)):
+        name_element = page.name_panel.querySelector(f"#player-name-{player_index}")
+        input_element = page.name_entry.querySelector(f"#name-field-{player_index}")
+
+        if winner == player_index:
+            name_element.setAttribute("data-highlight", "winner")
+            input_element.setAttribute("data-highlight", "winner")
+        elif winner is None and game.current_player == player_index:
+            name_element.setAttribute("data-highlight", "current-turn")
+            input_element.setAttribute("data-highlight", "current-turn")
+        else:
+            name_element.setAttribute("data-highlight", "none")
+            input_element.setAttribute("data-highlight", "none")
+
+
+# -- Board ---------------------------------------------------------------
+
+
+def sync_buttons() -> None:
+    # Confirm that the board and button list shapes match
+    same_shape = len(game.gameboard) == len(page.board_buttons) == len(page.board_piles) and all(
+        len(state) == len(buttons) for state, buttons in zip(game.gameboard, page.board_buttons)
+    )
+    if not same_shape:
+        raise ValueError("Board state, pile list, and button lists are different sizes.")
+
+    # Confirm that all states in the board are legal before updating buttons
+    counter_states = {counter for pile in game.gameboard for counter in pile}
+    unknown_states = counter_states - board.LEGAL_STATES
+    if unknown_states:
+        raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
+
+    for pile_index in range(len(game.gameboard)):
+        this_pile = game.gameboard[pile_index]
+        remaining = len(this_pile) - this_pile.count(board.TAKEN)
+        page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
+                                                                f"{remaining} {rules.pluralize(remaining, 'counter')} "
+                                                                f"remaining.")
+        for counter_index, counter in enumerate(this_pile):
+            # Set the correct button display based on button state
+            aria_pressed_value = "true" if counter == board.SELECTED else "false"
+            hidden_value = counter == board.TAKEN
+            this_button = page.board_buttons[pile_index][counter_index]
+            this_button.setAttribute("aria-pressed", aria_pressed_value)
+            this_button.hidden = hidden_value
+    return None
+
+
+# ---------------------------------------------------------------------------
+# PAGE-WIDE UPDATES
+# Functions that change many parts of the page at once, called from handlers.
+# refresh_after_draw() holds the steps that game_setup() and update_pile_size()
+# share. game_setup() shows the whole current state and is safe to call after
+# any change. end_game() puts the page into its game-over state.
+# ---------------------------------------------------------------------------
 
 
 def refresh_after_draw() -> None:
@@ -455,34 +571,23 @@ def game_setup() -> None:
     say(f"{game.whose_turn()} takes the first turn.", page.turns)
 
 
-def sync_buttons() -> None:
-    # Confirm that the board and button list shapes match
-    same_shape = len(game.gameboard) == len(page.board_buttons) == len(page.board_piles) and all(
-        len(state) == len(buttons) for state, buttons in zip(game.gameboard, page.board_buttons)
-    )
-    if not same_shape:
-        raise ValueError("Board state, pile list, and button lists are different sizes.")
+def end_game() -> None:
+    page.take_button.hidden = True
+    page.forfeit_button.hidden = True
+    page.new_game_button.hidden = False
+    page.new_game_button.focus()
+    page.board_display.inert = True
+    sync_player_highlights()
 
-    # Confirm that all states in the board are legal before updating buttons
-    counter_states = {counter for pile in game.gameboard for counter in pile}
-    unknown_states = counter_states - board.LEGAL_STATES
-    if unknown_states:
-        raise ValueError(f"Counter states contain illegal values: {unknown_states}.")
 
-    for pile_index in range(len(game.gameboard)):
-        this_pile = game.gameboard[pile_index]
-        remaining = len(this_pile) - this_pile.count(board.TAKEN)
-        page.board_piles[pile_index].setAttribute("aria-label", f"Pile {pile_index + 1}. "
-                                                                f"{remaining} {rules.pluralize(remaining, 'counter')} "
-                                                                f"remaining.")
-        for counter_index, counter in enumerate(this_pile):
-            # Set the correct button display based on button state
-            aria_pressed_value = "true" if counter == board.SELECTED else "false"
-            hidden_value = counter == board.TAKEN
-            this_button = page.board_buttons[pile_index][counter_index]
-            this_button.setAttribute("aria-pressed", aria_pressed_value)
-            this_button.hidden = hidden_value
-    return None
+# ---------------------------------------------------------------------------
+# EVENT HANDLERS
+# Each function marked @when runs when the named event happens on the named
+# element. The handlers are grouped by what they are for.
+# ---------------------------------------------------------------------------
+
+# -- Playing the game ----------------------------------------------------
+# In the order of a turn: select a counter, take, forfeit or get stuck, new game.
 
 
 def read_click_position(element) -> tuple[int, int] | None:
@@ -491,27 +596,6 @@ def read_click_position(element) -> tuple[int, int] | None:
     if pile is None or counter is None:
         return None
     return int(pile), int(counter)
-
-
-def display_rules() -> None:
-    say(rules.generate_goal_text(game.misere), page.rules_goal)
-    say(rules.RULES_INTRO_TEXT, page.rules_intro)
-    page.rules_list.replaceChildren()  # Clear any existing list
-    # Build the new list
-    current_rules = rules.generate_rules_list(game.start_piles, game.allowed_takes)
-    for rule in current_rules:
-        this_li = document.createElement("li")
-        this_li.textContent = rule
-        page.rules_list.appendChild(this_li)
-
-
-def end_game() -> None:
-    page.take_button.hidden = True
-    page.forfeit_button.hidden = True
-    page.new_game_button.hidden = False
-    page.new_game_button.focus()
-    page.board_display.inert = True
-    sync_player_highlights()
 
 
 @when("click", "#board")
@@ -592,46 +676,6 @@ def take_button_clicked() -> None:
         show_refusal(rules.REFUSAL_MESSAGE[refusal])
 
 
-@when("click", "#new-game")
-def new_game_button_clicked() -> None:
-    # Reset the game state with new starting player and current rules settings
-    game.new_game_starter()
-    game.reset(game.start_piles, game.allowed_takes, game.misere)
-
-    # Set up new game in browser
-    game_setup()
-    say(f"New game starting. {game.whose_turn()} takes the first turn.", page.announcements)
-
-    # Put focus on first counter. A game must always have at least one pile with one counter
-    # Any malformed board that has an empty first pile or no pile at all will get caught before arriving here
-    page.board_buttons[0][0].focus()
-
-# Clicking the "read rules" jump link also opens the rules details which are normally hidden
-# Both listeners below are also needed so screen readers announce when the How to play section opens via jump link
-@when("click", "#read-rules")
-def read_rules_link_clicked() -> None:
-    if not page.rules_details.open:
-        say("How to play is now open.", page.announcements)
-    page.rules_details.open = True
-
-
-@when("toggle", "#rules-details")
-def how_to_play_link_clicked() -> None:
-    if not page.rules_details.open:
-        say("", page.announcements)
-
-
-@when("toggle", "#custom-rule-controls")
-def custom_rules_panel_toggled() -> None:
-    set_pile_size_stepper_visibility()
-
-
-# Closes the refusal popup when clicking directly on it.
-@when("click", "#refusal-popup")
-def refusal_popup_clicked() -> None:
-    hide_refusal()
-
-
 @when("click", "#forfeit")
 def forfeit_button_clicked() -> None:
     hide_refusal()  # Forfeit dialog should not layer on top of a refusal alert
@@ -680,6 +724,28 @@ async def stuck_dialog_closed() -> None:
     say("Game over!", page.status)
 
 
+@when("click", "#new-game")
+def new_game_button_clicked() -> None:
+    # Reset the game state with new starting player and current rules settings
+    game.new_game_starter()
+    game.reset(game.start_piles, game.allowed_takes, game.misere)
+
+    # Set up new game in browser
+    game_setup()
+    say(f"New game starting. {game.whose_turn()} takes the first turn.", page.announcements)
+
+    # Put focus on first counter. A game must always have at least one pile with one counter
+    # Any malformed board that has an empty first pile or no pile at all will get caught before arriving here
+    page.board_buttons[0][0].focus()
+
+
+# -- Changing the settings (before the first Take) ----------------------
+# These all start with the same guard: if the game has started, put the
+# control back from `game` and return. The rule controls then reset the game,
+# call game_setup(), and make one announcement. name_fields_changed() only
+# changes names, so it does not reset the game.
+
+
 @when("change", "#rule-presets")
 def preset_changed(event) -> None:
     preset_id = event.target.value
@@ -711,6 +777,18 @@ def preset_changed(event) -> None:
         say(f"Game reset to match preset {which_preset}.", page.announcements)
 
 
+@when("click", "#take-set")
+def take_set_clicked(event) -> None:
+    """Check for a click on the No Limit tile when game.allowed_takes is already at No limit.
+    In this instance, the click is canceled to prevent toggling the checkbox. Game state
+    is left alone. All other clicks are ignored."""
+    if event.target == page.take_checkboxes[None] and game.allowed_takes is None:
+        # Cancel the click
+        event.preventDefault()
+        # Let the user know what happened
+        say("Tap a number to set a specific take limit.", page.status)
+
+
 @when("change", "#take-set")
 def take_set_changed(event) -> None:
     # iOS WebKit has no scroll anchoring, so we must correct via code when a redraw might shift the page
@@ -737,18 +815,6 @@ def take_set_changed(event) -> None:
         say(f"You must now take {rules.format_with_or(game.allowed_takes, ' ')} "
             f"{rules.pluralize(sum(game.allowed_takes), "counter")} on your turn.", page.announcements)
     window.scrollBy(0, event.target.nextElementSibling.getBoundingClientRect().top - label_pos_before)
-
-
-@when("click", "#take-set")
-def take_set_clicked(event) -> None:
-    """Check for a click on the No Limit tile when game.allowed_takes is already at No limit.
-    In this instance, the click is canceled to prevent toggling the checkbox. Game state
-    is left alone. All other clicks are ignored."""
-    if event.target == page.take_checkboxes[None] and game.allowed_takes is None:
-        # Cancel the click
-        event.preventDefault()
-        # Let the user know what happened
-        say("Tap a number to set a specific take limit.", page.status)
 
 
 def update_pile_list(target: int) -> None:
@@ -864,6 +930,43 @@ def name_fields_changed(event) -> None:
     game.set_player_name(player_index, name_text)
     sync_player_names()
     say(f"{game.whose_turn()} takes the first turn.", page.turns)
+
+
+# -- Panels and popups ---------------------------------------------------
+# These open or close parts of the page. None of them changes the game.
+
+
+# Clicking the "read rules" jump link also opens the rules details which are normally hidden
+# Both listeners below are also needed so screen readers announce when the How to play section opens via jump link
+@when("click", "#read-rules")
+def read_rules_link_clicked() -> None:
+    if not page.rules_details.open:
+        say("How to play is now open.", page.announcements)
+    page.rules_details.open = True
+
+
+@when("toggle", "#rules-details")
+def how_to_play_link_clicked() -> None:
+    if not page.rules_details.open:
+        say("", page.announcements)
+
+
+@when("toggle", "#custom-rule-controls")
+def custom_rules_panel_toggled() -> None:
+    set_pile_size_stepper_visibility()
+
+
+# Closes the refusal popup when clicking directly on it.
+@when("click", "#refusal-popup")
+def refusal_popup_clicked() -> None:
+    hide_refusal()
+
+
+# ---------------------------------------------------------------------------
+# STARTUP
+# Runs once, when the file loads. It must be last: it calls the builders
+# and game_setup(). It creates `game` and `page`.
+# ---------------------------------------------------------------------------
 
 
 # Build the board
