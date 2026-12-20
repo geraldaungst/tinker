@@ -461,6 +461,14 @@ summary {
   max-width: min(100%, 30rem);   /* fills a phone's column; capped on wide screens so it stays a card */
 }
 
+.game-card-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+  margin-bottom: var(--space-4);
+}
+
 .game-card .button::after {
   content: "";
   position: absolute;
