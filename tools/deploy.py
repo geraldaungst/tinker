@@ -52,7 +52,10 @@ from pathlib import Path  # file paths as objects rather than strings
 # never changes. Keeping them at the top makes them easy to find and edit.
 RSYNC = "/opt/homebrew/bin/rsync"  # full path, so macOS's openrsync is never used by mistake
 # "alias:folder". The trailing slash means "into this folder".
-DESTINATION = "tinker-sg:/home/customer/www/tinker.quisitivity.com/public_html/"
+DEFAULT_DESTINATION = "tinker-sg:/home/customer/www/tinker.quisitivity.com/public_html/"
+# --to replaces the default for one run, which is how a new server is
+# tested without editing this file. When the site moves to its new server,
+# change this one line to the new "alias:folder" and --to is no longer needed.
 
 # __file__ is this script's own path, so these work from any folder.
 TOOLS = Path(__file__).resolve().parent
@@ -110,7 +113,7 @@ PASSES = [
 # Steps a person still does after the files are on the server.
 AFTER_DEPLOY = """
 Deployed. Now:
-1. Flush the cache: Site Tools > Speed > Caching > Flush Cache.
+1. SiteGround only: flush the cache (Site Tools > Speed > Caching > Flush Cache).
 2. In a private window: every request 200 (including the ?v= files),
    no console errors, a full game, both themes. Then the iPhone.
 3. If .htaccess changed: curl -sI on /, /nim/ and /nim/nim.py.
@@ -168,7 +171,7 @@ def export_commit(folder):
     return site
 
 
-def run_pass(site, rules, dry_run):
+def run_pass(site, rules, dry_run, destination):
     """Run one rsync pass and return its lines, one per change."""
     command = [RSYNC, *COMMON_OPTIONS, *rules]
     if dry_run:
@@ -176,7 +179,7 @@ def run_pass(site, rules, dry_run):
         command.append("--dry-run")
     # The trailing slash on the source sends the folder's contents, not
     # the folder itself.
-    command += [f"{site}/", DESTINATION]
+    command += [f"{site}/", destination]
     # Only the normal output is captured (to count the changes); errors
     # from rsync and ssh still appear on screen.
     result = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True)
@@ -197,9 +200,16 @@ def main():
         action="store_true",
         help="deploy after listing the changes and asking (default: dry run)",
     )
+    parser.add_argument(
+        "--to",
+        default=DEFAULT_DESTINATION,
+        metavar="ALIAS:FOLDER",
+        help=f"where to send the files (default: {DEFAULT_DESTINATION})",
+    )
     args = parser.parse_args()
 
     check_ready()
+    print("Destination:", args.to)
     print("Commit to deploy:", git("log", "-1", "--oneline"))
 
     # `with` deletes the temporary folder when the block ends, even if
@@ -210,7 +220,7 @@ def main():
         # Always look first, without changing anything.
         changes = []
         for title, rules in PASSES:
-            lines = run_pass(site, rules, dry_run=True)
+            lines = run_pass(site, rules, dry_run=True, destination=args.to)
             show(title, lines)
             changes += lines
 
@@ -226,7 +236,7 @@ def main():
             return
 
         for title, rules in PASSES:
-            show(title, run_pass(site, rules, dry_run=False))
+            show(title, run_pass(site, rules, dry_run=False, destination=args.to))
 
     print(AFTER_DEPLOY)
 
