@@ -113,11 +113,10 @@ PASSES = [
 # Steps a person still does after the files are on the server.
 AFTER_DEPLOY = """
 Deployed. Now:
-1. SiteGround only: flush the cache (Site Tools > Speed > Caching > Flush Cache).
-2. In a private window: every request 200 (including the ?v= files),
+1. In a private window: every request 200 (including the ?v= files),
    no console errors, a full game, both themes. Then the iPhone.
-3. If .htaccess changed: curl -sI on /, /nim/ and /nim/nim.py.
-4. Push main: git push
+2. If .htaccess changed: curl -sI on /, /nim/ and /nim/nim.py.
+3. Push main: git push
 """
 
 
