@@ -52,7 +52,7 @@ from pathlib import Path  # file paths as objects rather than strings
 # never changes. Keeping them at the top makes them easy to find and edit.
 RSYNC = "/opt/homebrew/bin/rsync"  # full path, so macOS's openrsync is never used by mistake
 # "alias:folder". The trailing slash means "into this folder".
-DEFAULT_DESTINATION = "tinker-sg:/home/customer/www/tinker.quisitivity.com/public_html/"
+DEFAULT_DESTINATION = "tinker-deploy:/var/www/tinker.quisitivity.com/public/"
 # --to replaces the default for one run, which is how a new server is
 # tested without editing this file. When the site moves to its new server,
 # change this one line to the new "alias:folder" and --to is no longer needed.
